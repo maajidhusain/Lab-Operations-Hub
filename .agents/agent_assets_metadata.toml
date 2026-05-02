@@ -18,3 +18,9 @@ id = "VsdZcW0Ql12de82LeF8vf"
 uri = "file://docs/functionality-memo.md"
 type = "text"
 title = "Functionality Memo"
+
+[[outputs]]
+id = "cmsOIJO960k3ktyig33TW"
+uri = "file://docs/integration-strategy.md"
+type = "text"
+title = "Integration Strategy"
