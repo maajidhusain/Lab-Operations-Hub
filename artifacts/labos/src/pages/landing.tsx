@@ -5,6 +5,10 @@ import { ContainerScroll } from "@/components/ui/container-scroll-animation";
 import { DashboardPreview } from "@/components/landing/dashboard-preview";
 import { TestimonialsColumn } from "@/components/ui/testimonials-columns";
 import {
+  AnimatedFeatureCard,
+  type FeatureCardColor,
+} from "@/components/ui/feature-card";
+import {
   Sparkles,
   PhoneOff,
   Target,
@@ -57,31 +61,53 @@ const TESTIMONIALS = [
   },
 ];
 
-const VALUE_PROPS = [
+const VALUE_PROPS: {
+  index: string;
+  tag: string;
+  icon: React.ReactNode;
+  title: string;
+  body: string;
+  color: FeatureCardColor;
+}[] = [
   {
-    icon: <Sparkles className="h-5 w-5" />,
+    index: "001",
+    tag: "AI Intake",
+    icon: <Sparkles />,
     title: "Cut Rx clarification time by 70%",
-    body: "AI Rx Intake extracts every paper, emailed, or photographed prescription into structured fields. Missing-field flags route to your dashboard with an AI-drafted clarification message ready to send.",
+    body: "AI Rx Intake extracts every paper, emailed, or photographed prescription into structured fields. Missing-field flags route to your dashboard with an AI-drafted clarification ready to send.",
+    color: "spearmint",
   },
   {
-    icon: <PhoneOff className="h-5 w-5" />,
+    index: "002",
+    tag: "Proactive QA",
+    icon: <PhoneOff />,
     title: "Make the phone stop being the enemy",
     body: "Catch ambiguous fields before the case enters production. The 75–80% negative call rate drops because the bad news is caught proactively — in writing, in the portal.",
+    color: "coral",
   },
   {
-    icon: <Target className="h-5 w-5" />,
+    index: "003",
+    tag: "Fit Metric",
+    icon: <Target />,
     title: "Raise first-pass fit rate",
     body: "Per-case fit verification rolls into a lab-wide first-pass fit metric. The single most outcome-relevant word in operator language is 'fit' — we measure it case by case.",
+    color: "emerald",
   },
   {
-    icon: <Users className="h-5 w-5" />,
+    index: "004",
+    tag: "Dentist Portal",
+    icon: <Users />,
     title: "Eliminate 'where's my case?' calls",
     body: "A white-labeled dentist portal shows live case status with a stage timeline. Dentists self-serve. Your phone stays quiet, your team stays in production.",
+    color: "navy",
   },
   {
-    icon: <BookOpen className="h-5 w-5" />,
+    index: "005",
+    tag: "Knowledge Base",
+    icon: <BookOpen />,
     title: "Capture tribal knowledge before it walks out",
     body: "Per-dentist preferences — extra mesial contour, shades that skew dark, specific occlusion notes — survive when a senior tech leaves. Workforce-resilience, not just productivity.",
+    color: "amber",
   },
 ];
 
@@ -227,32 +253,46 @@ export function Landing() {
         </div>
       </section>
 
-      {/* Why LabOS / value props */}
+      {/* Why LabOS / value props — animated feature cards */}
       <section className="w-full py-12 md:py-24">
-        <div className="max-w-6xl mx-auto px-4 md:px-6 space-y-8 md:space-y-10">
-          <div className="text-center space-y-3 max-w-2xl mx-auto">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 space-y-8 md:space-y-12">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+            viewport={{ once: true }}
+            className="text-center space-y-3 max-w-2xl mx-auto"
+          >
             <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground font-semibold">
               Why LabOS
             </p>
             <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
               Built around the five pains every independent lab feels every day.
             </h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {VALUE_PROPS.map((v) => (
-              <article
-                key={v.title}
-                className="rounded-xl border bg-card p-6 shadow-sm hover:shadow-md transition-shadow"
+          </motion.div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
+            {VALUE_PROPS.map((v, i) => (
+              <motion.div
+                key={v.index}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.6,
+                  delay: i * 0.08,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                viewport={{ once: true, margin: "-50px" }}
                 data-testid={`card-value-${v.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
               >
-                <div className="w-10 h-10 rounded-md bg-accent text-accent-foreground border border-accent-border flex items-center justify-center mb-4">
-                  {v.icon}
-                </div>
-                <h3 className="font-semibold text-lg leading-snug">{v.title}</h3>
-                <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
-                  {v.body}
-                </p>
-              </article>
+                <AnimatedFeatureCard
+                  index={v.index}
+                  tag={v.tag}
+                  title={v.title}
+                  body={v.body}
+                  icon={v.icon}
+                  color={v.color}
+                />
+              </motion.div>
             ))}
           </div>
         </div>
