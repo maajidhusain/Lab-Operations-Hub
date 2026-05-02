@@ -25,3 +25,10 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+
+## Artifacts
+
+- `artifacts/api-server` — Express API (`@workspace/api-server`), shared backend.
+- `artifacts/labos` — main LabOS web app (`/`).
+- `artifacts/lab-cockpit` — Mission-Control style Lab Admin cockpit (`/cockpit/`). Frontend-only React+Vite app that consumes the existing api-server (login, dashboard KPIs, needs-attention table, live ops feed, advance-case action). Cockpit visual identity (spearmint primary, deep navy ink, Inter / JetBrains Mono).
+- `artifacts/mockup-sandbox` — canvas mockup preview server.
