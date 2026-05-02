@@ -44,7 +44,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Search, Plus } from "lucide-react";
+import { Search, Plus, ArrowUp, ArrowDown, ArrowUpDown, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -57,6 +57,47 @@ const createSchema = z.object({
 });
 
 type CreateValues = z.infer<typeof createSchema>;
+
+type SortKey =
+  | "practiceName"
+  | "revenueThisMonth"
+  | "revenueGrowthPct"
+  | "casesThisMonth"
+  | "casesGrowthPct"
+  | "firstPassFitRate"
+  | "openCases"
+  | "lifetimeRevenue";
+
+function GrowthDelta({ pct }: { pct: number | null | undefined }) {
+  if (pct == null) {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+        <Minus className="h-3 w-3" /> new
+      </span>
+    );
+  }
+  if (pct > 0) {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+        <TrendingUp className="h-3 w-3" />+{pct.toFixed(1)}%
+      </span>
+    );
+  }
+  if (pct < 0) {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-red-600 dark:text-red-400">
+        <TrendingDown className="h-3 w-3" />
+        {pct.toFixed(1)}%
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+      <Minus className="h-3 w-3" />
+      0%
+    </span>
+  );
+}
 
 export function DentistsList() {
   const { data: me, isLoading: isMeLoading } = useGetMe();
@@ -72,6 +113,8 @@ export function DentistsList() {
   const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<SortKey>("revenueThisMonth");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const { data: dentists, isLoading } = useListDentists();
   const createDentist = useCreateDentist();
   const queryClient = useQueryClient();
@@ -137,6 +180,55 @@ export function DentistsList() {
         d.practiceName.toLowerCase().includes(search.toLowerCase()),
     ) || [];
 
+  const sortedDentists = [...filteredDentists].sort((a, b) => {
+    const dir = sortDir === "asc" ? 1 : -1;
+    if (sortBy === "practiceName") {
+      return a.practiceName.localeCompare(b.practiceName) * dir;
+    }
+    const av = a[sortBy];
+    const bv = b[sortBy];
+    const an = av == null ? -Infinity : (av as number);
+    const bn = bv == null ? -Infinity : (bv as number);
+    if (an === bn) return 0;
+    return (an < bn ? -1 : 1) * dir;
+  });
+
+  const toggleSort = (key: SortKey) => {
+    if (sortBy === key) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(key);
+      setSortDir(key === "practiceName" ? "asc" : "desc");
+    }
+  };
+
+  const SortHeader = ({
+    label,
+    sortKey,
+    align = "right",
+  }: {
+    label: string;
+    sortKey: SortKey;
+    align?: "left" | "right";
+  }) => {
+    const active = sortBy === sortKey;
+    const Icon = active
+      ? sortDir === "asc"
+        ? ArrowUp
+        : ArrowDown
+      : ArrowUpDown;
+    return (
+      <button
+        type="button"
+        onClick={() => toggleSort(sortKey)}
+        className={`inline-flex items-center gap-1 hover:text-foreground transition-colors ${align === "right" ? "ml-auto" : ""} ${active ? "text-foreground" : "text-muted-foreground"}`}
+      >
+        {label}
+        <Icon className="h-3 w-3" />
+      </button>
+    );
+  };
+
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -172,19 +264,47 @@ export function DentistsList() {
 
       <Card>
         <CardContent className="p-0 overflow-x-auto">
-          <Table className="min-w-[680px]">
+          <Table className="min-w-[920px]">
             <TableHeader>
               <TableRow>
-                <TableHead>Practice / Dentist</TableHead>
-                <TableHead className="text-right">Open Cases</TableHead>
-                <TableHead className="text-right">Total Cases</TableHead>
-                <TableHead className="text-right">Fit Rate</TableHead>
-                <TableHead className="text-right">Remake Rate</TableHead>
-                <TableHead className="text-right">LTV</TableHead>
+                <TableHead>
+                  <SortHeader
+                    label="Practice / Dentist"
+                    sortKey="practiceName"
+                    align="left"
+                  />
+                </TableHead>
+                <TableHead className="text-right">
+                  <SortHeader
+                    label="Revenue (MTD)"
+                    sortKey="revenueThisMonth"
+                  />
+                </TableHead>
+                <TableHead className="text-right">
+                  <SortHeader
+                    label="Revenue Δ"
+                    sortKey="revenueGrowthPct"
+                  />
+                </TableHead>
+                <TableHead className="text-right">
+                  <SortHeader label="Cases (MTD)" sortKey="casesThisMonth" />
+                </TableHead>
+                <TableHead className="text-right">
+                  <SortHeader label="Cases Δ" sortKey="casesGrowthPct" />
+                </TableHead>
+                <TableHead className="text-right">
+                  <SortHeader label="Fit Rate" sortKey="firstPassFitRate" />
+                </TableHead>
+                <TableHead className="text-right">
+                  <SortHeader label="Open" sortKey="openCases" />
+                </TableHead>
+                <TableHead className="text-right">
+                  <SortHeader label="LTV" sortKey="lifetimeRevenue" />
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredDentists.map((d) => {
+              {sortedDentists.map((d) => {
                 const isHighRemake = d.remakeRate >= 0.2;
                 return (
                   <TableRow
@@ -209,17 +329,31 @@ export function DentistsList() {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell className="text-right font-medium">
-                      {d.openCases}
+                    <TableCell className="text-right">
+                      <div className="font-medium">
+                        ${d.revenueThisMonth.toLocaleString()}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        prev ${d.revenueLastMonth.toLocaleString()}
+                      </div>
                     </TableCell>
-                    <TableCell className="text-right">{d.totalCases}</TableCell>
+                    <TableCell className="text-right">
+                      <GrowthDelta pct={d.revenueGrowthPct} />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="font-medium">{d.casesThisMonth}</div>
+                      <div className="text-xs text-muted-foreground">
+                        prev {d.casesLastMonth}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <GrowthDelta pct={d.casesGrowthPct} />
+                    </TableCell>
                     <TableCell className="text-right text-emerald-600 font-medium">
                       {(d.firstPassFitRate * 100).toFixed(1)}%
                     </TableCell>
-                    <TableCell
-                      className={`text-right font-semibold ${isHighRemake ? "text-red-600 dark:text-red-400" : "text-amber-600"}`}
-                    >
-                      {(d.remakeRate * 100).toFixed(1)}%
+                    <TableCell className="text-right font-medium">
+                      {d.openCases}
                     </TableCell>
                     <TableCell className="text-right">
                       ${d.lifetimeRevenue.toLocaleString()}
@@ -227,10 +361,10 @@ export function DentistsList() {
                   </TableRow>
                 );
               })}
-              {filteredDentists.length === 0 && (
+              {sortedDentists.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={6}
+                    colSpan={8}
                     className="text-center h-24 text-muted-foreground"
                   >
                     No clients found.

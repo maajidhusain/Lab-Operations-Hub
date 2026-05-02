@@ -29,12 +29,17 @@ async function statsFor(dentists: { id: number }[], labId: number) {
   if (!dentists.length) return new Map<number, ReturnType<typeof emptyStats>>();
   const ids = dentists.map((d) => d.id);
 
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+
   const cases = await db
     .select({
       id: casesTable.id,
       dentistClientId: casesTable.dentistClientId,
       stage: casesTable.stage,
       isRemake: casesTable.isRemake,
+      submittedAt: casesTable.submittedAt,
     })
     .from(casesTable)
     .where(
@@ -57,6 +62,7 @@ async function statsFor(dentists: { id: number }[], labId: number) {
       dentistClientId: invoicesTable.dentistClientId,
       total: invoicesTable.total,
       status: invoicesTable.status,
+      paidAt: invoicesTable.paidAt,
     })
     .from(invoicesTable)
     .where(
@@ -74,6 +80,8 @@ async function statsFor(dentists: { id: number }[], labId: number) {
     s.totalCases++;
     if (OPEN_STAGES.includes(c.stage)) s.openCases++;
     if (c.isRemake) s.remakeCount++;
+    if (c.submittedAt >= startOfMonth) s.casesThisMonth++;
+    else if (c.submittedAt >= startOfLastMonth) s.casesLastMonth++;
   }
   const outcomesByCase = new Map<number, string>();
   for (const o of outcomes) outcomesByCase.set(o.caseId, o.outcome);
@@ -88,7 +96,13 @@ async function statsFor(dentists: { id: number }[], labId: number) {
   for (const inv of invoices) {
     const s = map.get(inv.dentistClientId)!;
     const total = Number(inv.total);
-    if (inv.status === "paid") s.lifetimeRevenue += total;
+    if (inv.status === "paid") {
+      s.lifetimeRevenue += total;
+      if (inv.paidAt && inv.paidAt >= startOfMonth)
+        s.revenueThisMonth += total;
+      else if (inv.paidAt && inv.paidAt >= startOfLastMonth)
+        s.revenueLastMonth += total;
+    }
     if (inv.status === "sent" || inv.status === "overdue")
       s.outstandingBalance += total;
   }
@@ -110,7 +124,16 @@ function emptyStats() {
     firstPassFitRate: 0,
     lifetimeRevenue: 0,
     outstandingBalance: 0,
+    revenueThisMonth: 0,
+    revenueLastMonth: 0,
+    casesThisMonth: 0,
+    casesLastMonth: 0,
   };
+}
+
+function growthPct(current: number, prior: number): number | null {
+  if (prior === 0) return current > 0 ? null : 0;
+  return Number((((current - prior) / prior) * 100).toFixed(1));
 }
 
 router.get("/dentists", requireLabStaff, async (req, res): Promise<void> => {
@@ -131,6 +154,12 @@ router.get("/dentists", requireLabStaff, async (req, res): Promise<void> => {
       firstPassFitRate: Number(s.firstPassFitRate.toFixed(3)),
       lifetimeRevenue: Number(s.lifetimeRevenue.toFixed(2)),
       outstandingBalance: Number(s.outstandingBalance.toFixed(2)),
+      revenueThisMonth: Number(s.revenueThisMonth.toFixed(2)),
+      revenueLastMonth: Number(s.revenueLastMonth.toFixed(2)),
+      revenueGrowthPct: growthPct(s.revenueThisMonth, s.revenueLastMonth),
+      casesThisMonth: s.casesThisMonth,
+      casesLastMonth: s.casesLastMonth,
+      casesGrowthPct: growthPct(s.casesThisMonth, s.casesLastMonth),
     };
   });
   result.sort((a, b) => b.remakeRate - a.remakeRate || b.totalCases - a.totalCases);
@@ -167,6 +196,12 @@ router.get("/dentists/:id", requireLabStaff, async (req, res): Promise<void> => 
     firstPassFitRate: Number(s.firstPassFitRate.toFixed(3)),
     lifetimeRevenue: Number(s.lifetimeRevenue.toFixed(2)),
     outstandingBalance: Number(s.outstandingBalance.toFixed(2)),
+    revenueThisMonth: Number(s.revenueThisMonth.toFixed(2)),
+    revenueLastMonth: Number(s.revenueLastMonth.toFixed(2)),
+    revenueGrowthPct: growthPct(s.revenueThisMonth, s.revenueLastMonth),
+    casesThisMonth: s.casesThisMonth,
+    casesLastMonth: s.casesLastMonth,
+    casesGrowthPct: growthPct(s.casesThisMonth, s.casesLastMonth),
   });
 });
 

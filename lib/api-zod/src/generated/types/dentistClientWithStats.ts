@@ -28,4 +28,12 @@ export interface DentistClientWithStats {
   firstPassFitRate: number;
   lifetimeRevenue: number;
   outstandingBalance: number;
+  revenueThisMonth: number;
+  revenueLastMonth: number;
+  /** @nullable */
+  revenueGrowthPct?: number | null;
+  casesThisMonth: number;
+  casesLastMonth: number;
+  /** @nullable */
+  casesGrowthPct?: number | null;
 }

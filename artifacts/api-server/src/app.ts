@@ -28,6 +28,9 @@ function buildAllowedOrigins(): Set<string> {
     allowed.add("http://localhost:25813");
     allowed.add("http://localhost:80");
     allowed.add("http://localhost");
+    allowed.add("http://127.0.0.1:25813");
+    allowed.add("http://127.0.0.1:80");
+    allowed.add("http://127.0.0.1");
   }
   return allowed;
 }

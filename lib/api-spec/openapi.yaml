@@ -665,6 +665,12 @@ components:
         firstPassFitRate: { type: number }
         lifetimeRevenue: { type: number }
         outstandingBalance: { type: number }
+        revenueThisMonth: { type: number }
+        revenueLastMonth: { type: number }
+        revenueGrowthPct: { type: ["number", "null"] }
+        casesThisMonth: { type: integer }
+        casesLastMonth: { type: integer }
+        casesGrowthPct: { type: ["number", "null"] }
       required:
         [
           id,
@@ -680,6 +686,10 @@ components:
           firstPassFitRate,
           lifetimeRevenue,
           outstandingBalance,
+          revenueThisMonth,
+          revenueLastMonth,
+          casesThisMonth,
+          casesLastMonth,
         ]
 
     CreateDentistBody:

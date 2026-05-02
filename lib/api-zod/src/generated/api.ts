@@ -121,6 +121,12 @@ export const ListDentistsResponseItem = zod.object({
   firstPassFitRate: zod.number(),
   lifetimeRevenue: zod.number(),
   outstandingBalance: zod.number(),
+  revenueThisMonth: zod.number(),
+  revenueLastMonth: zod.number(),
+  revenueGrowthPct: zod.number().nullish(),
+  casesThisMonth: zod.number(),
+  casesLastMonth: zod.number(),
+  casesGrowthPct: zod.number().nullish(),
 });
 export const ListDentistsResponse = zod.array(ListDentistsResponseItem);
 
@@ -160,6 +166,12 @@ export const GetDentistResponse = zod.object({
   firstPassFitRate: zod.number(),
   lifetimeRevenue: zod.number(),
   outstandingBalance: zod.number(),
+  revenueThisMonth: zod.number(),
+  revenueLastMonth: zod.number(),
+  revenueGrowthPct: zod.number().nullish(),
+  casesThisMonth: zod.number(),
+  casesLastMonth: zod.number(),
+  casesGrowthPct: zod.number().nullish(),
 });
 
 /**
