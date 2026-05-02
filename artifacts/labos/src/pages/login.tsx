@@ -74,10 +74,6 @@ export function Login() {
       <div className="absolute inset-0 bg-gradient-to-b from-white/40 via-white/10 to-white/0 pointer-events-none" />
       <div className="relative w-full max-w-md space-y-6">
         <div className="text-center">
-          <div className="inline-flex items-center gap-2 mb-4 px-3 py-1 rounded-full bg-white/70 backdrop-blur-sm border border-primary/20 text-xs font-semibold text-primary tracking-wide uppercase shadow-sm">
-            <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-            Precision Dental Lab
-          </div>
           <div className="mx-auto w-14 h-14 bg-primary text-primary-foreground rounded-2xl flex items-center justify-center font-extrabold text-2xl mb-4 shadow-lg shadow-primary/30">
             L
           </div>
