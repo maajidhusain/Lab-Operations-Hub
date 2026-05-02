@@ -11,6 +11,9 @@ import {
   caseFilesTable,
   usersTable,
   dentistClientsTable,
+  invoicesTable,
+  productsTable,
+  type InvoiceLineItem,
 } from "@workspace/db";
 import {
   CreateCaseBody,
@@ -218,6 +221,48 @@ router.post(
       byUserId: userId,
       notes: parsed.data.notes ?? null,
     });
+    if (
+      parsed.data.toStage === "shipped" &&
+      current.stage !== "shipped"
+    ) {
+      const existingInvoices = await db
+        .select({ lineItems: invoicesTable.lineItems })
+        .from(invoicesTable)
+        .where(eq(invoicesTable.labId, labId));
+      const alreadyInvoiced = existingInvoices.some((row) =>
+        (row.lineItems as InvoiceLineItem[]).some((li) => li.caseId === id),
+      );
+      if (!alreadyInvoiced) {
+        const [product] = await db
+          .select()
+          .from(productsTable)
+          .where(eq(productsTable.id, current.productId));
+        const amount = product ? Number(product.basePrice) : 0;
+        const description = product
+          ? `${product.name} — Patient ${current.patientInitials}`
+          : `Case ${current.caseNumber}`;
+        const lineItems: InvoiceLineItem[] = [
+          {
+            caseId: id,
+            caseNumber: current.caseNumber,
+            description,
+            amount,
+          },
+        ];
+        const invoiceNumber = `INV-${Date.now().toString().slice(-6)}-${id}`;
+        const dueDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+        await db.insert(invoicesTable).values({
+          labId,
+          invoiceNumber,
+          dentistClientId: current.dentistClientId,
+          lineItems,
+          total: amount.toFixed(2),
+          status: "sent",
+          dueDate,
+          sentAt: new Date(),
+        });
+      }
+    }
     res.json(caseOut(updated));
   },
 );
@@ -347,6 +392,26 @@ router.post(
         isClarificationRequest: parsed.data.isClarificationRequest ?? false,
       })
       .returning();
+    if (
+      req.authedUser!.role === "dentist" &&
+      c.stage === "awaiting_clarification"
+    ) {
+      await db
+        .update(casesTable)
+        .set({ stage: "new" })
+        .where(eq(casesTable.id, id));
+      await db.insert(stageEventsTable).values({
+        caseId: id,
+        fromStage: "awaiting_clarification",
+        toStage: "new",
+        byUserId: userId,
+        notes: "Dentist replied — back in queue",
+      });
+      await db
+        .update(prescriptionsTable)
+        .set({ aiStatus: "clarified" })
+        .where(eq(prescriptionsTable.caseId, id));
+    }
     res
       .status(201)
       .json(caseMessageOut(msg, req.authedUser!.name));

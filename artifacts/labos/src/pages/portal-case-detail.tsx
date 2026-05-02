@@ -1,4 +1,4 @@
-import { useGetCase, useListCaseMessages, useSendCaseMessage, useRecordCaseOutcome, useGetMe, getGetCaseQueryKey, getListCaseMessagesQueryKey } from "@workspace/api-client-react";
+import { useGetCase, useListCaseMessages, useSendCaseMessage, useRecordCaseOutcome, useGetMe, getGetCaseQueryKey, getListCaseMessagesQueryKey, type RecordOutcomeBodyOutcome } from "@workspace/api-client-react";
 import { Link, useLocation } from "wouter";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -215,7 +215,7 @@ function MessageInput({ caseId }: { caseId: number }) {
 
 function ReportFitModal({ caseId }: { caseId: number }) {
   const [open, setOpen] = useState(false);
-  const [outcome, setOutcome] = useState<string>("");
+  const [outcome, setOutcome] = useState<RecordOutcomeBodyOutcome | "">("");
   const [notes, setNotes] = useState("");
   const recordOutcome = useRecordCaseOutcome();
   const queryClient = useQueryClient();
@@ -223,13 +223,13 @@ function ReportFitModal({ caseId }: { caseId: number }) {
 
   const handleSubmit = () => {
     if (!outcome) return;
-    
-    recordOutcome.mutate({ 
-      id: caseId, 
-      data: { 
-        outcome: outcome as any, 
-        notes 
-      } 
+
+    recordOutcome.mutate({
+      id: caseId,
+      data: {
+        outcome,
+        notes
+      }
     }, {
       onSuccess: () => {
         setOpen(false);
@@ -253,7 +253,7 @@ function ReportFitModal({ caseId }: { caseId: number }) {
         <div className="space-y-4 py-4">
           <div className="space-y-2">
             <label className="text-sm font-medium">How did the restoration fit?</label>
-            <Select value={outcome} onValueChange={setOutcome}>
+            <Select value={outcome} onValueChange={(v) => setOutcome(v as RecordOutcomeBodyOutcome)}>
               <SelectTrigger>
                 <SelectValue placeholder="Select outcome" />
               </SelectTrigger>

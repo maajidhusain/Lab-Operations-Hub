@@ -163,6 +163,12 @@ export function CaseDetail({ id }: { id: number }) {
                       </div>
                     </div>
                   )}
+                  {detail.prescription.clarificationDraft && (
+                    <ClarificationDraftPanel
+                      caseId={id}
+                      draft={detail.prescription.clarificationDraft}
+                    />
+                  )}
                   {detail.prescription.rawText && (
                     <div className="text-sm">
                       <span className="text-muted-foreground">Raw Text:</span>
@@ -291,31 +297,37 @@ function MessageInput({ caseId }: { caseId: number }) {
   const queryClient = useQueryClient();
 
   const handleSend = () => {
-    if (!body.trim()) return;
-    
     if (isClarification) {
       sendClarification.mutate({ id: caseId, data: { body } }, {
         onSuccess: () => {
           setBody("");
           setIsClarification(false);
           queryClient.invalidateQueries({ queryKey: getGetCaseQueryKey(caseId) });
+          queryClient.invalidateQueries({ queryKey: getListCaseMessagesQueryKey(caseId) });
         }
       });
     } else {
+      if (!body.trim()) return;
       sendMessage.mutate({ id: caseId, data: { body, isClarificationRequest: false } }, {
         onSuccess: () => {
           setBody("");
           queryClient.invalidateQueries({ queryKey: getGetCaseQueryKey(caseId) });
+          queryClient.invalidateQueries({ queryKey: getListCaseMessagesQueryKey(caseId) });
         }
       });
     }
   };
 
+  const sendDisabled =
+    sendMessage.isPending ||
+    sendClarification.isPending ||
+    (!isClarification && !body.trim());
+
   return (
     <div className="space-y-3">
-      <Textarea 
-        placeholder="Type a message..." 
-        value={body} 
+      <Textarea
+        placeholder={isClarification ? "Add details (or leave blank to use AI draft)..." : "Type a message..."}
+        value={body}
         onChange={e => setBody(e.target.value)}
         className="resize-none h-20"
       />
@@ -324,10 +336,43 @@ function MessageInput({ caseId }: { caseId: number }) {
           <input type="checkbox" checked={isClarification} onChange={e => setIsClarification(e.target.checked)} className="rounded border-gray-300" />
           Mark as Clarification Request
         </label>
-        <Button onClick={handleSend} disabled={sendMessage.isPending || sendClarification.isPending || !body.trim()} size="sm">
+        <Button onClick={handleSend} disabled={sendDisabled} size="sm">
           <Send className="h-4 w-4 mr-2" /> Send
         </Button>
       </div>
+    </div>
+  );
+}
+
+function ClarificationDraftPanel({ caseId, draft }: { caseId: number; draft: string }) {
+  const [body, setBody] = useState(draft);
+  const sendClarification = useSendClarification();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const handleSend = () => {
+    sendClarification.mutate({ id: caseId, data: { body } }, {
+      onSuccess: () => {
+        toast({ title: "Clarification sent to dentist" });
+        queryClient.invalidateQueries({ queryKey: getGetCaseQueryKey(caseId) });
+        queryClient.invalidateQueries({ queryKey: getListCaseMessagesQueryKey(caseId) });
+      }
+    });
+  };
+
+  return (
+    <div className="text-sm border-t pt-3 space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="text-muted-foreground font-medium">AI Clarification Draft</span>
+        <Button onClick={handleSend} disabled={sendClarification.isPending} size="sm" variant="default">
+          <Send className="h-3 w-3 mr-1.5" /> Send to Dentist
+        </Button>
+      </div>
+      <Textarea
+        value={body}
+        onChange={e => setBody(e.target.value)}
+        className="resize-none h-24 font-normal text-sm bg-background"
+      />
     </div>
   );
 }
