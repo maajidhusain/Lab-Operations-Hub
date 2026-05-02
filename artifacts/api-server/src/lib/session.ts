@@ -12,9 +12,18 @@ declare module "express-session" {
 
 export function attachSession(app: Express): void {
   const isProduction = process.env.NODE_ENV === "production";
+  const secret = process.env.SESSION_SECRET;
+  if (isProduction && !secret) {
+    throw new Error(
+      "SESSION_SECRET must be set in production. Refusing to start with insecure default.",
+    );
+  }
+  if (isProduction) {
+    app.set("trust proxy", 1);
+  }
   const opts: SessionOptions = {
     name: "labos.sid",
-    secret: process.env.SESSION_SECRET ?? "labos-dev-secret-do-not-use-in-prod",
+    secret: secret ?? "labos-dev-secret-do-not-use-in-prod",
     resave: false,
     saveUninitialized: false,
     rolling: true,
