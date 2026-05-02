@@ -100,7 +100,19 @@ function Router() {
           <InvoicesList />
         </AdminLayout>
       </Route>
+      <Route path="/billing">
+        <AdminLayout>
+          <InvoicesList />
+        </AdminLayout>
+      </Route>
       <Route path="/invoices/:id">
+        {params => (
+          <AdminLayout>
+            <InvoiceDetail id={parseInt(params.id)} />
+          </AdminLayout>
+        )}
+      </Route>
+      <Route path="/billing/:id">
         {params => (
           <AdminLayout>
             <InvoiceDetail id={parseInt(params.id)} />
