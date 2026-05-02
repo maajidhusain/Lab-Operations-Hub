@@ -1,0 +1,32 @@
+This plan is solid scaffolding, but it has some real disconnects that, if not fixed, will produce a 2018-era product in 2026. Hard truths:
+The "agentic" framing is a lie the plan tells itself. You called this an "agentic operating system" but there is not a single agent, model call, or AI workflow anywhere in the spec. Worse: you list incomplete/illegible Rx as the #1 industry pain point, then explicitly put "AI Rx parsing" out of scope. That's the wedge. That's the entire reason a new entrant beats Magic Touch in 2026. Cutting it isn't MVP discipline — it's cutting the differentiator and shipping a worse LabStar.
+The moat story is wrong. "Dentists prefer labs with the same portal" is a weak network effect; dentists pick labs on quality, turnaround, and price, and they'll happily juggle three portals if those labs are good. The actual moat in vertical SaaS is workflow lock-in plus data gravity at the lab (case history, client revenue patterns, technician productivity baselines, shade preferences per dentist). Stop selling investors on a network-effect fairy tale and lean into the boring truth: switching labs off this thing means rebuilding three years of operational memory. That's what kills churn.
+The Dandy comparison cuts the wrong way. Dandy didn't win because they had a portal — they won because they vertically integrated production, controlled quality, and offered embedded financing/payment terms to dentists. "Shopify for dental labs" is the pitch; the actual playbook you need is closer to Toast (vertical SaaS + embedded fintech + hardware-adjacent integrations).
+Critical gaps in the domain model:
+
+No tooth chart / FDI notation. A crown isn't just "PFM Crown" — it's #14 MOD with shade A2, with a specific margin design. Without structured tooth-level data, your "structured Rx" is still mostly free text.
+No shade system, no material lot tracking. Material lot numbers are an FDA traceability requirement for implant components. You can't ship to real labs without it.
+No remake workflow. Remakes are 3–10% of cases and the single biggest margin killer. You need structured remake reason codes (lab fault vs. dentist prep vs. impression quality) tied back to root-cause analytics. This is also where AI eats well — image-based prep quality scoring on intake.
+No scanner integration. iTero, 3Shape Trios, Medit, Carestream — direct ingest from intraoral scanners is now table stakes. STL upload alone means dentists are still doing a manual export/upload step, which means your "digital workflow" still has the analog hand-off.
+No shipping/logistics. Most cases still involve physical models, dies, or impressions moving by UPS/FedEx. Label printing, tracking ingestion, and chain-of-custody belong in the core, not v3.
+No HIPAA story. Patient name + tooth chart + photos = PHI. You need BAAs, audit logging, encryption at rest, role-based access enforced at the row level (Postgres RLS, not just middleware checks). This is a security architecture decision, not a checkbox.
+
+Embedded payments isn't optional, it's the business model. Putting "payment processing out of scope" caps your revenue at SaaS seat fees forever. Vertical SaaS that wins in 2026 takes 1–3% of GMV through embedded payments (Stripe Connect, Adyen for Platforms). Dental labs run NET 30/60 with chronic late-payers; "pay your lab" with auto-reminders, ACH, and optional financing is a $20-30/case capture opportunity hiding in plain sight. At minimum, design the data model and invoice flow to plug in payments at v1.1 — don't paint yourself into a corner.
+The technician experience is an afterthought. "Production queue view" is one bullet. Technicians are the operational center of the lab. You need shop-floor scheduling, capacity planning, skill-routing (this tech does anteriors, that one does implants), bottleneck visualization, and time-tracking per case for actual margin math. Without it, your analytics dashboard shows revenue but not profitability.
+Missing dashboard metrics that actually matter: first-pass yield, WIP age distribution, capacity utilization by technician, margin per case, turnaround variance (not just average), remake rate by dentist (some dentists send bad impressions — labs need to know).
+The MVP is genuinely 9–12 months as written. That's not an MVP, that's a v2. A real lean wedge: AI-powered Rx intake + live status portal + auto-invoicing. That alone is enough to win pilot labs. Cases, technician queues, analytics, and product catalog are v1.1.
+
+The leveled-up version, in short:
+
+Lead with an AI Rx Intake Agent. Dentist emails a scribbled paper Rx → agent extracts structured fields, flags missing items, drafts a clarifying message back to the dentist, only creates the case once complete. This is the wedge that makes onboarding dentists frictionless (they don't have to learn your portal — they just keep emailing, and you upgrade them gradually).
+Add a Case Triage Agent that auto-suggests technician assignment based on skill and current load, and a Quality Risk Agent that scores intake photos/scans for prep quality before production starts.
+Design the schema for embedded payments from day one, even if shipping comes later. Invoices, payment terms, late-fee policies, dentist credit profiles.
+Treat scanner integration as MVP, not roadmap. Start with iTero and 3Shape — they cover ~70% of digital impressions.
+Tooth-level structured Rx with FDI/Universal numbering, shade systems, and material catalog tied to lot numbers.
+Remake loop with root-cause coding wired into dentist scorecards.
+HIPAA architecture from day one: Postgres RLS, encrypted PHI columns, full audit log table, signed BAAs in onboarding.
+Pricing model decision before you build: per-seat (X/tech/month)+per−casefee(X/tech/month) + per-case fee (
+X/tech/month)+per−casefee(Y/case) + payments take rate. Tell the engineers, because it changes what you instrument.
+
+If you ship the plan as written, you'll have built a competent legacy lab management tool with a portal bolted on. If you ship the version above, you've built the first AI-native dental lab platform — and that's a real category, not a feature.
+Want me to rewrite the spec into this leveled-up version, or drill into any of these (the AI Rx agent design, the data model for tooth-level Rx, or the embedded payments architecture)?

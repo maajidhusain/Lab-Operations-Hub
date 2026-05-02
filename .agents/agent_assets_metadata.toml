@@ -1,0 +1,20 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "Nxvw9SEuCixXoKFOrf4MH"
+uri = "file://docs/competitive-analysis.md"
+type = "text"
+title = "Competitive Market Analysis"
+
+[[outputs]]
+id = "CBRqtcvwYeYl26OdY0sE_"
+uri = "file://docs/value-proposition.md"
+type = "text"
+title = "Value Proposition"
+
+[[outputs]]
+id = "VsdZcW0Ql12de82LeF8vf"
+uri = "file://docs/functionality-memo.md"
+type = "text"
+title = "Functionality Memo"

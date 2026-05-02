@@ -1,0 +1,114 @@
+Project: LabOS — AI-Native Operating System for Independent Dental Labs
+I'm building this in a 24-hour hackathon. The judging rubric weighs Progress (33%), Execution (22%), Story (22%), and Use of Agent (22%). Plan the build to maximize all four. Be ambitious but ruthlessly scoped — a polished vertical slice beats a broken platform.
+The wedge (this is the demo moment, everything serves it):
+A dentist photographs a handwritten paper prescription. An AI agent extracts structured fields, flags missing data, drafts a clarifying message back to the dentist if needed, and only creates the case once complete. This is the "magic moment" the entire build orbits around.
+What this is:
+A two-sided B2B SaaS for independent dental labs. Lab Admin App + Dentist Portal. The moat is operational data gravity (case history, dentist scorecards, technician productivity), not a weak network effect. Think "Toast for dental labs" — vertical SaaS with embedded intelligence.
+Out of scope (do not build, do not suggest):
+CAD/CAM tools, 3D viewers, payment processing, mobile apps, multi-lab DSO features, QuickBooks integration, scanner integrations beyond file upload. Schema should accommodate future payments and scanner ingest, but no UI for them.
+In scope — vertical slice:
+
+AI Rx Intake Agent (the wedge — highest priority, most polish). Dentist uploads a photo of a paper Rx OR fills the structured form. If photo: call Claude/GPT-4 vision to extract patient name, tooth number (FDI notation), restoration type, material, shade, due date, special instructions. Show the extraction happening live with a streaming UI. Flag missing required fields. Let the dentist confirm/edit before submission. This flow needs to feel magical — animations, streaming text, clear before/after.
+Structured Prescription model with tooth-level data: tooth number (FDI 11–48), restoration type, shade (VITA classical), material, margin design, due date, notes, file attachments. Required fields enforced.
+Case lifecycle: Received → In Production → QA → Shipped → Invoiced. Visual timeline on case detail page.
+Lab Admin App at /:
+
+/dashboard — Active cases by stage, turnaround KPI, revenue this month, remake rate, recent activity feed
+/cases — Filterable list (stage, dentist, due date, product)
+/cases/:id — Full detail: Rx, files, timeline, inline messaging, technician assignment
+/queue — Technician view: my assigned cases, sorted by due date with priority flags
+/dentists — Client directory with revenue, avg turnaround, remake rate per dentist
+/billing — Auto-generated invoices, status (draft/sent/paid)
+/settings — Lab profile, team, dentist invite links
+
+
+Dentist Portal at /portal:
+
+/portal/submit — The AI Rx intake flow (photo or form)
+/portal/cases — My cases with live status badges
+/portal/cases/:id — Status timeline, files, inline messaging
+/portal/dashboard — At-a-glance: in progress, awaiting approval, recently delivered
+
+
+Remake workflow with structured root-cause codes (lab fault / dentist prep / impression quality / shade mismatch / other) — shows up on dentist scorecards. This is a quiet differentiator that demos well.
+Seed data — make it feel real: 1 lab ("Precision Dental Lab" with a real-feeling logo), 3 technicians with names and specialties, 8 dentist clients with realistic practice names, 30+ cases distributed across stages with realistic timestamps (some overdue, some just submitted, some shipped last week), full product catalog (PFM Crown, Zirconia Crown, Night Guard, Full Denture, Implant Crown, Clear Aligner) with materials and turnaround days, corresponding invoices in mixed states. Use realistic dentist names and case patient initials. Vary the data — don't make it look templated.
+
+HIPAA-aware architecture (table stakes, not a feature):
+
+Lab-scoped row-level isolation (every row has lab_id, enforced in middleware)
+Audit log table for all PHI access
+Patient identifiers stored as initials + DOB only in MVP
+Role-based auth: lab_admin, technician, dentist
+
+Stack:
+
+React + Vite frontend
+Express + Drizzle + Postgres backend
+OpenAPI spec generated first, types flow through
+Tailwind + shadcn/ui for polish
+Use Anthropic API (Claude with vision) for the Rx intake agent — this is the showcase AI integration
+
+Design direction (this matters for Execution score):
+
+Clean, modern, slightly clinical aesthetic. Think Linear meets a medical device.
+Subtle animations on stage transitions and the AI extraction flow.
+Empty states with personality.
+Real logo for "Precision Dental Lab" (generate one).
+Status badges with color semantics (overdue = red, in production = blue, shipped = green).
+The AI Rx extraction screen is the hero — it should feel like watching magic happen. Streaming response, fields populating live, confidence indicators.
+
+Build sequencing (rubric-optimized):
+Phase 1 — Foundation (target: hours 1–4):
+
+OpenAPI spec for all entities
+Drizzle schema with lab-scoped isolation
+Express routes with auth middleware
+Seed data script
+Basic React app scaffold with routing and shadcn/ui set up
+
+Phase 2 — The Wedge (hours 4–10):
+
+AI Rx intake agent with Claude vision integration
+Streaming extraction UI on /portal/submit
+Case creation flow end-to-end from photo to case detail page
+This must work flawlessly before moving on. It's the demo.
+
+Phase 3 — Surrounding scaffolding (hours 10–16):
+
+Lab admin dashboard, cases list, case detail, queue, dentists, billing
+Dentist portal cases list, case detail, dashboard
+Inline messaging on case detail
+Stage timeline component
+
+Phase 4 — Polish (hours 16–22):
+
+Animations and transitions
+Empty states
+Loading skeletons
+Error states
+Mobile responsiveness on the demo path
+Final seed data tuning
+
+Phase 5 — Demo prep (hours 22–24):
+
+Reset DB to a clean demo state
+Document the demo flow
+Generate a README with screenshots
+
+Use of Agent — work with me deliberately:
+
+Always propose a plan before writing code; let me approve before you build
+When I say "iterate," refine based on what I show you, don't start over
+Generate realistic seed data with character — don't use Lorem Ipsum or generic names
+Help me write the demo script and social post when we're at hour 22
+If you hit a decision point with multiple reasonable approaches, ask me
+
+Before you write code, give me:
+
+Your proposed file structure
+The OpenAPI entity list with key fields
+The exact AI Rx intake flow as a sequence diagram (in prose)
+Any scope I should cut to make the wedge cleaner
+Risks you see for finishing in 24 hours
+
+Then wait for my approval before building.
