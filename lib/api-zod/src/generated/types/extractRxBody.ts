@@ -11,4 +11,6 @@ export interface ExtractRxBody {
   imageDataUrl?: string | null;
   /** @nullable */
   rawText?: string | null;
+  /** @nullable */
+  dentistClientId?: number | null;
 }

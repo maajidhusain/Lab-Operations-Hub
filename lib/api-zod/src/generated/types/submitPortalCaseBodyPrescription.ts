@@ -5,11 +5,13 @@
  * LabOS API — AI-native operating system for independent dental labs
  * OpenAPI spec version: 0.1.0
  */
+import type { AppliedPreference } from "./appliedPreference";
 
 export type SubmitPortalCaseBodyPrescription = {
   confidence: number;
   missingFields: string[];
   ambiguities: string[];
+  appliedPreferences?: AppliedPreference[];
   /** @nullable */
   clarificationDraft?: string | null;
 };

@@ -207,6 +207,67 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DentistClient" }
+  /dentists/{id}/preferences:
+    get:
+      operationId: listDentistPreferences
+      tags: [dentists]
+      summary: List structured preferences for a dentist practice
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Preferences
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DentistPreference" }
+    post:
+      operationId: createDentistPreference
+      tags: [dentists]
+      summary: Add a structured preference for a dentist practice
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateDentistPreferenceBody" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DentistPreference" }
+  /dentists/{id}/preferences/{prefId}:
+    patch:
+      operationId: updateDentistPreference
+      tags: [dentists]
+      summary: Update a structured preference
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: prefId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateDentistPreferenceBody" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DentistPreference" }
+    delete:
+      operationId: deleteDentistPreference
+      tags: [dentists]
+      summary: Delete a structured preference
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: prefId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "204":
+          description: Deleted
   /dentists/{id}/dashboard:
     get:
       operationId: getDentistDashboard
@@ -798,10 +859,13 @@ components:
         ambiguities:
           type: array
           items: { type: string }
+        appliedPreferences:
+          type: array
+          items: { $ref: "#/components/schemas/AppliedPreference" }
         clarificationDraft: { type: ["string", "null"] }
         clarificationSentAt: { type: ["string", "null"], format: date-time }
         modelVersion: { type: string }
-      required: [id, aiStatus, aiConfidence, missingFields, ambiguities, modelVersion]
+      required: [id, aiStatus, aiConfidence, missingFields, ambiguities, appliedPreferences, modelVersion]
 
     CaseMessage:
       type: object
@@ -1014,6 +1078,55 @@ components:
       properties:
         imageDataUrl: { type: ["string", "null"] }
         rawText: { type: ["string", "null"] }
+        dentistClientId: { type: ["integer", "null"] }
+
+    DentistPreference:
+      type: object
+      properties:
+        id: { type: integer }
+        dentistClientId: { type: integer }
+        category: { type: string }
+        rule: { type: string }
+        appliesTo:
+          type: object
+          nullable: true
+          properties:
+            restorationType: { type: string }
+        createdAt: { type: string, format: date-time }
+      required: [id, dentistClientId, category, rule, createdAt]
+
+    CreateDentistPreferenceBody:
+      type: object
+      properties:
+        category: { type: string }
+        rule: { type: string }
+        appliesTo:
+          type: object
+          nullable: true
+          properties:
+            restorationType: { type: string }
+      required: [category, rule]
+
+    UpdateDentistPreferenceBody:
+      type: object
+      properties:
+        category: { type: ["string", "null"] }
+        rule: { type: ["string", "null"] }
+        appliesTo:
+          type: object
+          nullable: true
+          properties:
+            restorationType: { type: string }
+
+    AppliedPreference:
+      type: object
+      properties:
+        preferenceId: { type: integer }
+        category: { type: string }
+        rule: { type: string }
+        action: { type: string, enum: [prefilled, conflict] }
+        detail: { type: string }
+      required: [preferenceId, category, rule, action, detail]
 
     RxExtractedTooth:
       type: object
@@ -1043,9 +1156,12 @@ components:
         ambiguities:
           type: array
           items: { type: string }
+        appliedPreferences:
+          type: array
+          items: { $ref: "#/components/schemas/AppliedPreference" }
         suggestedClarificationDraft: { type: ["string", "null"] }
       required:
-        [confidence, teeth, missingFields, ambiguities]
+        [confidence, teeth, missingFields, ambiguities, appliedPreferences]
 
     SubmitPortalCaseBody:
       type: object
@@ -1080,6 +1196,9 @@ components:
             ambiguities:
               type: array
               items: { type: string }
+            appliedPreferences:
+              type: array
+              items: { $ref: "#/components/schemas/AppliedPreference" }
             clarificationDraft: { type: ["string", "null"] }
           required: [confidence, missingFields, ambiguities]
         dentistCadUrl: { type: ["string", "null"] }

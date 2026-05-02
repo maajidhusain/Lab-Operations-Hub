@@ -239,6 +239,22 @@ export interface CaseOutcome {
   reportedByName: string;
 }
 
+export type AppliedPreferenceAction =
+  (typeof AppliedPreferenceAction)[keyof typeof AppliedPreferenceAction];
+
+export const AppliedPreferenceAction = {
+  prefilled: "prefilled",
+  conflict: "conflict",
+} as const;
+
+export interface AppliedPreference {
+  preferenceId: number;
+  category: string;
+  rule: string;
+  action: AppliedPreferenceAction;
+  detail: string;
+}
+
 export interface Prescription {
   id: number;
   /** @nullable */
@@ -249,6 +265,7 @@ export interface Prescription {
   aiConfidence: number;
   missingFields: string[];
   ambiguities: string[];
+  appliedPreferences: AppliedPreference[];
   /** @nullable */
   clarificationDraft?: string | null;
   /** @nullable */
@@ -465,6 +482,43 @@ export interface ExtractRxBody {
   imageDataUrl?: string | null;
   /** @nullable */
   rawText?: string | null;
+  /** @nullable */
+  dentistClientId?: number | null;
+}
+
+export type DentistPreferenceAppliesTo = {
+  restorationType?: string;
+} | null;
+
+export interface DentistPreference {
+  id: number;
+  dentistClientId: number;
+  category: string;
+  rule: string;
+  appliesTo?: DentistPreferenceAppliesTo;
+  createdAt: string;
+}
+
+export type CreateDentistPreferenceBodyAppliesTo = {
+  restorationType?: string;
+} | null;
+
+export interface CreateDentistPreferenceBody {
+  category: string;
+  rule: string;
+  appliesTo?: CreateDentistPreferenceBodyAppliesTo;
+}
+
+export type UpdateDentistPreferenceBodyAppliesTo = {
+  restorationType?: string;
+} | null;
+
+export interface UpdateDentistPreferenceBody {
+  /** @nullable */
+  category?: string | null;
+  /** @nullable */
+  rule?: string | null;
+  appliesTo?: UpdateDentistPreferenceBodyAppliesTo;
 }
 
 export interface RxExtractedTooth {
@@ -493,6 +547,7 @@ export interface RxExtraction {
   teeth: RxExtractedTooth[];
   missingFields: string[];
   ambiguities: string[];
+  appliedPreferences: AppliedPreference[];
   /** @nullable */
   suggestedClarificationDraft?: string | null;
 }
@@ -508,6 +563,7 @@ export type SubmitPortalCaseBodyPrescription = {
   confidence: number;
   missingFields: string[];
   ambiguities: string[];
+  appliedPreferences?: AppliedPreference[];
   /** @nullable */
   clarificationDraft?: string | null;
 };

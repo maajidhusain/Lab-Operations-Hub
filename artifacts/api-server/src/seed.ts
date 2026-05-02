@@ -6,6 +6,7 @@ import {
   labsTable,
   usersTable,
   dentistClientsTable,
+  dentistPreferencesTable,
   productsTable,
   casesTable,
   toothRecordsTable,
@@ -17,6 +18,7 @@ import {
   invoicesTable,
   auditLogTable,
   type InvoiceLineItem,
+  type AppliedPreference,
 } from "@workspace/db";
 
 const HASH = bcrypt.hashSync("demo", 10);
@@ -52,6 +54,7 @@ type SeedCase = {
     aiStatus: string;
     missing?: string[];
     ambiguities?: string[];
+    appliedPreferences?: AppliedPreference[];
     clarificationDraft?: string | null;
     clarificationSentDaysAgo?: number | null;
   };
@@ -270,7 +273,36 @@ const DENTISTS: Array<{
   },
 ];
 
-function buildCases(): SeedCase[] {
+const PREFERENCES_BY_DENTIST: Record<
+  string,
+  Array<{ category: string; rule: string; appliesTo?: { restorationType?: string } | null }>
+> = {
+  reynolds: [
+    { category: "general note", rule: "Prefers slightly opaque incisal edge on anteriors — note for all anterior restorations" },
+    { category: "general note", rule: "Always sends full upper + lower scans — expect complete arch data" },
+  ],
+  patel: [
+    { category: "shade", rule: "Default to A2 for posterior crowns if shade not specified", appliesTo: { restorationType: "crown" } },
+    { category: "margin design", rule: "Heavy chamfer on all margins" },
+    { category: "general note", rule: "Often forgets to specify shade for posteriors — always verify or apply A2 default" },
+  ],
+  okafor: [
+    { category: "material", rule: "All-zirconia preferred for posteriors — do not substitute PFM" },
+    { category: "general note", rule: "Implant-heavy practice — confirm screw-retained vs cement-retained on every implant case" },
+  ],
+  santos: [
+    { category: "general note", rule: "Implant-heavy practice — always ask for screw-retained when possible" },
+    { category: "contact tightness", rule: "Heavy proximal contacts preferred on all posterior restorations" },
+  ],
+};
+
+function buildCases(prefIdMap: Map<string, number>): SeedCase[] {
+  const getPrefId = (dentistKey: string, categoryStart: string): number => {
+    for (const [k, v] of prefIdMap.entries()) {
+      if (k.startsWith(`${dentistKey}:${categoryStart}`)) return v;
+    }
+    return 0;
+  };
   return [
     // 1. Reynolds — clean, in production
     {
@@ -835,6 +867,72 @@ function buildCases(): SeedCase[] {
       ],
       rx: { confidence: 0.95, aiStatus: "extracted" },
     },
+    // 32. DEMO: Patel — shade prefilled from preference (no shade on Rx → defaulted to A2)
+    {
+      caseNumber: "PDL-2026-1070",
+      dentistKey: "patel",
+      productKey: "zirconia-crown",
+      patient: "W.L.",
+      stage: "in_production",
+      techKey: "priya",
+      due: 5,
+      submittedDaysAgo: 1,
+      teeth: [{ fdi: 36, type: "Zirconia Crown", shade: "A2" }],
+      rx: {
+        confidence: 0.88,
+        aiStatus: "extracted",
+        missing: [],
+        ambiguities: [],
+        appliedPreferences: [
+          {
+            preferenceId: getPrefId("patel", "shade"),
+            category: "shade",
+            rule: "Default to A2 for posterior crowns if shade not specified",
+            action: "prefilled",
+            detail: "Shade defaulted to A2 from practice preference (not specified on Rx)",
+          },
+          {
+            preferenceId: getPrefId("patel", "margin design"),
+            category: "margin design",
+            rule: "Heavy chamfer on all margins",
+            action: "prefilled",
+            detail: "Margin design noted from practice preference: \"Heavy chamfer on all margins\"",
+          },
+        ],
+      },
+    },
+    // 33. DEMO: Patel — shade conflict (Rx says BL3 but preference expects A2 for crowns)
+    {
+      caseNumber: "PDL-2026-1071",
+      dentistKey: "patel",
+      productKey: "emax-crown",
+      patient: "N.H.",
+      stage: "awaiting_clarification",
+      techKey: null,
+      due: 6,
+      submittedDaysAgo: 0,
+      teeth: [{ fdi: 21, type: "e.max Crown", shade: "BL3" }],
+      rx: {
+        confidence: 0.74,
+        aiStatus: "needs_clarification",
+        missing: [],
+        ambiguities: [
+          `Preference conflict: Rx specifies BL3 but practice rule is "Default to A2 for posterior crowns if shade not specified" — confirm BL3 is intentional for this anterior case`,
+        ],
+        appliedPreferences: [
+          {
+            preferenceId: getPrefId("patel", "shade"),
+            category: "shade",
+            rule: "Default to A2 for posterior crowns if shade not specified",
+            action: "conflict",
+            detail: "Rx specifies BL3 but practice preference says \"Default to A2 for posterior crowns if shade not specified\"",
+          },
+        ],
+        clarificationDraft:
+          "Hi Dr. Patel — quick note on the e.max crown for patient N.H. (tooth #21). The Rx calls for BL3, but your usual preference for crowns is A2 — just confirming BL3 is intentional for this anterior case? Happy to proceed either way. Thanks!",
+      },
+      messages: [],
+    },
   ];
 }
 
@@ -850,6 +948,7 @@ export async function runSeed(): Promise<string> {
   await db.delete(toothRecordsTable);
   await db.delete(casesTable);
   await db.delete(productsTable);
+  await db.delete(dentistPreferencesTable);
   await db.delete(dentistClientsTable);
   await db.delete(usersTable);
   await db.delete(labsTable);
@@ -893,6 +992,26 @@ export async function runSeed(): Promise<string> {
   const dentistByKey = new Map<string, (typeof dentistRows)[number]>();
   DENTISTS.forEach((d, i) => dentistByKey.set(d.key, dentistRows[i]));
 
+  // Seed structured preferences and build a lookup map: "dentistKey:category:rulePrefix" -> id
+  const prefIdMap = new Map<string, number>();
+  for (const [dentistKey, prefs] of Object.entries(PREFERENCES_BY_DENTIST)) {
+    const dentist = dentistByKey.get(dentistKey);
+    if (!dentist) continue;
+    for (const pref of prefs) {
+      const [row] = await db
+        .insert(dentistPreferencesTable)
+        .values({
+          labId: lab.id,
+          dentistClientId: dentist.id,
+          category: pref.category,
+          rule: pref.rule,
+          appliesTo: pref.appliesTo ?? null,
+        })
+        .returning();
+      prefIdMap.set(`${dentistKey}:${pref.category}:${pref.rule.slice(0, 20)}`, row.id);
+    }
+  }
+
   // Portal users for first two dentists
   for (const d of DENTISTS) {
     const dr = dentistByKey.get(d.key)!;
@@ -929,7 +1048,7 @@ export async function runSeed(): Promise<string> {
   const productByKey = new Map<string, (typeof productRows)[number]>();
   PRODUCTS.forEach((p, i) => productByKey.set(p.key, productRows[i]));
 
-  const seedCases = buildCases();
+  const seedCases = buildCases(prefIdMap);
   const caseByNumber = new Map<string, number>();
 
   for (const sc of seedCases) {
@@ -987,6 +1106,7 @@ export async function runSeed(): Promise<string> {
         aiConfidence: String(sc.rx.confidence),
         missingFields: sc.rx.missing ?? [],
         ambiguities: sc.rx.ambiguities ?? [],
+        appliedPreferences: sc.rx.appliedPreferences ?? [],
         clarificationDraft: sc.rx.clarificationDraft ?? null,
         clarificationSentAt:
           sc.rx.clarificationSentDaysAgo !== undefined &&

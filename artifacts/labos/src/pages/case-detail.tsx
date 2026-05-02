@@ -1,4 +1,4 @@
-import { useGetCase, useListCaseMessages, useSendCaseMessage, useAdvanceCase, useAssignCase, useSendClarification, useCreateRemake, useListUsers, useGetMe, getGetCaseQueryKey, getListCaseMessagesQueryKey, getGetCaseQueryOptions, RemakeReasonCode } from "@workspace/api-client-react";
+import { useGetCase, useListCaseMessages, useSendCaseMessage, useAdvanceCase, useAssignCase, useSendClarification, useCreateRemake, useListUsers, useGetMe, getGetCaseQueryKey, getListCaseMessagesQueryKey, getGetCaseQueryOptions, RemakeReasonCode, type AppliedPreference } from "@workspace/api-client-react";
 import { Link, useLocation } from "wouter";
 import { useEffect, useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Send, FileText, Activity, MessageSquare, Plus, AlertCircle, RefreshCw } from "lucide-react";
+import { Send, FileText, Activity, MessageSquare, Plus, AlertCircle, RefreshCw, BookOpen, CheckCircle2, XCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -310,6 +310,9 @@ export function CaseDetail({ id }: { id: number }) {
                       </div>
                     </div>
                   )}
+                  {detail.prescription.appliedPreferences && detail.prescription.appliedPreferences.length > 0 && (
+                    <AppliedPreferencesPanel prefs={detail.prescription.appliedPreferences as AppliedPreference[]} />
+                  )}
                   {detail.prescription.clarificationDraft && (
                     <ClarificationDraftPanel
                       caseId={id}
@@ -597,6 +600,39 @@ function ProfitabilityCard({ basePrice, estimatedHours }: { basePrice: number; e
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function AppliedPreferencesPanel({ prefs }: { prefs: AppliedPreference[] }) {
+  return (
+    <div className="text-sm border rounded-lg bg-background p-3 space-y-2">
+      <h5 className="font-medium flex items-center gap-2 text-muted-foreground">
+        <BookOpen className="h-3.5 w-3.5" /> Applied Preferences
+      </h5>
+      <div className="space-y-1.5">
+        {prefs.map((p, i) => (
+          <div key={i} className="flex items-start gap-2">
+            {p.action === "prefilled" ? (
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 mt-0.5 shrink-0" />
+            ) : (
+              <XCircle className="h-3.5 w-3.5 text-amber-500 mt-0.5 shrink-0" />
+            )}
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <Badge
+                  variant={p.action === "prefilled" ? "secondary" : "outline"}
+                  className={`text-xs capitalize ${p.action === "conflict" ? "border-amber-500 text-amber-600" : ""}`}
+                >
+                  {p.action === "prefilled" ? "Prefilled" : "Conflict"}
+                </Badge>
+                <span className="text-xs text-muted-foreground capitalize">{p.category}</span>
+              </div>
+              <p className="text-xs mt-0.5">{p.detail}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 

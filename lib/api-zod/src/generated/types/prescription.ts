@@ -5,6 +5,7 @@
  * LabOS API — AI-native operating system for independent dental labs
  * OpenAPI spec version: 0.1.0
  */
+import type { AppliedPreference } from "./appliedPreference";
 
 export interface Prescription {
   id: number;
@@ -16,6 +17,7 @@ export interface Prescription {
   aiConfidence: number;
   missingFields: string[];
   ambiguities: string[];
+  appliedPreferences: AppliedPreference[];
   /** @nullable */
   clarificationDraft?: string | null;
   /** @nullable */

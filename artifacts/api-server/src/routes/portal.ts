@@ -11,6 +11,8 @@ import {
   stageEventsTable,
   dentistClientsTable,
   productsTable,
+  dentistPreferencesTable,
+  type AppliedPreference,
 } from "@workspace/db";
 import { SubmitPortalCaseBody } from "@workspace/api-zod";
 import { requireDentist } from "../lib/auth";
@@ -234,18 +236,22 @@ router.post(
       });
     }
     if (parsed.data.prescription) {
+      const presc = parsed.data.prescription;
+      // Trust appliedPreferences from the client — they come directly from the
+      // AI extraction result which runs against the same preference rules.
+      const appliedPrefs: AppliedPreference[] =
+        (presc.appliedPreferences as AppliedPreference[] | undefined) ?? [];
       await db.insert(prescriptionsTable).values({
         caseId: created.id,
         rawText: parsed.data.rxRawText ?? null,
         rawImageUrl: parsed.data.rxImageDataUrl ?? null,
         aiStatus:
-          parsed.data.prescription.confidence < 0.7
-            ? "needs_clarification"
-            : "extracted",
-        aiConfidence: String(parsed.data.prescription.confidence),
-        missingFields: parsed.data.prescription.missingFields ?? [],
-        ambiguities: parsed.data.prescription.ambiguities ?? [],
-        clarificationDraft: parsed.data.prescription.clarificationDraft ?? null,
+          presc.confidence < 0.7 ? "needs_clarification" : "extracted",
+        aiConfidence: String(presc.confidence),
+        missingFields: presc.missingFields ?? [],
+        ambiguities: presc.ambiguities ?? [],
+        appliedPreferences: appliedPrefs,
+        clarificationDraft: presc.clarificationDraft ?? null,
       });
     }
     await db.insert(stageEventsTable).values({

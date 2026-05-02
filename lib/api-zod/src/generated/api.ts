@@ -216,6 +216,85 @@ export const UpdateDentistResponse = zod.object({
 });
 
 /**
+ * @summary List structured preferences for a dentist practice
+ */
+export const ListDentistPreferencesParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ListDentistPreferencesResponseItem = zod.object({
+  id: zod.number(),
+  dentistClientId: zod.number(),
+  category: zod.string(),
+  rule: zod.string(),
+  appliesTo: zod
+    .object({
+      restorationType: zod.string().optional(),
+    })
+    .nullish(),
+  createdAt: zod.coerce.date(),
+});
+export const ListDentistPreferencesResponse = zod.array(
+  ListDentistPreferencesResponseItem,
+);
+
+/**
+ * @summary Add a structured preference for a dentist practice
+ */
+export const CreateDentistPreferenceParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const CreateDentistPreferenceBody = zod.object({
+  category: zod.string(),
+  rule: zod.string(),
+  appliesTo: zod
+    .object({
+      restorationType: zod.string().optional(),
+    })
+    .nullish(),
+});
+
+/**
+ * @summary Update a structured preference
+ */
+export const UpdateDentistPreferenceParams = zod.object({
+  id: zod.coerce.number(),
+  prefId: zod.coerce.number(),
+});
+
+export const UpdateDentistPreferenceBody = zod.object({
+  category: zod.string().nullish(),
+  rule: zod.string().nullish(),
+  appliesTo: zod
+    .object({
+      restorationType: zod.string().optional(),
+    })
+    .nullish(),
+});
+
+export const UpdateDentistPreferenceResponse = zod.object({
+  id: zod.number(),
+  dentistClientId: zod.number(),
+  category: zod.string(),
+  rule: zod.string(),
+  appliesTo: zod
+    .object({
+      restorationType: zod.string().optional(),
+    })
+    .nullish(),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete a structured preference
+ */
+export const DeleteDentistPreferenceParams = zod.object({
+  id: zod.coerce.number(),
+  prefId: zod.coerce.number(),
+});
+
+/**
  * @summary Per-practice dashboard metrics (sales, cases, quality, technicians, activity)
  */
 export const GetDentistDashboardParams = zod.object({
@@ -481,6 +560,15 @@ export const GetCaseResponse = zod.object({
       aiConfidence: zod.number(),
       missingFields: zod.array(zod.string()),
       ambiguities: zod.array(zod.string()),
+      appliedPreferences: zod.array(
+        zod.object({
+          preferenceId: zod.number(),
+          category: zod.string(),
+          rule: zod.string(),
+          action: zod.enum(["prefilled", "conflict"]),
+          detail: zod.string(),
+        }),
+      ),
       clarificationDraft: zod.string().nullish(),
       clarificationSentAt: zod.coerce.date().nullish(),
       modelVersion: zod.string(),
@@ -806,6 +894,7 @@ export const CreateRemakeBody = zod.object({
 export const ExtractRxBody = zod.object({
   imageDataUrl: zod.string().nullish(),
   rawText: zod.string().nullish(),
+  dentistClientId: zod.number().nullish(),
 });
 
 export const ExtractRxResponse = zod.object({
@@ -826,6 +915,15 @@ export const ExtractRxResponse = zod.object({
   ),
   missingFields: zod.array(zod.string()),
   ambiguities: zod.array(zod.string()),
+  appliedPreferences: zod.array(
+    zod.object({
+      preferenceId: zod.number(),
+      category: zod.string(),
+      rule: zod.string(),
+      action: zod.enum(["prefilled", "conflict"]),
+      detail: zod.string(),
+    }),
+  ),
   suggestedClarificationDraft: zod.string().nullish(),
 });
 
@@ -968,6 +1066,17 @@ export const SubmitPortalCaseBody = zod.object({
       confidence: zod.number(),
       missingFields: zod.array(zod.string()),
       ambiguities: zod.array(zod.string()),
+      appliedPreferences: zod
+        .array(
+          zod.object({
+            preferenceId: zod.number(),
+            category: zod.string(),
+            rule: zod.string(),
+            action: zod.enum(["prefilled", "conflict"]),
+            detail: zod.string(),
+          }),
+        )
+        .optional(),
       clarificationDraft: zod.string().nullish(),
     })
     .optional(),

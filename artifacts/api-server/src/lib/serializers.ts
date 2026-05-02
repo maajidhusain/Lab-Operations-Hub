@@ -109,6 +109,7 @@ export function rxOut(p: Prescription) {
     aiConfidence: Number(p.aiConfidence),
     missingFields: p.missingFields ?? [],
     ambiguities: p.ambiguities ?? [],
+    appliedPreferences: p.appliedPreferences ?? [],
     clarificationDraft: p.clarificationDraft,
     clarificationSentAt: p.clarificationSentAt?.toISOString() ?? null,
     modelVersion: p.modelVersion,

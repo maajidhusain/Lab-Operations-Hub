@@ -29,11 +29,13 @@ import type {
   CaseOutcome,
   CreateCaseBody,
   CreateDentistBody,
+  CreateDentistPreferenceBody,
   CreateRemakeBody,
   DemoAccount,
   DentistClient,
   DentistClientWithStats,
   DentistDashboard,
+  DentistPreference,
   ExtractRxBody,
   HealthStatus,
   InvoiceDetail,
@@ -54,6 +56,7 @@ import type {
   SubmitPortalCaseBody,
   UpdateCaseBody,
   UpdateDentistBody,
+  UpdateDentistPreferenceBody,
   UpdateInvoiceBody,
   User,
 } from "./api.schemas";
@@ -977,6 +980,359 @@ export const useUpdateDentist = <
   TContext
 > => {
   return useMutation(getUpdateDentistMutationOptions(options));
+};
+
+/**
+ * @summary List structured preferences for a dentist practice
+ */
+export const getListDentistPreferencesUrl = (id: number) => {
+  return `/api/dentists/${id}/preferences`;
+};
+
+export const listDentistPreferences = async (
+  id: number,
+  options?: RequestInit,
+): Promise<DentistPreference[]> => {
+  return customFetch<DentistPreference[]>(getListDentistPreferencesUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListDentistPreferencesQueryKey = (id: number) => {
+  return [`/api/dentists/${id}/preferences`] as const;
+};
+
+export const getListDentistPreferencesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listDentistPreferences>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listDentistPreferences>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListDentistPreferencesQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listDentistPreferences>>
+  > = ({ signal }) => listDentistPreferences(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listDentistPreferences>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListDentistPreferencesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listDentistPreferences>>
+>;
+export type ListDentistPreferencesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List structured preferences for a dentist practice
+ */
+
+export function useListDentistPreferences<
+  TData = Awaited<ReturnType<typeof listDentistPreferences>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listDentistPreferences>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListDentistPreferencesQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Add a structured preference for a dentist practice
+ */
+export const getCreateDentistPreferenceUrl = (id: number) => {
+  return `/api/dentists/${id}/preferences`;
+};
+
+export const createDentistPreference = async (
+  id: number,
+  createDentistPreferenceBody: CreateDentistPreferenceBody,
+  options?: RequestInit,
+): Promise<DentistPreference> => {
+  return customFetch<DentistPreference>(getCreateDentistPreferenceUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createDentistPreferenceBody),
+  });
+};
+
+export const getCreateDentistPreferenceMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createDentistPreference>>,
+    TError,
+    { id: number; data: BodyType<CreateDentistPreferenceBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createDentistPreference>>,
+  TError,
+  { id: number; data: BodyType<CreateDentistPreferenceBody> },
+  TContext
+> => {
+  const mutationKey = ["createDentistPreference"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createDentistPreference>>,
+    { id: number; data: BodyType<CreateDentistPreferenceBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return createDentistPreference(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateDentistPreferenceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createDentistPreference>>
+>;
+export type CreateDentistPreferenceMutationBody =
+  BodyType<CreateDentistPreferenceBody>;
+export type CreateDentistPreferenceMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Add a structured preference for a dentist practice
+ */
+export const useCreateDentistPreference = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createDentistPreference>>,
+    TError,
+    { id: number; data: BodyType<CreateDentistPreferenceBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createDentistPreference>>,
+  TError,
+  { id: number; data: BodyType<CreateDentistPreferenceBody> },
+  TContext
+> => {
+  return useMutation(getCreateDentistPreferenceMutationOptions(options));
+};
+
+/**
+ * @summary Update a structured preference
+ */
+export const getUpdateDentistPreferenceUrl = (id: number, prefId: number) => {
+  return `/api/dentists/${id}/preferences/${prefId}`;
+};
+
+export const updateDentistPreference = async (
+  id: number,
+  prefId: number,
+  updateDentistPreferenceBody: UpdateDentistPreferenceBody,
+  options?: RequestInit,
+): Promise<DentistPreference> => {
+  return customFetch<DentistPreference>(
+    getUpdateDentistPreferenceUrl(id, prefId),
+    {
+      ...options,
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(updateDentistPreferenceBody),
+    },
+  );
+};
+
+export const getUpdateDentistPreferenceMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateDentistPreference>>,
+    TError,
+    { id: number; prefId: number; data: BodyType<UpdateDentistPreferenceBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateDentistPreference>>,
+  TError,
+  { id: number; prefId: number; data: BodyType<UpdateDentistPreferenceBody> },
+  TContext
+> => {
+  const mutationKey = ["updateDentistPreference"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateDentistPreference>>,
+    { id: number; prefId: number; data: BodyType<UpdateDentistPreferenceBody> }
+  > = (props) => {
+    const { id, prefId, data } = props ?? {};
+
+    return updateDentistPreference(id, prefId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateDentistPreferenceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateDentistPreference>>
+>;
+export type UpdateDentistPreferenceMutationBody =
+  BodyType<UpdateDentistPreferenceBody>;
+export type UpdateDentistPreferenceMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update a structured preference
+ */
+export const useUpdateDentistPreference = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateDentistPreference>>,
+    TError,
+    { id: number; prefId: number; data: BodyType<UpdateDentistPreferenceBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateDentistPreference>>,
+  TError,
+  { id: number; prefId: number; data: BodyType<UpdateDentistPreferenceBody> },
+  TContext
+> => {
+  return useMutation(getUpdateDentistPreferenceMutationOptions(options));
+};
+
+/**
+ * @summary Delete a structured preference
+ */
+export const getDeleteDentistPreferenceUrl = (id: number, prefId: number) => {
+  return `/api/dentists/${id}/preferences/${prefId}`;
+};
+
+export const deleteDentistPreference = async (
+  id: number,
+  prefId: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteDentistPreferenceUrl(id, prefId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteDentistPreferenceMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteDentistPreference>>,
+    TError,
+    { id: number; prefId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteDentistPreference>>,
+  TError,
+  { id: number; prefId: number },
+  TContext
+> => {
+  const mutationKey = ["deleteDentistPreference"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteDentistPreference>>,
+    { id: number; prefId: number }
+  > = (props) => {
+    const { id, prefId } = props ?? {};
+
+    return deleteDentistPreference(id, prefId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteDentistPreferenceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteDentistPreference>>
+>;
+
+export type DeleteDentistPreferenceMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a structured preference
+ */
+export const useDeleteDentistPreference = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteDentistPreference>>,
+    TError,
+    { id: number; prefId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteDentistPreference>>,
+  TError,
+  { id: number; prefId: number },
+  TContext
+> => {
+  return useMutation(getDeleteDentistPreferenceMutationOptions(options));
 };
 
 /**

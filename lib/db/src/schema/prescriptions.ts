@@ -8,6 +8,14 @@ import {
   jsonb,
 } from "drizzle-orm/pg-core";
 
+export type AppliedPreference = {
+  preferenceId: number;
+  category: string;
+  rule: string;
+  action: "prefilled" | "conflict";
+  detail: string;
+};
+
 export const prescriptionsTable = pgTable("prescriptions", {
   id: serial("id").primaryKey(),
   caseId: integer("case_id").notNull(),
@@ -18,6 +26,7 @@ export const prescriptionsTable = pgTable("prescriptions", {
   aiConfidence: numeric("ai_confidence", { precision: 4, scale: 3 }).notNull().default("0"),
   missingFields: jsonb("missing_fields").$type<string[]>().notNull().default([]),
   ambiguities: jsonb("ambiguities").$type<string[]>().notNull().default([]),
+  appliedPreferences: jsonb("applied_preferences").$type<AppliedPreference[]>().notNull().default([]),
   clarificationDraft: text("clarification_draft"),
   clarificationSentAt: timestamp("clarification_sent_at", { withTimezone: true }),
   modelVersion: text("model_version").notNull().default("claude-sonnet-4-6"),

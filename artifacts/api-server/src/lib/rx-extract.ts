@@ -1,11 +1,19 @@
 import { anthropic } from "@workspace/integrations-anthropic-ai";
 import { logger } from "./logger";
+import type { AppliedPreference } from "@workspace/db";
 
 export type ExtractedTooth = {
   toothNumberFdi: number;
   restorationType: string;
   productSuggestion?: string | null;
   notes?: string | null;
+};
+
+export type PreferenceInput = {
+  id: number;
+  category: string;
+  rule: string;
+  appliesTo?: { restorationType?: string } | null;
 };
 
 export type RxExtractionResult = {
@@ -19,6 +27,7 @@ export type RxExtractionResult = {
   teeth: ExtractedTooth[];
   missingFields: string[];
   ambiguities: string[];
+  appliedPreferences: AppliedPreference[];
   suggestedClarificationDraft?: string | null;
 };
 
@@ -36,6 +45,7 @@ Output JSON shape:
   "teeth": [{ "toothNumberFdi": number, "restorationType": string (e.g. "Zirconia Crown", "PFM Bridge Pontic", "Veneer"), "productSuggestion": string|null, "notes": string|null }],
   "missingFields": string[] (list of important fields missing — e.g. "shade", "tooth number", "due date"),
   "ambiguities": string[] (specific human-readable ambiguities — e.g. "shade noted as 'A2/A3' — pick one"),
+  "appliedPreferences": [] (leave empty — will be filled by the server),
   "suggestedClarificationDraft": string|null (a short, polite message to the dentist asking for missing info)
 }
 
@@ -44,6 +54,173 @@ Rules:
 - If you cannot read a value confidently, leave it null and add it to missingFields/ambiguities.
 - Confidence < 0.7 means a clarification is likely needed. In that case, write a polite suggestedClarificationDraft addressed to the dentist by name (or "Doctor" if unknown).
 - Return ONLY valid JSON.`;
+
+function buildPreferencesPromptSection(preferences: PreferenceInput[]): string {
+  if (preferences.length === 0) return "";
+  const lines = preferences.map((p) => {
+    const scope = p.appliesTo?.restorationType
+      ? ` (applies to: ${p.appliesTo.restorationType})`
+      : " (applies to: all restorations)";
+    return `- [ID:${p.id}] ${p.category}: "${p.rule}"${scope}`;
+  });
+  return `\n\nDENTIST PREFERENCES (institutional rules for this practice):\n${lines.join("\n")}\n\nFor each preference, determine:\n1. If the Rx is missing info that the preference unambiguously answers (e.g., no shade specified but preference says "default A2") → pre-fill from preference\n2. If the Rx explicitly contradicts a preference (e.g., Rx says "A3" but preference says "always A2") → add a preference-conflict to ambiguities like: "Preference conflict [ID:X]: Rx specifies A3 but practice rule is \\"Always use A2 unless stated\\""`;
+}
+
+/**
+ * Returns true if a shade rule is conditional — i.e. it says "use X when
+ * something is missing / unless the Rx says otherwise" — as opposed to an
+ * absolute rule ("always use X, no exceptions").
+ *
+ * Conditional rules should only PREFILL a missing field; they must NOT produce
+ * a conflict when the Rx explicitly specifies a different value.
+ */
+function isConditionalRule(rule: string): boolean {
+  const lc = rule.toLowerCase();
+  return (
+    lc.includes("if not") ||
+    lc.includes("if shade not") ||
+    lc.includes("if missing") ||
+    lc.includes("unless stated") ||
+    lc.includes("unless specified") ||
+    lc.includes("unless otherwise") ||
+    lc.includes("unless rx") ||
+    lc.includes("unless the rx") ||
+    lc.includes("when not specified") ||
+    lc.includes("when shade not") ||
+    lc.includes("default to") ||
+    lc.includes("default if") ||
+    lc.includes("if not specified") ||
+    lc.includes("if not provided") ||
+    lc.includes("if omitted") ||
+    lc.includes("if absent") ||
+    lc.includes("when absent") ||
+    lc.includes("when omitted") ||
+    lc.includes("says otherwise") ||
+    lc.includes("not specified") ||
+    lc.includes("not stated")
+  );
+}
+
+function applyPreferencesToResult(
+  result: RxExtractionResult,
+  preferences: PreferenceInput[],
+): RxExtractionResult {
+  if (preferences.length === 0) return result;
+
+  const applied: AppliedPreference[] = [];
+  const newAmbiguities = [...result.ambiguities];
+  let shadeCode = result.shadeCode;
+  let shadeSystem = result.shadeSystem;
+  let missingFields = [...result.missingFields];
+
+  for (const pref of preferences) {
+    const categoryLower = pref.category.toLowerCase();
+
+    // Check restoration-type filter
+    if (pref.appliesTo?.restorationType) {
+      const appliesToType = pref.appliesTo.restorationType.toLowerCase();
+      const hasMatchingTooth = result.teeth.some((t) =>
+        t.restorationType.toLowerCase().includes(appliesToType),
+      );
+      if (!hasMatchingTooth) continue;
+    }
+
+    const isShadeRule =
+      categoryLower === "shade" ||
+      categoryLower === "shade system";
+    const isMarginRule =
+      categoryLower === "margin design" ||
+      categoryLower === "margin_design";
+    const isGeneralNote =
+      categoryLower === "general note" ||
+      categoryLower === "general_note";
+    const isOtherRule = [
+      "contact tightness",
+      "contact_tightness",
+      "material",
+      "occlusion",
+      "contour",
+    ].includes(categoryLower);
+
+    if (isShadeRule) {
+      const shadeMatch = pref.rule.match(/\b(BL\d|[A-D]\d(?:\.\d)?|OM\d)\b/i);
+      const prefShade = shadeMatch?.[1]?.toUpperCase() ?? null;
+      const conditional = isConditionalRule(pref.rule);
+      const rxHasShade = !!result.shadeCode;
+
+      if (!rxHasShade && prefShade) {
+        // Rx has no shade — prefill regardless of whether rule is conditional or absolute.
+        // Both "Always use A2" and "Default to A2 if missing" should supply A2 when shade is absent.
+        shadeCode = prefShade;
+        shadeSystem = shadeSystem ?? "Vita Classical";
+        missingFields = missingFields.filter(
+          (f) => !f.toLowerCase().includes("shade"),
+        );
+        applied.push({
+          preferenceId: pref.id,
+          category: pref.category,
+          rule: pref.rule,
+          action: "prefilled",
+          detail: `Shade defaulted to ${prefShade} from practice preference (not specified on Rx)`,
+        });
+      } else if (rxHasShade && !conditional && prefShade) {
+        // Absolute rule ("always use X") conflicts with explicit Rx shade that differs
+        if (prefShade !== result.shadeCode!.toUpperCase()) {
+          const conflict = `Preference conflict [ID:${pref.id}]: Rx specifies ${result.shadeCode} but practice rule is "${pref.rule}"`;
+          if (!newAmbiguities.includes(conflict)) {
+            newAmbiguities.push(conflict);
+            applied.push({
+              preferenceId: pref.id,
+              category: pref.category,
+              rule: pref.rule,
+              action: "conflict",
+              detail: `Rx specifies ${result.shadeCode} but practice preference says "${pref.rule}"`,
+            });
+          }
+        }
+      }
+      // else: rxHasShade && conditional — "default if missing" rule, Rx already has shade → no action
+    } else if (isMarginRule) {
+      const hasMargin =
+        result.teeth.some((t) => t.notes?.toLowerCase().includes("margin")) ||
+        result.specialInstructions?.toLowerCase().includes("margin");
+      if (!hasMargin) {
+        applied.push({
+          preferenceId: pref.id,
+          category: pref.category,
+          rule: pref.rule,
+          action: "prefilled",
+          detail: `Margin design noted from practice preference: "${pref.rule}"`,
+        });
+      }
+    } else if (isGeneralNote) {
+      applied.push({
+        preferenceId: pref.id,
+        category: pref.category,
+        rule: pref.rule,
+        action: "prefilled",
+        detail: `General practice note applied: "${pref.rule}"`,
+      });
+    } else if (isOtherRule) {
+      applied.push({
+        preferenceId: pref.id,
+        category: pref.category,
+        rule: pref.rule,
+        action: "prefilled",
+        detail: `Practice preference applied: "${pref.rule}"`,
+      });
+    }
+  }
+
+  return {
+    ...result,
+    shadeCode,
+    shadeSystem,
+    missingFields,
+    ambiguities: newAmbiguities,
+    appliedPreferences: applied,
+  };
+}
 
 const FALLBACK: RxExtractionResult = {
   confidence: 0.62,
@@ -65,6 +242,7 @@ const FALLBACK: RxExtractionResult = {
   ambiguities: [
     "Margin design not specified — chamfer or shoulder?",
   ],
+  appliedPreferences: [],
   suggestedClarificationDraft:
     "Hi Doctor — quick clarification on the case for patient M.R., tooth #11 zirconia crown. Could you confirm the margin design (chamfer or shoulder)? We'd like to get started today. Thanks!",
 };
@@ -81,6 +259,7 @@ function extractJsonBlock(text: string): string {
 export async function extractRx(input: {
   imageDataUrl?: string | null;
   rawText?: string | null;
+  preferences?: PreferenceInput[];
 }): Promise<RxExtractionResult> {
   const hasImage =
     typeof input.imageDataUrl === "string" && input.imageDataUrl.length > 100;
@@ -89,6 +268,8 @@ export async function extractRx(input: {
   if (!hasImage && !hasText) {
     return FALLBACK;
   }
+
+  const preferences = input.preferences ?? [];
 
   try {
     const userContent: Array<
@@ -123,11 +304,12 @@ export async function extractRx(input: {
       }
     }
 
+    const prefSection = buildPreferencesPromptSection(preferences);
     userContent.push({
       type: "text",
       text: hasText
-        ? `Here is the prescription text/notes:\n\n${input.rawText}\n\nReturn JSON only.`
-        : "Extract the prescription. Return JSON only.",
+        ? `Here is the prescription text/notes:\n\n${input.rawText}${prefSection}\n\nReturn JSON only.`
+        : `Extract the prescription.${prefSection}\n\nReturn JSON only.`,
     });
 
     const response = await Promise.race([
@@ -144,11 +326,11 @@ export async function extractRx(input: {
 
     const block = response.content[0];
     if (!block || block.type !== "text") {
-      return FALLBACK;
+      return applyPreferencesToResult(FALLBACK, preferences);
     }
     const json = extractJsonBlock(block.text);
     const parsed = JSON.parse(json) as Partial<RxExtractionResult>;
-    return {
+    const base: RxExtractionResult = {
       confidence:
         typeof parsed.confidence === "number" ? parsed.confidence : 0.7,
       patientInitials: parsed.patientInitials ?? null,
@@ -171,11 +353,13 @@ export async function extractRx(input: {
       ambiguities: Array.isArray(parsed.ambiguities)
         ? parsed.ambiguities.map(String)
         : [],
+      appliedPreferences: [],
       suggestedClarificationDraft: parsed.suggestedClarificationDraft ?? null,
     };
+    return applyPreferencesToResult(base, preferences);
   } catch (err) {
     logger.warn({ err }, "Rx extraction failed; returning fallback");
-    return FALLBACK;
+    return applyPreferencesToResult(FALLBACK, preferences);
   }
 }
 

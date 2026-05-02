@@ -172,6 +172,7 @@ export function PortalCaseSubmit() {
           confidence: extractionResult.confidence,
           missingFields: extractionResult.missingFields,
           ambiguities: extractionResult.ambiguities,
+          appliedPreferences: extractionResult.appliedPreferences ?? [],
           clarificationDraft: extractionResult.suggestedClarificationDraft || null,
         } : undefined,
       }

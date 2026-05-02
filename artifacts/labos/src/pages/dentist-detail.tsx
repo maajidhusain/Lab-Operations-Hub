@@ -3,10 +3,16 @@ import {
   useUpdateDentist,
   useGetMe,
   useGetDentistDashboard,
+  useListDentistPreferences,
+  useCreateDentistPreference,
+  useUpdateDentistPreference,
+  useDeleteDentistPreference,
   getGetDentistQueryKey,
   getGetDentistDashboardQueryKey,
   getListDentistsQueryKey,
+  getListDentistPreferencesQueryKey,
   type DentistDashboard,
+  type DentistPreference,
 } from "@workspace/api-client-react";
 import { useLocation, Link } from "wouter";
 import { useEffect, useState } from "react";
@@ -19,7 +25,6 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import {
@@ -69,6 +74,12 @@ import {
   TrendingDown,
   Flag,
   Download,
+  Plus,
+  Trash2,
+  Pencil,
+  Check,
+  X,
+  BookOpen,
 } from "lucide-react";
 import { exportDentistDashboardPdf } from "@/lib/dentist-dashboard-pdf";
 import {
@@ -89,6 +100,288 @@ const STAGE_LABELS: Record<string, string> = {
   shipped: "Shipped",
   invoiced: "Invoiced",
 };
+
+const PREFERENCE_CATEGORIES = [
+  { value: "shade", label: "Shade" },
+  { value: "margin design", label: "Margin Design" },
+  { value: "contact tightness", label: "Contact Tightness" },
+  { value: "occlusion", label: "Occlusion" },
+  { value: "material", label: "Material" },
+  { value: "contour", label: "Contour" },
+  { value: "general note", label: "General Note" },
+];
+
+const RESTORATION_TYPES = [
+  "crown",
+  "bridge",
+  "veneer",
+  "implant",
+  "appliance",
+];
+
+function PreferencesEditor({ dentistId, canEdit }: { dentistId: number; canEdit: boolean }) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const { data: prefs, isLoading } = useListDentistPreferences(dentistId, {
+    query: { queryKey: getListDentistPreferencesQueryKey(dentistId) },
+  });
+  const createPref = useCreateDentistPreference();
+  const updatePref = useUpdateDentistPreference();
+  const deletePref = useDeleteDentistPreference();
+
+  const [isAdding, setIsAdding] = useState(false);
+  const [newCategory, setNewCategory] = useState("shade");
+  const [newRule, setNewRule] = useState("");
+  const [newAppliesTo, setNewAppliesTo] = useState("");
+
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editCategory, setEditCategory] = useState("");
+  const [editRule, setEditRule] = useState("");
+  const [editAppliesTo, setEditAppliesTo] = useState("");
+
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: getListDentistPreferencesQueryKey(dentistId) });
+  };
+
+  const handleAdd = () => {
+    if (!newRule.trim()) {
+      toast({ title: "Rule is required", variant: "destructive" });
+      return;
+    }
+    createPref.mutate(
+      {
+        id: dentistId,
+        data: {
+          category: newCategory,
+          rule: newRule.trim(),
+          appliesTo: newAppliesTo ? { restorationType: newAppliesTo } : null,
+        },
+      },
+      {
+        onSuccess: () => {
+          setIsAdding(false);
+          setNewCategory("shade");
+          setNewRule("");
+          setNewAppliesTo("");
+          invalidate();
+          toast({ title: "Preference added" });
+        },
+        onError: () => toast({ title: "Failed to add preference", variant: "destructive" }),
+      },
+    );
+  };
+
+  const startEdit = (pref: DentistPreference) => {
+    setEditingId(pref.id);
+    setEditCategory(pref.category);
+    setEditRule(pref.rule);
+    setEditAppliesTo(pref.appliesTo?.restorationType ?? "");
+  };
+
+  const handleUpdate = (prefId: number) => {
+    if (!editRule.trim()) {
+      toast({ title: "Rule is required", variant: "destructive" });
+      return;
+    }
+    updatePref.mutate(
+      {
+        id: dentistId,
+        prefId,
+        data: {
+          category: editCategory,
+          rule: editRule.trim(),
+          appliesTo: editAppliesTo ? { restorationType: editAppliesTo } : null,
+        },
+      },
+      {
+        onSuccess: () => {
+          setEditingId(null);
+          invalidate();
+          toast({ title: "Preference updated" });
+        },
+        onError: () => toast({ title: "Failed to update preference", variant: "destructive" }),
+      },
+    );
+  };
+
+  const handleDelete = (prefId: number) => {
+    deletePref.mutate(
+      { id: dentistId, prefId },
+      {
+        onSuccess: () => {
+          invalidate();
+          toast({ title: "Preference removed" });
+        },
+        onError: () => toast({ title: "Failed to remove preference", variant: "destructive" }),
+      },
+    );
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-full" />
+        <Skeleton className="h-8 w-full" />
+      </div>
+    );
+  }
+
+  const categoryLabel = (val: string) =>
+    PREFERENCE_CATEGORIES.find((c) => c.value === val)?.label ?? val;
+
+  return (
+    <div className="space-y-3">
+      {(!prefs || prefs.length === 0) && !isAdding && (
+        <p className="text-sm text-muted-foreground italic">
+          No preferences set yet. Add structured rules to help the AI auto-fill Rx fields for this practice.
+        </p>
+      )}
+
+      {prefs && prefs.length > 0 && (
+        <div className="space-y-2">
+          {prefs.map((pref) =>
+            editingId === pref.id ? (
+              <div key={pref.id} className="border rounded-lg p-3 space-y-2 bg-muted/30">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Category</Label>
+                    <Select value={editCategory} onValueChange={setEditCategory}>
+                      <SelectTrigger className="h-8 text-sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PREFERENCE_CATEGORIES.map((c) => (
+                          <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Applies to (optional)</Label>
+                    <Select value={editAppliesTo || "_all"} onValueChange={(v) => setEditAppliesTo(v === "_all" ? "" : v)}>
+                      <SelectTrigger className="h-8 text-sm">
+                        <SelectValue placeholder="All restorations" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="_all">All restorations</SelectItem>
+                        {RESTORATION_TYPES.map((t) => (
+                          <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Rule</Label>
+                  <Input
+                    value={editRule}
+                    onChange={(e) => setEditRule(e.target.value)}
+                    className="h-8 text-sm"
+                    placeholder="E.g. Always use heavy chamfer"
+                  />
+                </div>
+                <div className="flex gap-2 justify-end">
+                  <Button variant="ghost" size="sm" onClick={() => setEditingId(null)}>
+                    <X className="h-3.5 w-3.5 mr-1" /> Cancel
+                  </Button>
+                  <Button size="sm" onClick={() => handleUpdate(pref.id)} disabled={updatePref.isPending}>
+                    <Check className="h-3.5 w-3.5 mr-1" /> Save
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div key={pref.id} className="flex items-start justify-between gap-3 border rounded-lg px-3 py-2.5 bg-card">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Badge variant="outline" className="text-xs capitalize">{categoryLabel(pref.category)}</Badge>
+                    {pref.appliesTo?.restorationType && (
+                      <Badge variant="secondary" className="text-xs capitalize">{pref.appliesTo.restorationType} only</Badge>
+                    )}
+                  </div>
+                  <p className="text-sm mt-1">{pref.rule}</p>
+                </div>
+                {canEdit && (
+                  <div className="flex gap-1 shrink-0">
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(pref)}>
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-destructive hover:text-destructive"
+                      onClick={() => handleDelete(pref.id)}
+                      disabled={deletePref.isPending}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ),
+          )}
+        </div>
+      )}
+
+      {isAdding && (
+        <div className="border rounded-lg p-3 space-y-2 bg-muted/30">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <Label className="text-xs">Category</Label>
+              <Select value={newCategory} onValueChange={setNewCategory}>
+                <SelectTrigger className="h-8 text-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PREFERENCE_CATEGORIES.map((c) => (
+                    <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Applies to (optional)</Label>
+              <Select value={newAppliesTo || "_all"} onValueChange={(v) => setNewAppliesTo(v === "_all" ? "" : v)}>
+                <SelectTrigger className="h-8 text-sm">
+                  <SelectValue placeholder="All restorations" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="_all">All restorations</SelectItem>
+                  {RESTORATION_TYPES.map((t) => (
+                    <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs">Rule</Label>
+            <Input
+              value={newRule}
+              onChange={(e) => setNewRule(e.target.value)}
+              className="h-8 text-sm"
+              placeholder="E.g. Always use heavy chamfer"
+              autoFocus
+            />
+          </div>
+          <div className="flex gap-2 justify-end">
+            <Button variant="ghost" size="sm" onClick={() => setIsAdding(false)}>
+              <X className="h-3.5 w-3.5 mr-1" /> Cancel
+            </Button>
+            <Button size="sm" onClick={handleAdd} disabled={createPref.isPending}>
+              <Check className="h-3.5 w-3.5 mr-1" /> Add
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {canEdit && !isAdding && (
+        <Button variant="outline" size="sm" onClick={() => setIsAdding(true)} className="w-full">
+          <Plus className="h-3.5 w-3.5 mr-1.5" /> Add Preference
+        </Button>
+      )}
+    </div>
+  );
+}
 
 export function DentistDetail({ id }: { id: number }) {
   const { data: me, isLoading: isMeLoading } = useGetMe();
@@ -120,7 +413,6 @@ export function DentistDetail({ id }: { id: number }) {
   const [dentistName, setDentistName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [preferences, setPreferences] = useState("");
   const [paymentTerms, setPaymentTerms] = useState("");
   const [acceptsCad, setAcceptsCad] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -132,7 +424,6 @@ export function DentistDetail({ id }: { id: number }) {
       setDentistName(dentist.dentistName);
       setEmail(dentist.email);
       setPhone(dentist.phone || "");
-      setPreferences(dentist.preferences || "");
       setPaymentTerms(dentist.paymentTerms || "net_30");
       setAcceptsCad(dentist.acceptsDentistCad);
     }
@@ -158,7 +449,6 @@ export function DentistDetail({ id }: { id: number }) {
           dentistName: trimmedDentist,
           email: trimmedEmail,
           phone: phone.trim() ? phone.trim() : null,
-          preferences,
           paymentTerms,
           acceptsDentistCad: acceptsCad,
         },
@@ -350,7 +640,7 @@ export function DentistDetail({ id }: { id: number }) {
             <Card className="lg:col-span-2">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-lg flex items-center gap-2">
-                  <Settings className="h-5 w-5" /> Preferences & Settings
+                  <Settings className="h-5 w-5" /> Settings
                 </CardTitle>
                 {!isEditing ? (
                   me?.role === "lab_admin" ? (
@@ -384,17 +674,6 @@ export function DentistDetail({ id }: { id: number }) {
                 )}
               </CardHeader>
               <CardContent className="space-y-6 pt-4">
-                <div className="space-y-3">
-                  <Label>Lab Notes & Preferences</Label>
-                  <Textarea
-                    value={preferences}
-                    onChange={(e) => setPreferences(e.target.value)}
-                    disabled={!isEditing}
-                    className="min-h-[150px] resize-none"
-                    placeholder="E.g. Prefers light contacts, specific margin designs..."
-                  />
-                </div>
-
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8">
                   <div className="space-y-3">
                     <Label>Payment Terms</Label>
@@ -430,6 +709,20 @@ export function DentistDetail({ id }: { id: number }) {
                     </div>
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+
+            <Card className="lg:col-span-3">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <BookOpen className="h-5 w-5" /> AI Preferences
+                </CardTitle>
+                <CardDescription>
+                  Structured rules the AI applies automatically on every Rx for this practice — filling in missing fields and flagging conflicts.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <PreferencesEditor dentistId={id} canEdit={me?.role === "lab_admin"} />
               </CardContent>
             </Card>
 
@@ -657,17 +950,16 @@ function DashboardView({
         </CardContent>
       </Card>
 
-      {/* Cases KPI row */}
+      {/* Case + Quality row */}
       <div>
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3">
-          Cases
+          Cases & Quality
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <KpiCard
             label="Open Cases"
             value={dashboard.openCases.toString()}
             icon={<Folders className="h-4 w-4" />}
-            accent="blue"
           />
           <KpiCard
             label="Due Today"
@@ -676,204 +968,73 @@ function DashboardView({
             accent={dashboard.dueToday > 0 ? "amber" : "muted"}
           />
           <KpiCard
-            label="Overdue"
-            value={dashboard.overdue.toString()}
-            icon={<AlertCircle className="h-4 w-4" />}
-            accent={dashboard.overdue > 0 ? "destructive" : "muted"}
-          />
-          <KpiCard
-            label="Lifetime Cases"
-            value={dashboard.totalCasesLifetime.toString()}
-            icon={<Activity className="h-4 w-4" />}
-          />
-        </div>
-      </div>
-
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">Cases by Stage</CardTitle>
-          <CardDescription>
-            Lifetime breakdown for this practice
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {dashboard.caseStageCounts.map((s) => (
-              <div
-                key={s.stage}
-                className="rounded-md border p-3 flex flex-col gap-1"
-              >
-                <span className="text-xs uppercase tracking-wide text-muted-foreground">
-                  {STAGE_LABELS[s.stage] ?? s.stage}
-                </span>
-                <span className="text-xl font-semibold">{s.count}</span>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Quality KPIs */}
-      <div>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3">
-          Quality
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <KpiCard
-            label="First Pass Fit Rate"
-            value={`${(dashboard.firstPassFitRate * 100).toFixed(1)}%`}
+            label="First-Pass Fit Rate"
+            value={`${(dashboard.firstPassFitRate * 100).toFixed(0)}%`}
             icon={<CheckCircle2 className="h-4 w-4" />}
-            accent="emerald"
+            accent={dashboard.firstPassFitRate >= 0.85 ? "emerald" : "amber"}
           />
           <KpiCard
             label="Remake Rate"
-            value={`${(dashboard.remakeRate * 100).toFixed(1)}%`}
+            value={`${(dashboard.remakeRate * 100).toFixed(0)}%`}
             icon={<AlertCircle className="h-4 w-4" />}
-            accent={dashboard.remakeRate >= 0.2 ? "destructive" : "amber"}
-          />
-          <KpiCard
-            label="Avg Turnaround"
-            value={
-              dashboard.averageTurnaroundDays > 0
-                ? `${dashboard.averageTurnaroundDays.toFixed(1)} days`
-                : "—"
-            }
-            icon={<Clock className="h-4 w-4" />}
+            accent={dashboard.remakeRate > 0.1 ? "destructive" : "muted"}
           />
         </div>
       </div>
 
-      {/* 90-Day Remake Scorecard */}
-      <Card className={dashboard.remake90Day.isFlagged ? "border-destructive/60" : ""}>
-        <CardHeader className="pb-2">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base flex items-center gap-2">
-              {dashboard.remake90Day.isFlagged ? (
-                <Flag className="h-4 w-4 text-destructive" />
-              ) : (
-                <TrendingDown className="h-4 w-4 text-muted-foreground" />
-              )}
-              Remake Scorecard — Last 90 Days
-            </CardTitle>
-            {dashboard.remake90Day.isFlagged && (
-              <Badge variant="destructive" className="text-xs">Elevated Rate</Badge>
-            )}
-          </div>
-          <CardDescription>
-            Practice remake rate vs. lab-wide average. Flagged when rate ≥ 1.5× lab avg with 5+ cases.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
-            <div className="rounded-md border p-3 space-y-1">
-              <p className="text-xs text-muted-foreground uppercase tracking-wide">Practice Rate</p>
-              <p className={`text-2xl font-bold ${dashboard.remake90Day.isFlagged ? "text-destructive" : ""}`}>
-                {(dashboard.remake90Day.practiceRate * 100).toFixed(1)}%
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {dashboard.remake90Day.practiceRemakes} / {dashboard.remake90Day.practiceCases} cases
-              </p>
-            </div>
-            <div className="rounded-md border p-3 space-y-1">
-              <p className="text-xs text-muted-foreground uppercase tracking-wide">Lab Avg Rate</p>
-              <p className="text-2xl font-bold text-muted-foreground">
-                {(dashboard.remake90Day.labRate * 100).toFixed(1)}%
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {dashboard.remake90Day.labRemakes} / {dashboard.remake90Day.labCases} cases
-              </p>
-            </div>
-            <div className="rounded-md border p-3 space-y-1 sm:col-span-2">
-              <p className="text-xs text-muted-foreground uppercase tracking-wide">Relative Risk</p>
-              {dashboard.remake90Day.labRate > 0 ? (
-                <>
-                  <p className={`text-2xl font-bold ${dashboard.remake90Day.isFlagged ? "text-destructive" : "text-foreground"}`}>
-                    {(dashboard.remake90Day.practiceRate / dashboard.remake90Day.labRate).toFixed(2)}×
-                  </p>
-                  <p className="text-xs text-muted-foreground">vs. lab average</p>
-                </>
-              ) : (
-                <p className="text-2xl font-bold text-muted-foreground">—</p>
-              )}
-            </div>
-          </div>
-          {dashboard.remake90Day.reasonBreakdown.length > 0 && (
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Reason Breakdown</p>
-              <div className="space-y-1.5">
-                {dashboard.remake90Day.reasonBreakdown.map((r) => (
-                  <div key={r.reasonCode} className="flex items-center gap-3 text-sm">
-                    <div className="w-28 shrink-0 text-muted-foreground truncate">{r.label}</div>
-                    <div className="flex-1 bg-muted rounded-full h-2 overflow-hidden">
-                      <div
-                        className="h-2 rounded-full bg-destructive/70"
-                        style={{ width: `${r.pct}%` }}
-                      />
-                    </div>
-                    <div className="w-14 text-right text-xs text-muted-foreground shrink-0">
-                      {r.count} ({r.pct}%)
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-          {dashboard.remake90Day.practiceCases === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-2">No cases submitted in the last 90 days.</p>
-          )}
-        </CardContent>
-      </Card>
+      {/* Remake scorecard */}
+      {dashboard.remake90Day && (
+        <RemakeScorecard remake90Day={dashboard.remake90Day} />
+      )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2">
+      {/* Technician performance */}
+      {dashboard.technicians.length > 0 && (
+        <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2">
-              <Users className="h-4 w-4" /> Technicians
+              <Users className="h-4 w-4" /> Technician Performance
             </CardTitle>
-            <CardDescription>
-              Technicians who have worked on this practice's cases
-            </CardDescription>
+            <CardDescription>For cases from this practice</CardDescription>
           </CardHeader>
-          <CardContent className="p-0">
-            {dashboard.technicians.length === 0 ? (
-              <div className="px-6 py-10 text-center text-sm text-muted-foreground">
-                No cases have been assigned to a technician yet.
-              </div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Technician</TableHead>
-                    <TableHead className="text-right">Cases</TableHead>
-                    <TableHead className="text-right">Fit Rate</TableHead>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Technician</TableHead>
+                  <TableHead className="text-right">Cases</TableHead>
+                  <TableHead className="text-right">First-Pass Fit</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {dashboard.technicians.map((t) => (
+                  <TableRow key={t.technicianId}>
+                    <TableCell>{t.technicianName}</TableCell>
+                    <TableCell className="text-right">{t.caseCount}</TableCell>
+                    <TableCell className="text-right">
+                      <span
+                        className={
+                          t.firstPassFitRate >= 0.85
+                            ? "text-emerald-600 font-medium"
+                            : t.firstPassFitRate > 0
+                              ? "text-amber-600"
+                              : "text-muted-foreground"
+                        }
+                      >
+                        {t.firstPassFitRate > 0
+                          ? `${(t.firstPassFitRate * 100).toFixed(0)}%`
+                          : "—"}
+                      </span>
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {dashboard.technicians.map((t) => (
-                    <TableRow key={t.technicianId}>
-                      <TableCell className="font-medium">
-                        {t.technicianName}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {t.caseCount}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {t.firstPassFitRate > 0 ? (
-                          <span className="text-emerald-600 font-medium">
-                            {(t.firstPassFitRate * 100).toFixed(1)}%
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
+                ))}
+              </TableBody>
+            </Table>
           </CardContent>
         </Card>
+      )}
 
+      {/* Recent activity */}
+      {dashboard.recentActivity.length > 0 && (
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2">
@@ -881,94 +1042,136 @@ function DashboardView({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {dashboard.recentActivity.length === 0 ? (
-              <div className="py-6 text-center text-sm text-muted-foreground">
-                No activity yet.
-              </div>
-            ) : (
-              <div className="relative border-l ml-3 space-y-5 pb-2">
-                {dashboard.recentActivity.map((a) => (
-                  <Link
-                    key={a.id}
-                    href={`/cases/${a.caseId}`}
-                    className="block relative pl-5 group"
-                  >
-                    <div className="absolute -left-1.5 top-1.5 w-3 h-3 rounded-full bg-background border-2 border-primary" />
-                    <div className="text-sm">
-                      <span className="font-medium">{a.actorName}</span>{" "}
-                      <span className="text-muted-foreground">
-                        on{" "}
-                      </span>
-                      <span className="font-medium group-hover:text-primary transition-colors">
-                        {a.caseNumber}
-                      </span>
-                      {a.type === "stage_event" && a.toStage && (
-                        <Badge
-                          variant="secondary"
-                          className="ml-2 text-[10px] uppercase tracking-wider"
-                        >
-                          {(STAGE_LABELS[a.toStage] ?? a.toStage).toLowerCase()}
-                        </Badge>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-                      {a.summary}
+            <div className="space-y-3">
+              {dashboard.recentActivity.map((a) => (
+                <div key={a.id} className="flex items-start gap-3 text-sm">
+                  <div className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
+                  <div>
+                    <span className="font-medium">{a.actorName}</span>{" "}
+                    {a.summary}{" "}
+                    <span className="text-muted-foreground text-xs">
+                      — {a.caseNumber} ({a.patientInitials})
+                    </span>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {new Date(a.at).toLocaleString()}
                     </p>
-                    <p className="text-[11px] text-muted-foreground/70 mt-1">
-                      {new Date(a.at).toLocaleString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                        hour: "numeric",
-                        minute: "2-digit",
-                      })}
-                    </p>
-                  </Link>
-                ))}
-              </div>
-            )}
+                  </div>
+                </div>
+              ))}
+            </div>
           </CardContent>
         </Card>
-      </div>
+      )}
     </div>
   );
 }
 
-const ACCENT_CLASSES: Record<string, string> = {
-  emerald: "border-l-4 border-l-emerald-500",
-  amber: "border-l-4 border-l-amber-500",
-  blue: "border-l-4 border-l-blue-500",
-  destructive: "border-l-4 border-l-destructive",
-  muted: "",
-};
-const ICON_CLASSES: Record<string, string> = {
-  emerald: "text-emerald-500",
-  amber: "text-amber-500",
-  blue: "text-blue-500",
-  destructive: "text-destructive",
-  muted: "text-muted-foreground",
-};
+function RemakeScorecard({
+  remake90Day,
+}: {
+  remake90Day: DentistDashboard["remake90Day"];
+}) {
+  if (!remake90Day || remake90Day.practiceCases < 3) return null;
+  return (
+    <Card
+      className={
+        remake90Day.isFlagged ? "border-destructive/50" : ""
+      }
+    >
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base flex items-center gap-2">
+          {remake90Day.isFlagged ? (
+            <Flag className="h-4 w-4 text-destructive" />
+          ) : (
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+          )}
+          90-Day Remake Scorecard
+        </CardTitle>
+        <CardDescription>
+          {remake90Day.isFlagged
+            ? "This practice's remake rate is significantly above the lab average."
+            : "Remake rate is within normal range."}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+          <div>
+            <p className="text-muted-foreground text-xs">Practice Rate</p>
+            <p
+              className={`text-xl font-bold ${remake90Day.isFlagged ? "text-destructive" : "text-emerald-600"}`}
+            >
+              {(remake90Day.practiceRate * 100).toFixed(0)}%
+            </p>
+          </div>
+          <div>
+            <p className="text-muted-foreground text-xs">Lab Avg Rate</p>
+            <p className="text-xl font-bold">
+              {(remake90Day.labRate * 100).toFixed(0)}%
+            </p>
+          </div>
+          <div>
+            <p className="text-muted-foreground text-xs">Practice Cases</p>
+            <p className="text-xl font-bold">{remake90Day.practiceCases}</p>
+          </div>
+          <div>
+            <p className="text-muted-foreground text-xs">Remakes</p>
+            <p className="text-xl font-bold">{remake90Day.practiceRemakes}</p>
+          </div>
+        </div>
+        {remake90Day.reasonBreakdown.length > 0 && (
+          <div className="mt-4">
+            <p className="text-xs font-medium text-muted-foreground mb-2">
+              Remake Reasons (90d)
+            </p>
+            <div className="space-y-1.5">
+              {remake90Day.reasonBreakdown.slice(0, 4).map((r) => (
+                <div key={r.reasonCode} className="flex items-center gap-2">
+                  <div
+                    className="h-1.5 rounded-full bg-destructive/70"
+                    style={{ width: `${Math.max(r.pct, 4)}%` }}
+                  />
+                  <span className="text-xs text-muted-foreground">
+                    {r.label} ({r.count})
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 function KpiCard({
   label,
   value,
   icon,
-  accent = "muted",
+  accent,
 }: {
   label: string;
   value: string;
   icon?: React.ReactNode;
-  accent?: keyof typeof ACCENT_CLASSES;
+  accent?: "emerald" | "amber" | "destructive" | "muted";
 }) {
+  const accentClass =
+    accent === "emerald"
+      ? "text-emerald-600"
+      : accent === "amber"
+        ? "text-amber-600"
+        : accent === "destructive"
+          ? "text-destructive"
+          : "text-foreground";
   return (
-    <Card className={ACCENT_CLASSES[accent]}>
+    <Card>
       <CardContent className="p-5">
-        <div className="flex items-center justify-between pb-2">
-          <p className="text-sm font-medium leading-none">{label}</p>
-          {icon && (
-            <span className={ICON_CLASSES[accent]}>{icon}</span>
-          )}
+        <div className="flex items-center gap-2 text-muted-foreground mb-2">
+          {icon}
+          <span className="text-xs font-medium uppercase tracking-wide">
+            {label}
+          </span>
         </div>
-        <div className="text-2xl font-bold">{value}</div>
+        <p className={`text-2xl font-bold ${accentClass}`}>{value}</p>
       </CardContent>
     </Card>
   );

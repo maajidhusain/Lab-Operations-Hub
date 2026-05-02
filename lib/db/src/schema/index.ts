@@ -1,6 +1,7 @@
 export * from "./labs";
 export * from "./users";
 export * from "./dentistClients";
+export * from "./dentistPreferences";
 export * from "./products";
 export * from "./cases";
 export * from "./toothRecords";

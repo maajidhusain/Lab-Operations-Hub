@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import {
   db,
   dentistClientsTable,
+  dentistPreferencesTable,
   casesTable,
   invoicesTable,
   caseOutcomesTable,
@@ -25,7 +26,12 @@ const REMAKE_REASON_LABELS: Record<string, string> = {
   open_contact: "Open Contact",
   other: "Other",
 };
-import { CreateDentistBody, UpdateDentistBody } from "@workspace/api-zod";
+import {
+  CreateDentistBody,
+  UpdateDentistBody,
+  CreateDentistPreferenceBody,
+  UpdateDentistPreferenceBody,
+} from "@workspace/api-zod";
 import { requireLabStaff } from "../lib/auth";
 import { dentistOut } from "../lib/serializers";
 
@@ -669,6 +675,101 @@ router.patch("/dentists/:id", requireLabStaff, async (req, res): Promise<void> =
     }
   }
   res.json(dentistOut(d));
+});
+
+function preferenceOut(p: typeof dentistPreferencesTable.$inferSelect) {
+  return {
+    id: p.id,
+    dentistClientId: p.dentistClientId,
+    category: p.category,
+    rule: p.rule,
+    appliesTo: p.appliesTo ?? null,
+    createdAt: p.createdAt.toISOString(),
+  };
+}
+
+router.get("/dentists/:id/preferences", requireLabStaff, async (req, res): Promise<void> => {
+  const id = Number(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
+  if (!Number.isFinite(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+  const labId = req.authedUser!.labId;
+  const [d] = await db.select({ id: dentistClientsTable.id, preferences: dentistClientsTable.preferences })
+    .from(dentistClientsTable)
+    .where(and(eq(dentistClientsTable.id, id), eq(dentistClientsTable.labId, labId)));
+  if (!d) { res.status(404).json({ error: "Not found" }); return; }
+  const prefs = await db.select().from(dentistPreferencesTable)
+    .where(and(eq(dentistPreferencesTable.dentistClientId, id), eq(dentistPreferencesTable.labId, labId)));
+  // Lazy migration: if no structured preferences exist yet but legacy free-text does,
+  // auto-migrate it to a "general note" row so existing institutional knowledge is preserved.
+  if (prefs.length === 0 && d.preferences) {
+    const [migrated] = await db.insert(dentistPreferencesTable).values({
+      labId,
+      dentistClientId: id,
+      category: "general note",
+      rule: d.preferences,
+      appliesTo: null,
+    }).returning();
+    return void res.json([preferenceOut(migrated)]);
+  }
+  res.json(prefs.map(preferenceOut));
+});
+
+router.post("/dentists/:id/preferences", requireLabStaff, async (req, res): Promise<void> => {
+  const id = Number(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
+  if (!Number.isFinite(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+  const labId = req.authedUser!.labId;
+  const [d] = await db.select({ id: dentistClientsTable.id })
+    .from(dentistClientsTable)
+    .where(and(eq(dentistClientsTable.id, id), eq(dentistClientsTable.labId, labId)));
+  if (!d) { res.status(404).json({ error: "Not found" }); return; }
+  const parsed = CreateDentistPreferenceBody.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+  const [pref] = await db.insert(dentistPreferencesTable).values({
+    labId,
+    dentistClientId: id,
+    category: parsed.data.category,
+    rule: parsed.data.rule,
+    appliesTo: parsed.data.appliesTo ?? null,
+  }).returning();
+  res.status(201).json(preferenceOut(pref));
+});
+
+router.patch("/dentists/:id/preferences/:prefId", requireLabStaff, async (req, res): Promise<void> => {
+  const id = Number(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
+  const prefId = Number(Array.isArray(req.params.prefId) ? req.params.prefId[0] : req.params.prefId);
+  if (!Number.isFinite(id) || !Number.isFinite(prefId)) { res.status(400).json({ error: "Invalid id" }); return; }
+  const labId = req.authedUser!.labId;
+  const parsed = UpdateDentistPreferenceBody.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+  const update: Record<string, unknown> = {};
+  if (parsed.data.category != null) update.category = parsed.data.category;
+  if (parsed.data.rule != null) update.rule = parsed.data.rule;
+  if ("appliesTo" in parsed.data) update.appliesTo = parsed.data.appliesTo ?? null;
+  const [pref] = await db.update(dentistPreferencesTable)
+    .set(update)
+    .where(and(
+      eq(dentistPreferencesTable.id, prefId),
+      eq(dentistPreferencesTable.dentistClientId, id),
+      eq(dentistPreferencesTable.labId, labId),
+    ))
+    .returning();
+  if (!pref) { res.status(404).json({ error: "Not found" }); return; }
+  res.json(preferenceOut(pref));
+});
+
+router.delete("/dentists/:id/preferences/:prefId", requireLabStaff, async (req, res): Promise<void> => {
+  const id = Number(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
+  const prefId = Number(Array.isArray(req.params.prefId) ? req.params.prefId[0] : req.params.prefId);
+  if (!Number.isFinite(id) || !Number.isFinite(prefId)) { res.status(400).json({ error: "Invalid id" }); return; }
+  const labId = req.authedUser!.labId;
+  const deleted = await db.delete(dentistPreferencesTable)
+    .where(and(
+      eq(dentistPreferencesTable.id, prefId),
+      eq(dentistPreferencesTable.dentistClientId, id),
+      eq(dentistPreferencesTable.labId, labId),
+    ))
+    .returning();
+  if (!deleted.length) { res.status(404).json({ error: "Not found" }); return; }
+  res.status(204).end();
 });
 
 export default router;
