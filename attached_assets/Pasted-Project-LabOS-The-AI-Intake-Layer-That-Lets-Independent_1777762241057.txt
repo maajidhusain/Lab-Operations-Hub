@@ -1,0 +1,135 @@
+Project: LabOS — The AI Intake Layer That Lets Independent Dental Labs Compete With Dandy
+I'm building this in a 24-hour buildathon (13 hours remaining). The judging rubric weights Progress (33%), Execution (22%), Story (22%), and Use of Agent (22%). Plan the build to maximize all four. Be ambitious in the demo moment, ruthlessly scoped everywhere else.
+The market and the why:
+There are ~5,000 independent dental labs in the US, mostly 1–20 technicians, doing $7.3B/year in restorations. They're losing accounts to two threats: corporate labs like Dandy and Glidewell (which offer slick digital portals and undercut on price by offshoring production), and Henry Schein's in-office lab program (which pushes dentists to bring work in-house). The independents can't out-spend the corporates and can't out-build them on software. Their existing options — Magic Touch, LabStar, Evident — are $250–500/month, look like 2008, and have weak portals. Most micro-labs (1–4 techs, ~3,000 of them) run on paper, Excel, and email — no software at all.
+The wedge: an AI intake layer that absorbs the messy reality of how dentists actually send prescriptions today (paper photos, emails, free text, scribbled notes) and turns them into structured digital cases the lab can run. This is the gap that makes a small lab feel as digital as Dandy without a $250k tech budget.
+The hero demo moment (this is what the entire build orbits around):
+A lab admin opens LabOS and sees an inbox of incoming Rx requests from their dentists — paper Rx photos, forwarded emails, free-text messages, and the occasional scanner file. They click on one (a handwritten paper Rx photo). An AI agent extracts patient info, tooth number, restoration type, material, shade, and due date in real time, streaming into a structured form. Missing fields are flagged with confidence scores. The admin reviews, accepts, and the case is created and routed to a technician — all in under 30 seconds.
+The dentist who sent the original Rx automatically gets a magic link to track the case live, no signup required. This is the network onboarding mechanic — dentists get pulled in by receiving the link, not pushed in by being told to sign up.
+Critical positioning shift from any prior plan:
+
+Lab admin is the hero user, not the dentist. The lab admin's "messy inbox" is the headline UI. The dentist portal is a downstream surface that auto-generates from cases the lab admin processes.
+AI intake is the product, not a feature. Build it as an inbox, not a form. The dentist doesn't have to learn anything new; they keep emailing/photographing/scribbling Rx the way they always have, and LabOS makes it structured on the lab's side.
+Dentists who want to submit directly can use the portal, but it's not the primary intake surface. It's the "graduated" experience for repeat dentists.
+
+In scope — vertical slice:
+
+AI Rx Intake Inbox (the wedge — highest priority, most polish). Lab admin's main view. Shows incoming Rx requests with sender, timestamp, source type (photo / email / text / scan). Click to open. AI extraction runs live with streaming UI — fields populate one by one with confidence scores (green check / yellow warning / red flag). Lab admin can accept, edit, or send a clarification message back to the dentist. On accept, case is created.
+Lab admin can manually drop in an Rx — paste an email, upload a photo, paste free text. Same AI engine, same extraction flow. This is the primary way a lab onboards: they don't wait for dentists to use the portal, they just start dropping in the Rx they're already receiving.
+Structured Prescription model with tooth-level data: tooth number (Universal numbering 1–32), restoration type, material, shade (VITA classical), stump shade, due date, special instructions, file attachments. AI populates these fields from messy inputs.
+Case lifecycle: Received → In Production → QA → Shipped → Delivered. Visual timeline on case detail page.
+Lab Admin App at /:
+
+/inbox — The Rx intake inbox (hero view)
+/dashboard — Active cases by stage, turnaround KPI, this-month revenue, recent activity
+/cases — Case list with filters (stage, dentist, due date, product)
+/cases/:id — Full detail: structured Rx, files, stage timeline, inline messaging with dentist, assign technician
+/dentists — Client directory with cases per dentist, avg turnaround, remake rate
+/queue (light) — Technician view of assigned cases (can be a filter on /cases if time is tight)
+
+
+Dentist Portal at /portal (auto-provisioned, magic-link access, no signup required for first use):
+
+/portal/case/:id — Status timeline + files + messaging for a specific case (this is what the magic link opens to)
+/portal/cases — All my cases with this lab (appears after dentist clicks first magic link)
+/portal/submit — Optional direct submission for dentists who want to use it. Same AI-first intake as the lab side: dentist drops in a photo / PDF / free text, AI structures it, dentist confirms.
+
+
+The Dandy defense narrative built into the product: the dashboard surfaces a "first-pass fit rate" and "avg turnaround vs Dandy benchmark" KPI. These are the metrics independent labs would use to prove to their dentists they're competitive with corporates. (Use realistic seed data to make the benchmark meaningful.)
+Seed data — make it feel like a real working lab:
+
+1 lab: "Meridian Dental Lab" (independent, 6 techs, 80 dentist accounts) — generate a real-feeling logo
+6 technicians with names and specialties (anteriors, implants, dentures, etc.)
+12 dentist clients with realistic practice names, varied practice sizes
+25+ cases distributed across stages with realistic timestamps (some overdue, some just received, some shipped last week)
+5 sample paper Rx images for the demo (we'll generate or pre-stage these — varying legibility and completeness)
+Product catalog: PFM Crown, Full-Contour Zirconia Crown, Layered Zirconia Crown, e.max Veneer, Night Guard, Full Denture, Implant Crown
+Realistic remake reasons coded into 2–3 cases (didn't fit / shade off / dentist prep)
+
+
+
+Out of scope (do not build, do not suggest):
+CAD/CAM tools, 3D STL viewing (file upload only), payment processing UI, mobile app, multi-lab DSO features, QuickBooks integration, scanner OEM API integration, e-signature on Rx, real HIPAA infrastructure (architect for it, fake the audit log), billing module UI, products catalog UI (use a hardcoded list), settings page (skip entirely).
+Stack:
+
+React + Vite frontend
+Express + Drizzle + Postgres backend
+OpenAPI spec generated first, types flow through
+Tailwind + shadcn/ui for polish
+Anthropic API (Claude Sonnet 4.5 with vision) for the Rx intake agent — this is the showcase AI integration
+
+Design direction:
+
+Clean, modern, slightly clinical aesthetic. Think Linear meets a medical device.
+The Rx intake inbox is the hero — should feel like a real inbox, with the AI extraction happening in a side panel.
+Streaming response on extraction. Fields populate live. Confidence indicators are visible and meaningful.
+Status badges with semantic colors (overdue = red, in production = blue, shipped = green).
+Real logo for "Meridian Dental Lab" (generate one).
+Empty states with personality.
+Mobile-responsive only on the demo path (case detail + status timeline for dentist magic link).
+
+Build sequencing (rubric-optimized for 13 hours):
+Phase 1 — Foundation (target: hours 1–3):
+
+OpenAPI spec for entities (Lab, User, DentistClient, Case, Prescription, CaseFile, Message, Technician, Product)
+Drizzle schema with lab-scoped isolation (lab_id on every row)
+Express routes with role-based auth middleware
+Seed data script with the Meridian Dental Lab + 25 cases
+React app scaffold with routing and shadcn/ui
+
+Phase 2 — The Wedge (hours 3–8):
+
+AI Rx intake engine (Claude vision integration, streaming extraction)
+Lab admin inbox UI with the streaming extraction side panel
+Case creation flow end-to-end from inbox item → structured Rx → case in queue
+"Send clarification" flow when fields are missing (AI drafts the message)
+This must work flawlessly before moving on. It's the demo.
+
+Phase 3 — Surrounding scaffolding (hours 8–12):
+
+Lab admin dashboard, cases list, case detail with stage timeline
+Dentist directory with per-dentist KPIs
+Inline messaging on case detail
+Dentist portal magic-link view (case status + files + messaging)
+Dentist portal /submit (same AI-first intake, dentist-facing)
+
+Phase 4 — Polish (hours 12–17):
+
+Animations on the extraction streaming
+Empty states
+Loading skeletons
+Error states
+"First-pass fit rate" and "vs Dandy benchmark" KPIs on dashboard
+Final seed data tuning so dashboard looks alive
+
+Phase 5 — Demo prep (hours 17–20):
+
+Reset DB to a clean demo state
+Generate 5 sample paper Rx images for the demo recording
+Document the demo flow in README
+Take screenshots for README
+
+Phase 6 — Video + post (hours 20–24):
+
+Record demo video (target 60 seconds, multiple takes)
+Edit
+Write social post
+Final commit, deploy, submit
+
+Use of Agent — work with me deliberately:
+
+Always propose a plan before writing code; let me approve before you build
+When I say "iterate," refine based on what I show you, don't start over
+Generate realistic seed data with character — real-sounding dentist practice names, real shade codes, real material names. No Lorem Ipsum.
+Help me write the demo script and social post when we're at hour 20
+If you hit a decision point with multiple reasonable approaches, ask me
+
+Before you write code, give me:
+
+Your proposed file structure
+The OpenAPI entity list with key fields (especially the Prescription schema — get tooth numbering, materials, shades right)
+The exact AI Rx intake flow as a sequence diagram in prose: what happens from "lab admin clicks an inbox item" to "case is created and assigned"
+Any scope I should cut to make the wedge cleaner in 13 hours
+Risks you see for finishing in 13 hours
+
+Then wait for my approval before building.
