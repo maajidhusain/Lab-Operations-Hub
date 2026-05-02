@@ -56,7 +56,7 @@ export function PortalCaseDetail({ id }: { id: number }) {
           </div>
         </div>
         
-        {detail.case.stage === 'delivered' && (
+        {detail.case.stage === 'shipped' && (
           <ReportFitModal caseId={id} />
         )}
       </div>

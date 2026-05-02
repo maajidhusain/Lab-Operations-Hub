@@ -94,13 +94,13 @@ router.post("/cases", requireLabStaff, async (req, res): Promise<void> => {
       dueDate: new Date(parsed.data.dueDate),
       priority: parsed.data.priority ?? "standard",
       notes: parsed.data.notes ?? null,
-      stage: "new",
+      stage: "received",
     })
     .returning();
   await db.insert(stageEventsTable).values({
     caseId: created.id,
     fromStage: null,
-    toStage: "new",
+    toStage: "received",
     byUserId: userId,
     notes: "Case created",
   });
@@ -391,12 +391,12 @@ router.post(
     ) {
       await db
         .update(casesTable)
-        .set({ stage: "new" })
+        .set({ stage: "received" })
         .where(eq(casesTable.id, id));
       await db.insert(stageEventsTable).values({
         caseId: id,
         fromStage: "awaiting_clarification",
-        toStage: "new",
+        toStage: "received",
         byUserId: userId,
         notes: "Dentist replied — back in queue",
       });
@@ -528,12 +528,12 @@ router.post(
       .returning();
     await db
       .update(casesTable)
-      .set({ stage: "outcome_recorded" })
+      .set({ stage: "invoiced" })
       .where(eq(casesTable.id, id));
     await db.insert(stageEventsTable).values({
       caseId: id,
       fromStage: c.stage,
-      toStage: "outcome_recorded",
+      toStage: "invoiced",
       byUserId: userId,
       notes: `Outcome: ${parsed.data.outcome}`,
     });
@@ -577,7 +577,7 @@ router.post(
         productId: parent.productId,
         patientInitials: parent.patientInitials,
         dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
-        stage: "new",
+        stage: "received",
         isRemake: true,
         parentCaseId: parent.id,
         remakeReasonCode: parsed.data.reasonCode,
@@ -605,7 +605,7 @@ router.post(
     await db.insert(stageEventsTable).values({
       caseId: remake.id,
       fromStage: null,
-      toStage: "new",
+      toStage: "received",
       byUserId: userId,
       notes: `Remake of ${parent.caseNumber} (${parsed.data.reasonCode})`,
     });

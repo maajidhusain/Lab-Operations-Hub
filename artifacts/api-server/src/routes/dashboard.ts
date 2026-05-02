@@ -16,11 +16,10 @@ import { stageEventOut } from "../lib/serializers";
 const router: IRouter = Router();
 
 const OPEN_STAGES = [
-  "new",
+  "received",
   "awaiting_clarification",
-  "design_cad",
   "in_production",
-  "qc",
+  "qa",
   "shipped",
 ];
 

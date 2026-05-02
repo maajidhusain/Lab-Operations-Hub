@@ -18,11 +18,10 @@ import { buildListItems, nextCaseNumber } from "../lib/case-helpers";
 const router: IRouter = Router();
 
 const OPEN_STAGES = [
-  "new",
+  "received",
   "awaiting_clarification",
-  "design_cad",
   "in_production",
-  "qc",
+  "qa",
   "shipped",
 ];
 
@@ -53,9 +52,9 @@ router.get("/portal/dashboard", requireDentist, async (req, res): Promise<void> 
     (c) => c.stage === "awaiting_clarification",
   );
 
-  // Ready for outcome: shipped/delivered without outcome
+  // Ready for outcome: shipped without outcome
   const shippedIds = allCases
-    .filter((c) => c.stage === "shipped" || c.stage === "delivered")
+    .filter((c) => c.stage === "shipped")
     .map((c) => c.id);
   const existingOutcomes = shippedIds.length
     ? await db
@@ -66,8 +65,7 @@ router.get("/portal/dashboard", requireDentist, async (req, res): Promise<void> 
   const outcomeSet = new Set(existingOutcomes.map((o) => o.caseId));
   const readyForOutcome = allCases.filter(
     (c) =>
-      (c.stage === "shipped" || c.stage === "delivered") &&
-      !outcomeSet.has(c.id),
+      c.stage === "shipped" && !outcomeSet.has(c.id),
   );
 
   // Stats
@@ -148,7 +146,7 @@ router.post(
       parsed.data.prescription &&
       parsed.data.prescription.confidence < 0.7
         ? "awaiting_clarification"
-        : "new";
+        : "received";
     const [created] = await db
       .insert(casesTable)
       .values({

@@ -75,8 +75,9 @@ export function PortalCaseSubmit() {
         setStep(3);
       }, 1500); // Small delay to show the "magic" happening
       
-    } catch (error: any) {
-      toast({ title: "Extraction failed", description: error.message || "Failed to extract prescription details", variant: "destructive" });
+    } catch (error) {
+      const description = error instanceof Error ? error.message : "Failed to extract prescription details";
+      toast({ title: "Extraction failed", description, variant: "destructive" });
       setStep(1);
     }
   };
@@ -171,8 +172,9 @@ export function PortalCaseSubmit() {
         toast({ title: "Case submitted successfully" });
         setLocation(`/portal/cases/${newCase.id}`);
       },
-      onError: (error: any) => {
-        toast({ title: "Submission failed", description: error.message || "Failed to submit case", variant: "destructive" });
+      onError: (error) => {
+        const description = error instanceof Error ? error.message : "Failed to submit case";
+        toast({ title: "Submission failed", description, variant: "destructive" });
       }
     });
   };

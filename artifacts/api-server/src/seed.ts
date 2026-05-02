@@ -146,28 +146,28 @@ const STAFF: Array<{
 }> = [
   {
     key: "sarah",
-    email: "sarah@pacificdental.com",
+    email: "admin@precisionlab.com",
     name: "Sarah Chen",
     role: "lab_admin",
     specialties: ["Operations", "Implant Cases"],
   },
   {
     key: "mei",
-    email: "mei@pacificdental.com",
+    email: "tech@precisionlab.com",
     name: "Mei Tanaka",
     role: "technician",
     specialties: ["Anterior Esthetics", "Layering", "Veneers"],
   },
   {
     key: "diego",
-    email: "diego@pacificdental.com",
+    email: "diego@precisionlab.com",
     name: "Diego Alvarez",
     role: "technician",
     specialties: ["CAD Design", "Implants", "Bridges"],
   },
   {
     key: "priya",
-    email: "priya@pacificdental.com",
+    email: "priya@precisionlab.com",
     name: "Priya Krishnan",
     role: "technician",
     specialties: ["Posterior Crowns", "Quality Control"],
@@ -188,7 +188,7 @@ const DENTISTS: Array<{
     key: "reynolds",
     practice: "Reynolds Family Dentistry",
     dentist: "Dr. Marcus Reynolds",
-    email: "marcus@reynoldsdds.com",
+    email: "reynolds@reynoldsdental.com",
     phone: "(415) 555-0142",
     preferences:
       "Prefers slightly opaque incisal edge on anteriors. Always sends full upper + lower scans.",
@@ -237,13 +237,43 @@ const DENTISTS: Array<{
     acceptsCad: true,
     paymentTerms: "net15",
   },
+  {
+    key: "kim",
+    practice: "Kim Family Dental",
+    dentist: "Dr. James Kim",
+    email: "kim@kimfamilydental.com",
+    phone: "(408) 555-0166",
+    preferences: "Conservative reductions. Sends bite registration with every case.",
+    acceptsCad: true,
+    paymentTerms: "net30",
+  },
+  {
+    key: "schmidt",
+    practice: "Schmidt Pediatric Dental",
+    dentist: "Dr. Lena Schmidt",
+    email: "schmidt@schmidtpediatric.com",
+    phone: "(650) 555-0124",
+    preferences: "Mostly pediatric stainless steel crowns and space maintainers.",
+    acceptsCad: false,
+    paymentTerms: "net15",
+  },
+  {
+    key: "williams",
+    practice: "Williams General Dentistry",
+    dentist: "Dr. Olivia Williams",
+    email: "williams@williamsdental.com",
+    phone: "(415) 555-0181",
+    preferences: null,
+    acceptsCad: false,
+    paymentTerms: "net30",
+  },
 ];
 
 function buildCases(): SeedCase[] {
   return [
     // 1. Reynolds — clean, in production
     {
-      caseNumber: "LAB-1042",
+      caseNumber: "PDL-2026-1042",
       dentistKey: "reynolds",
       productKey: "zirconia-crown",
       patient: "J.D.",
@@ -256,11 +286,11 @@ function buildCases(): SeedCase[] {
     },
     // 2. Reynolds — qc
     {
-      caseNumber: "LAB-1043",
+      caseNumber: "PDL-2026-1043",
       dentistKey: "reynolds",
       productKey: "emax-crown",
       patient: "K.B.",
-      stage: "qc",
+      stage: "qa",
       techKey: "mei",
       due: 1,
       submittedDaysAgo: 5,
@@ -271,7 +301,7 @@ function buildCases(): SeedCase[] {
     },
     // 3. Reynolds — shipped, awaiting outcome
     {
-      caseNumber: "LAB-1031",
+      caseNumber: "PDL-2026-1031",
       dentistKey: "reynolds",
       productKey: "zirconia-crown",
       patient: "L.M.",
@@ -283,13 +313,13 @@ function buildCases(): SeedCase[] {
       teeth: [{ fdi: 46, type: "Zirconia Crown", shade: "A3" }],
       rx: { confidence: 0.96, aiStatus: "extracted" },
     },
-    // 4. Reynolds — delivered + seated_well outcome
+    // 4. Reynolds — shipped + seated_well outcome
     {
-      caseNumber: "LAB-1019",
+      caseNumber: "PDL-2026-1019",
       dentistKey: "reynolds",
       productKey: "emax-crown",
       patient: "S.R.",
-      stage: "outcome_recorded",
+      stage: "invoiced",
       techKey: "mei",
       due: -8,
       submittedDaysAgo: 18,
@@ -305,7 +335,7 @@ function buildCases(): SeedCase[] {
     },
     // 5. Reynolds — pre-staged AWAITING CLARIFICATION (THE DEMO CASE)
     {
-      caseNumber: "LAB-1051",
+      caseNumber: "PDL-2026-0042",
       dentistKey: "reynolds",
       productKey: "zirconia-bridge",
       patient: "M.R.",
@@ -334,11 +364,11 @@ function buildCases(): SeedCase[] {
     },
     // 6. Patel — pre-existing clarification message
     {
-      caseNumber: "LAB-1047",
+      caseNumber: "PDL-2026-1047",
       dentistKey: "patel",
       productKey: "veneer",
       patient: "C.W.",
-      stage: "design_cad",
+      stage: "in_production",
       techKey: "mei",
       due: 6,
       submittedDaysAgo: 1,
@@ -350,11 +380,11 @@ function buildCases(): SeedCase[] {
     },
     // 7. Patel — DID NOT FIT (analytics moment)
     {
-      caseNumber: "LAB-1014",
+      caseNumber: "PDL-2026-1014",
       dentistKey: "patel",
       productKey: "pfm-crown",
       patient: "T.H.",
-      stage: "outcome_recorded",
+      stage: "invoiced",
       techKey: "priya",
       due: -12,
       submittedDaysAgo: 22,
@@ -369,7 +399,7 @@ function buildCases(): SeedCase[] {
     },
     // 8. Patel — remake of #7
     {
-      caseNumber: "LAB-1015",
+      caseNumber: "PDL-2026-1015",
       dentistKey: "patel",
       productKey: "pfm-crown",
       patient: "T.H.",
@@ -379,18 +409,18 @@ function buildCases(): SeedCase[] {
       submittedDaysAgo: 10,
       shippedDaysAgo: 3,
       isRemake: true,
-      parentCaseNumber: "LAB-1014",
+      parentCaseNumber: "PDL-2026-1014",
       remakeReason: "open_margin",
       priority: "rescue",
       teeth: [{ fdi: 26, type: "PFM Crown", shade: "A3" }],
     },
     // 9. Patel — minor adjust outcome
     {
-      caseNumber: "LAB-1027",
+      caseNumber: "PDL-2026-1027",
       dentistKey: "patel",
       productKey: "zirconia-crown",
       patient: "B.K.",
-      stage: "outcome_recorded",
+      stage: "invoiced",
       techKey: "diego",
       due: -6,
       submittedDaysAgo: 14,
@@ -404,11 +434,11 @@ function buildCases(): SeedCase[] {
     },
     // 10. Okafor — design
     {
-      caseNumber: "LAB-1048",
+      caseNumber: "PDL-2026-1048",
       dentistKey: "okafor",
       productKey: "zirconia-crown",
       patient: "N.O.",
-      stage: "design_cad",
+      stage: "in_production",
       techKey: "diego",
       due: 5,
       submittedDaysAgo: 1,
@@ -417,7 +447,7 @@ function buildCases(): SeedCase[] {
     },
     // 11. Okafor — production
     {
-      caseNumber: "LAB-1044",
+      caseNumber: "PDL-2026-1044",
       dentistKey: "okafor",
       productKey: "zirconia-crown",
       patient: "F.A.",
@@ -430,11 +460,11 @@ function buildCases(): SeedCase[] {
     },
     // 12. Okafor — qc
     {
-      caseNumber: "LAB-1045",
+      caseNumber: "PDL-2026-1045",
       dentistKey: "okafor",
       productKey: "implant-crown",
       patient: "K.D.",
-      stage: "qc",
+      stage: "qa",
       techKey: "diego",
       due: 2,
       submittedDaysAgo: 8,
@@ -443,11 +473,11 @@ function buildCases(): SeedCase[] {
     },
     // 13. Okafor — shipped + outcome
     {
-      caseNumber: "LAB-1022",
+      caseNumber: "PDL-2026-1022",
       dentistKey: "okafor",
       productKey: "zirconia-crown",
       patient: "G.M.",
-      stage: "outcome_recorded",
+      stage: "invoiced",
       techKey: "diego",
       due: -7,
       submittedDaysAgo: 16,
@@ -457,11 +487,11 @@ function buildCases(): SeedCase[] {
     },
     // 14. Blum — new
     {
-      caseNumber: "LAB-1050",
+      caseNumber: "PDL-2026-1050",
       dentistKey: "blum",
       productKey: "night-guard",
       patient: "R.E.",
-      stage: "new",
+      stage: "received",
       techKey: null,
       due: 4,
       submittedDaysAgo: 0,
@@ -470,11 +500,11 @@ function buildCases(): SeedCase[] {
     },
     // 15. Blum — design
     {
-      caseNumber: "LAB-1046",
+      caseNumber: "PDL-2026-1046",
       dentistKey: "blum",
       productKey: "emax-crown",
       patient: "P.L.",
-      stage: "design_cad",
+      stage: "in_production",
       techKey: "mei",
       due: 5,
       submittedDaysAgo: 2,
@@ -485,7 +515,7 @@ function buildCases(): SeedCase[] {
     },
     // 16. Blum — shipped today
     {
-      caseNumber: "LAB-1038",
+      caseNumber: "PDL-2026-1038",
       dentistKey: "blum",
       productKey: "zirconia-crown",
       patient: "H.W.",
@@ -498,11 +528,11 @@ function buildCases(): SeedCase[] {
     },
     // 17. Blum — outcome (seated)
     {
-      caseNumber: "LAB-1024",
+      caseNumber: "PDL-2026-1024",
       dentistKey: "blum",
       productKey: "zirconia-crown",
       patient: "I.J.",
-      stage: "outcome_recorded",
+      stage: "invoiced",
       techKey: "diego",
       due: -10,
       submittedDaysAgo: 19,
@@ -512,7 +542,7 @@ function buildCases(): SeedCase[] {
     },
     // 18. Santos — implant in production
     {
-      caseNumber: "LAB-1049",
+      caseNumber: "PDL-2026-1049",
       dentistKey: "santos",
       productKey: "implant-crown",
       patient: "V.P.",
@@ -525,11 +555,11 @@ function buildCases(): SeedCase[] {
     },
     // 19. Santos — design
     {
-      caseNumber: "LAB-1041",
+      caseNumber: "PDL-2026-1041",
       dentistKey: "santos",
       productKey: "implant-crown",
       patient: "Q.S.",
-      stage: "design_cad",
+      stage: "in_production",
       techKey: "diego",
       due: 8,
       submittedDaysAgo: 1,
@@ -538,11 +568,11 @@ function buildCases(): SeedCase[] {
     },
     // 20. Santos — qc
     {
-      caseNumber: "LAB-1040",
+      caseNumber: "PDL-2026-1040",
       dentistKey: "santos",
       productKey: "zirconia-bridge",
       patient: "X.Y.",
-      stage: "qc",
+      stage: "qa",
       techKey: "priya",
       due: 1,
       submittedDaysAgo: 9,
@@ -554,7 +584,7 @@ function buildCases(): SeedCase[] {
     },
     // 21. Santos — shipped
     {
-      caseNumber: "LAB-1037",
+      caseNumber: "PDL-2026-1037",
       dentistKey: "santos",
       productKey: "implant-crown",
       patient: "Z.W.",
@@ -567,11 +597,11 @@ function buildCases(): SeedCase[] {
     },
     // 22. Santos — outcome seated
     {
-      caseNumber: "LAB-1023",
+      caseNumber: "PDL-2026-1023",
       dentistKey: "santos",
       productKey: "implant-crown",
       patient: "U.T.",
-      stage: "outcome_recorded",
+      stage: "invoiced",
       techKey: "diego",
       due: -10,
       submittedDaysAgo: 20,
@@ -581,11 +611,11 @@ function buildCases(): SeedCase[] {
     },
     // 23. Reynolds — new (today)
     {
-      caseNumber: "LAB-1052",
+      caseNumber: "PDL-2026-1052",
       dentistKey: "reynolds",
       productKey: "zirconia-crown",
       patient: "E.F.",
-      stage: "new",
+      stage: "received",
       techKey: null,
       due: 7,
       submittedDaysAgo: 0,
@@ -594,11 +624,11 @@ function buildCases(): SeedCase[] {
     },
     // 24. Patel — new today (rush)
     {
-      caseNumber: "LAB-1053",
+      caseNumber: "PDL-2026-1053",
       dentistKey: "patel",
       productKey: "emax-crown",
       patient: "Y.G.",
-      stage: "new",
+      stage: "received",
       techKey: null,
       due: 3,
       submittedDaysAgo: 0,
@@ -608,7 +638,7 @@ function buildCases(): SeedCase[] {
     },
     // 25. Patel — overdue
     {
-      caseNumber: "LAB-1036",
+      caseNumber: "PDL-2026-1036",
       dentistKey: "patel",
       productKey: "zirconia-crown",
       patient: "O.P.",
@@ -620,11 +650,11 @@ function buildCases(): SeedCase[] {
     },
     // 25b. Patel — historical remake (open contact, pushes remake rate to ~22%)
     {
-      caseNumber: "LAB-1008",
+      caseNumber: "PDL-2026-1008",
       dentistKey: "patel",
       productKey: "zirconia-crown",
       patient: "L.K.",
-      stage: "outcome_recorded",
+      stage: "invoiced",
       techKey: "diego",
       due: -25,
       submittedDaysAgo: 35,
@@ -635,11 +665,11 @@ function buildCases(): SeedCase[] {
     },
     // 25c. Patel — historical seated outcome
     {
-      caseNumber: "LAB-1009",
+      caseNumber: "PDL-2026-1009",
       dentistKey: "patel",
       productKey: "zirconia-crown",
       patient: "S.M.",
-      stage: "outcome_recorded",
+      stage: "invoiced",
       techKey: "priya",
       due: -28,
       submittedDaysAgo: 38,
@@ -649,11 +679,11 @@ function buildCases(): SeedCase[] {
     },
     // 25d. Patel — historical seated outcome
     {
-      caseNumber: "LAB-1010",
+      caseNumber: "PDL-2026-1010",
       dentistKey: "patel",
       productKey: "pfm-crown",
       patient: "K.J.",
-      stage: "outcome_recorded",
+      stage: "invoiced",
       techKey: "diego",
       due: -32,
       submittedDaysAgo: 42,
@@ -663,19 +693,19 @@ function buildCases(): SeedCase[] {
     },
     // 26. Okafor — overdue
     {
-      caseNumber: "LAB-1035",
+      caseNumber: "PDL-2026-1035",
       dentistKey: "okafor",
       productKey: "veneer",
       patient: "R.U.",
-      stage: "design_cad",
+      stage: "in_production",
       techKey: "mei",
       due: -2,
       submittedDaysAgo: 7,
       teeth: [{ fdi: 21, type: "Veneer", shade: "BL3" }],
     },
-    // 27. Reynolds — delivered without outcome (ready for fit prompt)
+    // 27. Reynolds — shipped without outcome (ready for fit prompt)
     {
-      caseNumber: "LAB-1029",
+      caseNumber: "PDL-2026-1029",
       dentistKey: "reynolds",
       productKey: "zirconia-crown",
       patient: "A.B.",
@@ -688,11 +718,11 @@ function buildCases(): SeedCase[] {
     },
     // 28. Reynolds — older outcome seated
     {
-      caseNumber: "LAB-1011",
+      caseNumber: "PDL-2026-1011",
       dentistKey: "reynolds",
       productKey: "zirconia-crown",
       patient: "M.N.",
-      stage: "outcome_recorded",
+      stage: "invoiced",
       techKey: "priya",
       due: -22,
       submittedDaysAgo: 30,
@@ -702,11 +732,11 @@ function buildCases(): SeedCase[] {
     },
     // 29. Okafor — outcome seated
     {
-      caseNumber: "LAB-1018",
+      caseNumber: "PDL-2026-1018",
       dentistKey: "okafor",
       productKey: "zirconia-crown",
       patient: "C.D.",
-      stage: "outcome_recorded",
+      stage: "invoiced",
       techKey: "diego",
       due: -14,
       submittedDaysAgo: 24,
@@ -716,11 +746,11 @@ function buildCases(): SeedCase[] {
     },
     // 30. Blum — design
     {
-      caseNumber: "LAB-1054",
+      caseNumber: "PDL-2026-1054",
       dentistKey: "blum",
       productKey: "night-guard",
       patient: "F.G.",
-      stage: "new",
+      stage: "received",
       techKey: null,
       due: 5,
       submittedDaysAgo: 0,
@@ -728,11 +758,11 @@ function buildCases(): SeedCase[] {
     },
     // 31. Reynolds — design
     {
-      caseNumber: "LAB-1055",
+      caseNumber: "PDL-2026-1055",
       dentistKey: "reynolds",
       productKey: "veneer",
       patient: "S.J.",
-      stage: "design_cad",
+      stage: "in_production",
       techKey: "mei",
       due: 8,
       submittedDaysAgo: 1,
@@ -765,7 +795,7 @@ export async function runSeed(): Promise<string> {
 
   const [lab] = await db
     .insert(labsTable)
-    .values({ name: "Pacific Dental Lab", logoUrl: null })
+    .values({ name: "Precision Dental Lab", logoUrl: null })
     .returning();
 
   const staffRows = await db
@@ -909,23 +939,22 @@ export async function runSeed(): Promise<string> {
     await db.insert(stageEventsTable).values({
       caseId: created.id,
       fromStage: null,
-      toStage: "new",
+      toStage: "received",
       byUserId: sarah.id,
       at: submittedAt,
       notes: "Case received",
     });
     const stageOrder = [
-      "new",
-      "design_cad",
+      "received",
       "in_production",
-      "qc",
+      "qa",
       "shipped",
-      "outcome_recorded",
+      "invoiced",
     ];
     if (sc.stage === "awaiting_clarification") {
       await db.insert(stageEventsTable).values({
         caseId: created.id,
-        fromStage: "new",
+        fromStage: "received",
         toStage: "awaiting_clarification",
         byUserId: sarah.id,
         at: new Date(submittedAt.getTime() + 60 * 60 * 1000),
@@ -985,60 +1014,60 @@ export async function runSeed(): Promise<string> {
     {
       practice: DENTISTS[0],
       status: "paid",
-      cases: ["LAB-1019", "LAB-1011"],
+      cases: ["PDL-2026-1019", "PDL-2026-1011"],
       daysAgo: 35,
       paidDaysAgo: 12,
     },
     {
       practice: DENTISTS[0],
       status: "sent",
-      cases: ["LAB-1031", "LAB-1029"],
+      cases: ["PDL-2026-1031", "PDL-2026-1029"],
       daysAgo: 5,
     },
     {
       practice: DENTISTS[1],
       status: "paid",
-      cases: ["LAB-1027"],
+      cases: ["PDL-2026-1027"],
       daysAgo: 22,
       paidDaysAgo: 8,
     },
     {
       practice: DENTISTS[1],
       status: "overdue",
-      cases: ["LAB-1014", "LAB-1015"],
+      cases: ["PDL-2026-1014", "PDL-2026-1015"],
       daysAgo: 35,
     },
     {
       practice: DENTISTS[2],
       status: "paid",
-      cases: ["LAB-1022", "LAB-1018"],
+      cases: ["PDL-2026-1022", "PDL-2026-1018"],
       daysAgo: 25,
       paidDaysAgo: 6,
     },
     {
       practice: DENTISTS[2],
       status: "draft",
-      cases: ["LAB-1044", "LAB-1045"],
+      cases: ["PDL-2026-1044", "PDL-2026-1045"],
       daysAgo: 0,
     },
     {
       practice: DENTISTS[3],
       status: "paid",
-      cases: ["LAB-1024"],
+      cases: ["PDL-2026-1024"],
       daysAgo: 18,
       paidDaysAgo: 4,
     },
     {
       practice: DENTISTS[4],
       status: "paid",
-      cases: ["LAB-1023"],
+      cases: ["PDL-2026-1023"],
       daysAgo: 25,
       paidDaysAgo: 9,
     },
     {
       practice: DENTISTS[4],
       status: "sent",
-      cases: ["LAB-1037"],
+      cases: ["PDL-2026-1037"],
       daysAgo: 3,
     },
   ];

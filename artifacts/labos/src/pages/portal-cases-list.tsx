@@ -93,7 +93,7 @@ export function PortalCasesList() {
                   <TableCell>{new Date(c.dueDate).toLocaleDateString()}</TableCell>
                   <TableCell>
                     {c.hasPendingClarification && <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-amber-200">Needs Reply</Badge>}
-                    {!c.hasPendingClarification && c.stage === 'delivered' && <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-emerald-200">Report Fit</Badge>}
+                    {!c.hasPendingClarification && c.stage === 'shipped' && <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-emerald-200">Report Fit</Badge>}
                   </TableCell>
                 </TableRow>
               ))}

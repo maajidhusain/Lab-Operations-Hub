@@ -67,7 +67,7 @@ export function CaseDetail({ id }: { id: number }) {
     );
   };
 
-  const stages = ['new', 'awaiting_clarification', 'design_cad', 'in_production', 'qc', 'shipped', 'delivered', 'outcome_recorded', 'remake', 'cancelled'];
+  const stages = ['received', 'awaiting_clarification', 'in_production', 'qa', 'shipped', 'invoiced', 'remake', 'cancelled'];
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">

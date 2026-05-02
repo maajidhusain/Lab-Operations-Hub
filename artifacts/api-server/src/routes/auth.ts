@@ -9,15 +9,15 @@ const router: IRouter = Router();
 
 const DEMO_ACCOUNTS = [
   {
-    email: "sarah@pacificdental.com",
+    email: "admin@precisionlab.com",
     password: "demo",
     name: "Sarah Chen",
     role: "lab_admin",
     label: "Lab Owner / Admin",
-    description: "Pacific Dental Lab — full lab admin view",
+    description: "Precision Dental Lab — full lab admin view",
   },
   {
-    email: "mei@pacificdental.com",
+    email: "tech@precisionlab.com",
     password: "demo",
     name: "Mei Tanaka",
     role: "technician",
@@ -25,7 +25,7 @@ const DEMO_ACCOUNTS = [
     description: "Technician with assigned cases in design + production",
   },
   {
-    email: "marcus@reynoldsdds.com",
+    email: "reynolds@reynoldsdental.com",
     password: "demo",
     name: "Dr. Marcus Reynolds",
     role: "dentist",

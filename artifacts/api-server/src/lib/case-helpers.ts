@@ -184,9 +184,14 @@ export async function nextCaseNumber(labId: number): Promise<string> {
     .select({ caseNumber: casesTable.caseNumber })
     .from(casesTable)
     .where(eq(casesTable.labId, labId));
+  const year = new Date().getFullYear();
   const max = rows
-    .map((r) => parseInt(r.caseNumber.replace(/[^0-9]/g, ""), 10))
+    .map((r) => {
+      const segs = r.caseNumber.split("-");
+      const last = segs[segs.length - 1] ?? "";
+      return parseInt(last, 10);
+    })
     .filter((n) => Number.isFinite(n))
     .reduce((a, b) => Math.max(a, b), 1000);
-  return `LAB-${max + 1}`;
+  return `PDL-${year}-${String(max + 1).padStart(4, "0")}`;
 }
