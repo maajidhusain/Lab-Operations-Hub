@@ -158,7 +158,7 @@ router.post(
         dueDate: new Date(parsed.data.dueDate),
         stage,
         priority: "standard",
-        notes: parsed.data.specialInstructions ?? null,
+        notes: parsed.data.specialInstructions ?? parsed.data.notes ?? null,
       })
       .returning();
     if (parsed.data.teeth?.length) {
