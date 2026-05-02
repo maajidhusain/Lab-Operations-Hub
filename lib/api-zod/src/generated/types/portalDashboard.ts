@@ -7,6 +7,7 @@
  */
 import type { CaseListItem } from "./caseListItem";
 import type { PortalDashboardLifetimeStats } from "./portalDashboardLifetimeStats";
+import type { PortalDashboardMonthlyVolume } from "./portalDashboardMonthlyVolume";
 
 export interface PortalDashboard {
   dentistName: string;
@@ -17,4 +18,5 @@ export interface PortalDashboard {
   fitPromptCases: CaseListItem[];
   recentCases: CaseListItem[];
   lifetimeStats: PortalDashboardLifetimeStats;
+  monthlyVolume: PortalDashboardMonthlyVolume;
 }

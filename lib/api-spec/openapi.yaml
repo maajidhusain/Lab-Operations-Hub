@@ -854,6 +854,11 @@ components:
         priority: { type: string }
         scannerCaseId: { type: ["string", "null"] }
         notes: { type: ["string", "null"] }
+        intakeMethod:
+          type: string
+          enum: [digital_scan, physical_pickup, physical_ship]
+        pickupWindow: { type: ["string", "null"] }
+        shippingNote: { type: ["string", "null"] }
       required:
         [
           id,
@@ -866,6 +871,7 @@ components:
           submittedAt,
           isRemake,
           priority,
+          intakeMethod,
         ]
 
     CaseListItem:
@@ -886,6 +892,11 @@ components:
         dentistPreferences: { type: ["string", "null"] }
         hasUnreadMessages: { type: ["boolean", "null"] }
         hasPendingClarification: { type: boolean }
+        intakeMethod:
+          type: ["string", "null"]
+          enum: [digital_scan, physical_pickup, physical_ship, null]
+        pickupWindow: { type: ["string", "null"] }
+        shippingNote: { type: ["string", "null"] }
       required:
         [
           id,
@@ -1072,6 +1083,11 @@ components:
             clarificationDraft: { type: ["string", "null"] }
           required: [confidence, missingFields, ambiguities]
         dentistCadUrl: { type: ["string", "null"] }
+        intakeMethod:
+          type: ["string", "null"]
+          enum: [digital_scan, physical_pickup, physical_ship, null]
+        pickupWindow: { type: ["string", "null"] }
+        shippingNote: { type: ["string", "null"] }
       required: [productId, patientInitials, dueDate, teeth]
 
     PortalDashboard:
@@ -1095,6 +1111,14 @@ components:
             firstPassFitRate: { type: number }
             remakeRate: { type: number }
           required: [totalCases, firstPassFitRate, remakeRate]
+        monthlyVolume:
+          type: object
+          properties:
+            casesThisMonth: { type: integer }
+            casesLastMonth: { type: integer }
+            amountThisMonth: { type: number }
+            amountLastMonth: { type: number }
+          required: [casesThisMonth, casesLastMonth, amountThisMonth, amountLastMonth]
       required:
         [
           dentistName,
@@ -1105,6 +1129,7 @@ components:
           fitPromptCases,
           recentCases,
           lifetimeStats,
+          monthlyVolume,
         ]
 
     InvoiceLineItem:

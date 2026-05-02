@@ -5,6 +5,7 @@
  * LabOS API — AI-native operating system for independent dental labs
  * OpenAPI spec version: 0.1.0
  */
+import type { SubmitPortalCaseBodyIntakeMethod } from "./submitPortalCaseBodyIntakeMethod";
 import type { SubmitPortalCaseBodyPrescription } from "./submitPortalCaseBodyPrescription";
 import type { SubmitPortalCaseBodyTeethItem } from "./submitPortalCaseBodyTeethItem";
 
@@ -32,4 +33,10 @@ export interface SubmitPortalCaseBody {
   prescription?: SubmitPortalCaseBodyPrescription;
   /** @nullable */
   dentistCadUrl?: string | null;
+  /** @nullable */
+  intakeMethod?: SubmitPortalCaseBodyIntakeMethod;
+  /** @nullable */
+  pickupWindow?: string | null;
+  /** @nullable */
+  shippingNote?: string | null;
 }

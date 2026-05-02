@@ -165,6 +165,16 @@ export function CaseDetail({ id }: { id: number }) {
             <h1 className="text-2xl md:text-3xl font-bold tracking-tight">{detail.case.caseNumber}</h1>
             <Badge variant="outline" className="text-xs md:text-sm uppercase">{detail.case.stage.replace('_', ' ')}</Badge>
             {detail.case.isRemake && <Badge variant="destructive" className="text-xs md:text-sm">Remake</Badge>}
+            {detail.case.intakeMethod === "physical_pickup" && (
+              <Badge className="text-xs md:text-sm bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-100">
+                Physical impression — pickup requested
+              </Badge>
+            )}
+            {detail.case.intakeMethod === "physical_ship" && (
+              <Badge className="text-xs md:text-sm bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-100">
+                Physical impression — shipping inbound
+              </Badge>
+            )}
           </div>
           <p className="text-sm md:text-base text-muted-foreground mt-1">Patient: {detail.case.patientInitials} • Due: {new Date(detail.case.dueDate).toLocaleDateString()}</p>
           {detail.case.isRemake && (
@@ -238,6 +248,32 @@ export function CaseDetail({ id }: { id: number }) {
                   <div className="sm:col-span-2">
                     <span className="text-muted-foreground">Notes:</span>
                     <p className="font-medium whitespace-pre-wrap">{detail.case.notes}</p>
+                  </div>
+                )}
+                {detail.case.intakeMethod && detail.case.intakeMethod !== "digital_scan" && (
+                  <div className="sm:col-span-2 mt-2 p-3 rounded-md border border-amber-300 bg-amber-50">
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-amber-900">
+                        {detail.case.intakeMethod === "physical_pickup"
+                          ? "Pickup requested"
+                          : "Shipping inbound"}
+                      </span>
+                      <Badge variant="outline" className="bg-white text-amber-900 border-amber-300 text-[10px] uppercase">
+                        Physical impression
+                      </Badge>
+                    </div>
+                    {detail.case.intakeMethod === "physical_pickup" && detail.case.pickupWindow && (
+                      <p className="text-sm text-amber-900">
+                        Window: <span className="font-medium">{detail.case.pickupWindow}</span>
+                      </p>
+                    )}
+                    {detail.case.intakeMethod === "physical_ship" && detail.case.shippingNote && (
+                      <p className="text-sm text-amber-900 whitespace-pre-wrap">{detail.case.shippingNote}</p>
+                    )}
+                    {((detail.case.intakeMethod === "physical_pickup" && !detail.case.pickupWindow) ||
+                      (detail.case.intakeMethod === "physical_ship" && !detail.case.shippingNote)) && (
+                      <p className="text-sm text-amber-900/70 italic">No additional details provided.</p>
+                    )}
                   </div>
                 )}
               </div>

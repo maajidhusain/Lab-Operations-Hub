@@ -8,25 +8,8 @@
 import type { DentistActivityItem } from "./dentistActivityItem";
 import type { DentistRevenuePoint } from "./dentistRevenuePoint";
 import type { DentistTechnicianStat } from "./dentistTechnicianStat";
+import type { Remake90Day } from "./remake90Day";
 import type { StageCount } from "./stageCount";
-
-export interface RemakeReasonBreakdownItem {
-  reasonCode: string;
-  label: string;
-  count: number;
-  pct: number;
-}
-
-export interface Remake90Day {
-  practiceCases: number;
-  practiceRemakes: number;
-  practiceRate: number;
-  labCases: number;
-  labRemakes: number;
-  labRate: number;
-  isFlagged: boolean;
-  reasonBreakdown: RemakeReasonBreakdownItem[];
-}
 
 export interface DentistDashboard {
   practiceName: string;

@@ -144,6 +144,12 @@ export function caseOut(c: Case) {
     remakeReasonNote: c.remakeReasonNote ?? null,
     priority: c.priority,
     notes: c.notes,
+    intakeMethod: (c.intakeMethod ?? "digital_scan") as
+      | "digital_scan"
+      | "physical_pickup"
+      | "physical_ship",
+    pickupWindow: c.pickupWindow ?? null,
+    shippingNote: c.shippingNote ?? null,
   };
 }
 

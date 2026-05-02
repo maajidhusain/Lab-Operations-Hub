@@ -26,6 +26,9 @@ export type CaseListItem = {
   assignedTechnicianName: string | null;
   isRemake: boolean;
   hasPendingClarification: boolean;
+  intakeMethod: "digital_scan" | "physical_pickup" | "physical_ship" | null;
+  pickupWindow: string | null;
+  shippingNote: string | null;
 };
 
 export async function buildListItems(
@@ -97,6 +100,14 @@ export async function buildListItems(
       isRemake: c.isRemake,
       hasPendingClarification:
         pendingSet.has(c.id) || c.stage === "awaiting_clarification",
+      intakeMethod:
+        ((c.intakeMethod as
+          | "digital_scan"
+          | "physical_pickup"
+          | "physical_ship"
+          | null) ?? "digital_scan"),
+      pickupWindow: c.pickupWindow ?? null,
+      shippingNote: c.shippingNote ?? null,
     };
   });
 }

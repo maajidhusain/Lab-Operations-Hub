@@ -29,6 +29,10 @@ export const casesTable = pgTable("cases", {
   priority: text("priority").notNull().default("standard"), // standard | rush | rescue
   scannerCaseId: text("scanner_case_id"),
   notes: text("notes"),
+  intakeMethod: text("intake_method").notNull().default("digital_scan"),
+  // digital_scan | physical_pickup | physical_ship
+  pickupWindow: text("pickup_window"),
+  shippingNote: text("shipping_note"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

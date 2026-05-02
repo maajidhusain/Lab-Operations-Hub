@@ -266,6 +266,32 @@ export interface CaseMessage {
   at: string;
 }
 
+export type RemakeReasonCode =
+  (typeof RemakeReasonCode)[keyof typeof RemakeReasonCode];
+
+export const RemakeReasonCode = {
+  poor_impression: "poor_impression",
+  bite_issue: "bite_issue",
+  shade_mismatch: "shade_mismatch",
+  fit_proximal: "fit_proximal",
+  fit_occlusal: "fit_occlusal",
+  fracture_breakage: "fracture_breakage",
+  patient_preference: "patient_preference",
+  lab_error: "lab_error",
+  open_margin: "open_margin",
+  open_contact: "open_contact",
+  other: "other",
+} as const;
+
+export type CaseIntakeMethod =
+  (typeof CaseIntakeMethod)[keyof typeof CaseIntakeMethod];
+
+export const CaseIntakeMethod = {
+  digital_scan: "digital_scan",
+  physical_pickup: "physical_pickup",
+  physical_ship: "physical_ship",
+} as const;
+
 export interface Case {
   id: number;
   caseNumber: string;
@@ -284,8 +310,7 @@ export interface Case {
   isRemake: boolean;
   /** @nullable */
   parentCaseId?: number | null;
-  /** @nullable */
-  remakeReasonCode?: string | null;
+  remakeReasonCode?: RemakeReasonCode | null;
   /** @nullable */
   remakeReasonNote?: string | null;
   priority: string;
@@ -293,7 +318,25 @@ export interface Case {
   scannerCaseId?: string | null;
   /** @nullable */
   notes?: string | null;
+  intakeMethod: CaseIntakeMethod;
+  /** @nullable */
+  pickupWindow?: string | null;
+  /** @nullable */
+  shippingNote?: string | null;
 }
+
+/**
+ * @nullable
+ */
+export type CaseListItemIntakeMethod =
+  | (typeof CaseListItemIntakeMethod)[keyof typeof CaseListItemIntakeMethod]
+  | null;
+
+export const CaseListItemIntakeMethod = {
+  digital_scan: "digital_scan",
+  physical_pickup: "physical_pickup",
+  physical_ship: "physical_ship",
+} as const;
 
 export interface CaseListItem {
   id: number;
@@ -316,6 +359,12 @@ export interface CaseListItem {
   /** @nullable */
   hasUnreadMessages?: boolean | null;
   hasPendingClarification: boolean;
+  /** @nullable */
+  intakeMethod?: CaseListItemIntakeMethod;
+  /** @nullable */
+  pickupWindow?: string | null;
+  /** @nullable */
+  shippingNote?: string | null;
 }
 
 export interface CaseDetail {
@@ -403,23 +452,6 @@ export interface RecordOutcomeBody {
   notes?: string | null;
 }
 
-export type RemakeReasonCode =
-  (typeof RemakeReasonCode)[keyof typeof RemakeReasonCode];
-
-export const RemakeReasonCode = {
-  poor_impression: "poor_impression",
-  bite_issue: "bite_issue",
-  shade_mismatch: "shade_mismatch",
-  fit_proximal: "fit_proximal",
-  fit_occlusal: "fit_occlusal",
-  fracture_breakage: "fracture_breakage",
-  patient_preference: "patient_preference",
-  lab_error: "lab_error",
-  open_margin: "open_margin",
-  open_contact: "open_contact",
-  other: "other",
-} as const;
-
 export interface CreateRemakeBody {
   reasonCode: RemakeReasonCode;
   /** @nullable */
@@ -480,6 +512,19 @@ export type SubmitPortalCaseBodyPrescription = {
   clarificationDraft?: string | null;
 };
 
+/**
+ * @nullable
+ */
+export type SubmitPortalCaseBodyIntakeMethod =
+  | (typeof SubmitPortalCaseBodyIntakeMethod)[keyof typeof SubmitPortalCaseBodyIntakeMethod]
+  | null;
+
+export const SubmitPortalCaseBodyIntakeMethod = {
+  digital_scan: "digital_scan",
+  physical_pickup: "physical_pickup",
+  physical_ship: "physical_ship",
+} as const;
+
 export interface SubmitPortalCaseBody {
   productId: number;
   patientInitials: string;
@@ -504,12 +549,25 @@ export interface SubmitPortalCaseBody {
   prescription?: SubmitPortalCaseBodyPrescription;
   /** @nullable */
   dentistCadUrl?: string | null;
+  /** @nullable */
+  intakeMethod?: SubmitPortalCaseBodyIntakeMethod;
+  /** @nullable */
+  pickupWindow?: string | null;
+  /** @nullable */
+  shippingNote?: string | null;
 }
 
 export type PortalDashboardLifetimeStats = {
   totalCases: number;
   firstPassFitRate: number;
   remakeRate: number;
+};
+
+export type PortalDashboardMonthlyVolume = {
+  casesThisMonth: number;
+  casesLastMonth: number;
+  amountThisMonth: number;
+  amountLastMonth: number;
 };
 
 export interface PortalDashboard {
@@ -521,6 +579,7 @@ export interface PortalDashboard {
   fitPromptCases: CaseListItem[];
   recentCases: CaseListItem[];
   lifetimeStats: PortalDashboardLifetimeStats;
+  monthlyVolume: PortalDashboardMonthlyVolume;
 }
 
 export interface InvoiceLineItem {

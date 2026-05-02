@@ -5,9 +5,10 @@
  * LabOS API — AI-native operating system for independent dental labs
  * OpenAPI spec version: 0.1.0
  */
+import type { RemakeReasonCode } from "./remakeReasonCode";
 
 export interface CreateRemakeBody {
-  reasonCode: string;
+  reasonCode: RemakeReasonCode;
   /** @nullable */
   reasonNote?: string | null;
   /** @nullable */

@@ -5,6 +5,8 @@
  * LabOS API — AI-native operating system for independent dental labs
  * OpenAPI spec version: 0.1.0
  */
+import type { CaseIntakeMethod } from "./caseIntakeMethod";
+import type { RemakeReasonCode } from "./remakeReasonCode";
 
 export interface Case {
   id: number;
@@ -24,8 +26,7 @@ export interface Case {
   isRemake: boolean;
   /** @nullable */
   parentCaseId?: number | null;
-  /** @nullable */
-  remakeReasonCode?: string | null;
+  remakeReasonCode?: RemakeReasonCode | null;
   /** @nullable */
   remakeReasonNote?: string | null;
   priority: string;
@@ -33,4 +34,9 @@ export interface Case {
   scannerCaseId?: string | null;
   /** @nullable */
   notes?: string | null;
+  intakeMethod: CaseIntakeMethod;
+  /** @nullable */
+  pickupWindow?: string | null;
+  /** @nullable */
+  shippingNote?: string | null;
 }

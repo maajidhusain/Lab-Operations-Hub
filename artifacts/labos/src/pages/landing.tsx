@@ -159,18 +159,19 @@ export function Landing() {
         <div className="relative max-w-4xl mx-auto px-4 md:px-6 text-center space-y-5 md:space-y-6">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-accent/80 border border-accent-border px-3 py-1 text-[11px] md:text-xs font-medium text-accent-foreground">
             <Sparkles className="h-3 w-3 md:h-3.5 md:w-3.5 shrink-0" />
-            <span>AI-native OS for independent dental labs</span>
+            <span>The OS for the local lab competing with Dandy &amp; Glidewell</span>
           </div>
           <h1 className="text-3xl sm:text-4xl md:text-6xl font-black tracking-tight leading-[1.05]">
-            The first software your{" "}
-            <span className="text-primary">dental lab</span>
+            Compete with the{" "}
+            <span className="text-primary">corporate labs</span>
             <br className="hidden md:block" />
-            {" "}will actually love.
+            {" "}without selling to one.
           </h1>
           <p className="text-sm md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            LabOS catches incomplete prescriptions before they hit your bench, gives
-            dentists their own portal so the phone stops ringing, and turns tribal
-            knowledge into a workflow that survives any technician leaving.
+            LabOS gives the independent dental lab a portal as polished as Dandy's —
+            but built for the way your dentists actually send work today: paper Rx,
+            pickup routes, FedEx boxes, the occasional digital scan. No scanner
+            required.
           </p>
           <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 justify-center pt-1 md:pt-3">
             <Button
@@ -249,6 +250,62 @@ export function Landing() {
               className="hidden lg:block"
               duration={25}
             />
+          </div>
+        </div>
+      </section>
+
+      {/* Built for the lab Dandy is trying to eat */}
+      <section className="w-full py-12 md:py-20 bg-gradient-to-b from-background to-muted/30">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 space-y-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+            viewport={{ once: true }}
+            className="text-center space-y-3 max-w-3xl mx-auto"
+          >
+            <p className="text-xs uppercase tracking-[0.2em] text-primary font-semibold">
+              Built for the lab Dandy is trying to eat
+            </p>
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
+              The corporate-portal experience, on your terms.
+            </h2>
+            <p className="text-muted-foreground text-base md:text-lg">
+              Dandy and Glidewell sell scanners and offshore the case. You're the local
+              lab — same ZIP code, same hand-finished crown, same dentist on a
+              first-name basis. LabOS gives you the software to prove it.
+            </p>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5">
+            {[
+              {
+                title: "A modern dentist portal you can offer free",
+                body: "Live case status, in-thread messaging, fit-outcome capture, monthly volume. The same surface a corporate lab charges $99/month for — included with every account.",
+              },
+              {
+                title: "AI Rx intake from paper, photo, or scan",
+                body: "Patient initials, tooth number, shade, due date — extracted from a phone snapshot of a handwritten Rx in seconds. No scanner. No retraining your front desk.",
+              },
+              {
+                title: "Works for impressions and pickups, not just digital",
+                body: "Dentists can request a pickup or ship an impression in two clicks. The case shows up on your bench with the route, the window, and the box label already attached.",
+              },
+            ].map((b, i) => (
+              <motion.div
+                key={b.title}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
+                viewport={{ once: true, margin: "-50px" }}
+                className="bg-card border border-border rounded-lg p-5 md:p-6 shadow-sm hover:shadow-md transition-shadow"
+              >
+                <h3 className="font-semibold text-base md:text-lg mb-2 leading-snug">
+                  {b.title}
+                </h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{b.body}</p>
+              </motion.div>
+            ))}
           </div>
         </div>
       </section>

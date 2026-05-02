@@ -326,6 +326,16 @@ export const ListCasesResponseItem = zod.object({
   dentistPreferences: zod.string().nullish(),
   hasUnreadMessages: zod.boolean().nullish(),
   hasPendingClarification: zod.boolean(),
+  intakeMethod: zod
+    .union([
+      zod.literal("digital_scan"),
+      zod.literal("physical_pickup"),
+      zod.literal("physical_ship"),
+      zod.literal(null),
+    ])
+    .nullish(),
+  pickupWindow: zod.string().nullish(),
+  shippingNote: zod.string().nullish(),
 });
 export const ListCasesResponse = zod.array(ListCasesResponseItem);
 
@@ -373,11 +383,35 @@ export const GetCaseResponse = zod.object({
     shippedAt: zod.coerce.date().nullish(),
     isRemake: zod.boolean(),
     parentCaseId: zod.number().nullish(),
-    remakeReasonCode: zod.string().nullish(),
+    remakeReasonCode: zod
+      .union([
+        zod.enum([
+          "poor_impression",
+          "bite_issue",
+          "shade_mismatch",
+          "fit_proximal",
+          "fit_occlusal",
+          "fracture_breakage",
+          "patient_preference",
+          "lab_error",
+          "open_margin",
+          "open_contact",
+          "other",
+        ]),
+        zod.null(),
+      ])
+      .optional(),
     remakeReasonNote: zod.string().nullish(),
     priority: zod.string(),
     scannerCaseId: zod.string().nullish(),
     notes: zod.string().nullish(),
+    intakeMethod: zod.enum([
+      "digital_scan",
+      "physical_pickup",
+      "physical_ship",
+    ]),
+    pickupWindow: zod.string().nullish(),
+    shippingNote: zod.string().nullish(),
   }),
   product: zod.object({
     id: zod.number(),
@@ -509,11 +543,31 @@ export const UpdateCaseResponse = zod.object({
   shippedAt: zod.coerce.date().nullish(),
   isRemake: zod.boolean(),
   parentCaseId: zod.number().nullish(),
-  remakeReasonCode: zod.string().nullish(),
+  remakeReasonCode: zod
+    .union([
+      zod.enum([
+        "poor_impression",
+        "bite_issue",
+        "shade_mismatch",
+        "fit_proximal",
+        "fit_occlusal",
+        "fracture_breakage",
+        "patient_preference",
+        "lab_error",
+        "open_margin",
+        "open_contact",
+        "other",
+      ]),
+      zod.null(),
+    ])
+    .optional(),
   remakeReasonNote: zod.string().nullish(),
   priority: zod.string(),
   scannerCaseId: zod.string().nullish(),
   notes: zod.string().nullish(),
+  intakeMethod: zod.enum(["digital_scan", "physical_pickup", "physical_ship"]),
+  pickupWindow: zod.string().nullish(),
+  shippingNote: zod.string().nullish(),
 });
 
 /**
@@ -542,11 +596,31 @@ export const AdvanceCaseResponse = zod.object({
   shippedAt: zod.coerce.date().nullish(),
   isRemake: zod.boolean(),
   parentCaseId: zod.number().nullish(),
-  remakeReasonCode: zod.string().nullish(),
+  remakeReasonCode: zod
+    .union([
+      zod.enum([
+        "poor_impression",
+        "bite_issue",
+        "shade_mismatch",
+        "fit_proximal",
+        "fit_occlusal",
+        "fracture_breakage",
+        "patient_preference",
+        "lab_error",
+        "open_margin",
+        "open_contact",
+        "other",
+      ]),
+      zod.null(),
+    ])
+    .optional(),
   remakeReasonNote: zod.string().nullish(),
   priority: zod.string(),
   scannerCaseId: zod.string().nullish(),
   notes: zod.string().nullish(),
+  intakeMethod: zod.enum(["digital_scan", "physical_pickup", "physical_ship"]),
+  pickupWindow: zod.string().nullish(),
+  shippingNote: zod.string().nullish(),
 });
 
 /**
@@ -574,11 +648,31 @@ export const AssignCaseResponse = zod.object({
   shippedAt: zod.coerce.date().nullish(),
   isRemake: zod.boolean(),
   parentCaseId: zod.number().nullish(),
-  remakeReasonCode: zod.string().nullish(),
+  remakeReasonCode: zod
+    .union([
+      zod.enum([
+        "poor_impression",
+        "bite_issue",
+        "shade_mismatch",
+        "fit_proximal",
+        "fit_occlusal",
+        "fracture_breakage",
+        "patient_preference",
+        "lab_error",
+        "open_margin",
+        "open_contact",
+        "other",
+      ]),
+      zod.null(),
+    ])
+    .optional(),
   remakeReasonNote: zod.string().nullish(),
   priority: zod.string(),
   scannerCaseId: zod.string().nullish(),
   notes: zod.string().nullish(),
+  intakeMethod: zod.enum(["digital_scan", "physical_pickup", "physical_ship"]),
+  pickupWindow: zod.string().nullish(),
+  shippingNote: zod.string().nullish(),
 });
 
 /**
@@ -636,11 +730,31 @@ export const SendClarificationResponse = zod.object({
   shippedAt: zod.coerce.date().nullish(),
   isRemake: zod.boolean(),
   parentCaseId: zod.number().nullish(),
-  remakeReasonCode: zod.string().nullish(),
+  remakeReasonCode: zod
+    .union([
+      zod.enum([
+        "poor_impression",
+        "bite_issue",
+        "shade_mismatch",
+        "fit_proximal",
+        "fit_occlusal",
+        "fracture_breakage",
+        "patient_preference",
+        "lab_error",
+        "open_margin",
+        "open_contact",
+        "other",
+      ]),
+      zod.null(),
+    ])
+    .optional(),
   remakeReasonNote: zod.string().nullish(),
   priority: zod.string(),
   scannerCaseId: zod.string().nullish(),
   notes: zod.string().nullish(),
+  intakeMethod: zod.enum(["digital_scan", "physical_pickup", "physical_ship"]),
+  pickupWindow: zod.string().nullish(),
+  shippingNote: zod.string().nullish(),
 });
 
 /**
@@ -668,22 +782,20 @@ export const CreateRemakeParams = zod.object({
   id: zod.coerce.number(),
 });
 
-export const REMAKE_REASON_CODES = [
-  "poor_impression",
-  "bite_issue",
-  "shade_mismatch",
-  "fit_proximal",
-  "fit_occlusal",
-  "fracture_breakage",
-  "patient_preference",
-  "lab_error",
-  "open_margin",
-  "open_contact",
-  "other",
-] as const;
-
 export const CreateRemakeBody = zod.object({
-  reasonCode: zod.enum(REMAKE_REASON_CODES),
+  reasonCode: zod.enum([
+    "poor_impression",
+    "bite_issue",
+    "shade_mismatch",
+    "fit_proximal",
+    "fit_occlusal",
+    "fracture_breakage",
+    "patient_preference",
+    "lab_error",
+    "open_margin",
+    "open_contact",
+    "other",
+  ]),
   reasonNote: zod.string().nullish(),
   notes: zod.string().nullish(),
 });
@@ -743,6 +855,16 @@ export const GetPortalDashboardResponse = zod.object({
       dentistPreferences: zod.string().nullish(),
       hasUnreadMessages: zod.boolean().nullish(),
       hasPendingClarification: zod.boolean(),
+      intakeMethod: zod
+        .union([
+          zod.literal("digital_scan"),
+          zod.literal("physical_pickup"),
+          zod.literal("physical_ship"),
+          zod.literal(null),
+        ])
+        .nullish(),
+      pickupWindow: zod.string().nullish(),
+      shippingNote: zod.string().nullish(),
     }),
   ),
   recentCases: zod.array(
@@ -762,12 +884,28 @@ export const GetPortalDashboardResponse = zod.object({
       dentistPreferences: zod.string().nullish(),
       hasUnreadMessages: zod.boolean().nullish(),
       hasPendingClarification: zod.boolean(),
+      intakeMethod: zod
+        .union([
+          zod.literal("digital_scan"),
+          zod.literal("physical_pickup"),
+          zod.literal("physical_ship"),
+          zod.literal(null),
+        ])
+        .nullish(),
+      pickupWindow: zod.string().nullish(),
+      shippingNote: zod.string().nullish(),
     }),
   ),
   lifetimeStats: zod.object({
     totalCases: zod.number(),
     firstPassFitRate: zod.number(),
     remakeRate: zod.number(),
+  }),
+  monthlyVolume: zod.object({
+    casesThisMonth: zod.number(),
+    casesLastMonth: zod.number(),
+    amountThisMonth: zod.number(),
+    amountLastMonth: zod.number(),
   }),
 });
 
@@ -790,6 +928,16 @@ export const ListPortalCasesResponseItem = zod.object({
   dentistPreferences: zod.string().nullish(),
   hasUnreadMessages: zod.boolean().nullish(),
   hasPendingClarification: zod.boolean(),
+  intakeMethod: zod
+    .union([
+      zod.literal("digital_scan"),
+      zod.literal("physical_pickup"),
+      zod.literal("physical_ship"),
+      zod.literal(null),
+    ])
+    .nullish(),
+  pickupWindow: zod.string().nullish(),
+  shippingNote: zod.string().nullish(),
 });
 export const ListPortalCasesResponse = zod.array(ListPortalCasesResponseItem);
 
@@ -824,6 +972,16 @@ export const SubmitPortalCaseBody = zod.object({
     })
     .optional(),
   dentistCadUrl: zod.string().nullish(),
+  intakeMethod: zod
+    .union([
+      zod.literal("digital_scan"),
+      zod.literal("physical_pickup"),
+      zod.literal("physical_ship"),
+      zod.literal(null),
+    ])
+    .nullish(),
+  pickupWindow: zod.string().nullish(),
+  shippingNote: zod.string().nullish(),
 });
 
 /**
@@ -978,6 +1136,16 @@ export const GetAdminDashboardResponse = zod.object({
       dentistPreferences: zod.string().nullish(),
       hasUnreadMessages: zod.boolean().nullish(),
       hasPendingClarification: zod.boolean(),
+      intakeMethod: zod
+        .union([
+          zod.literal("digital_scan"),
+          zod.literal("physical_pickup"),
+          zod.literal("physical_ship"),
+          zod.literal(null),
+        ])
+        .nullish(),
+      pickupWindow: zod.string().nullish(),
+      shippingNote: zod.string().nullish(),
     }),
   ),
   dueSoon: zod.array(
@@ -997,6 +1165,16 @@ export const GetAdminDashboardResponse = zod.object({
       dentistPreferences: zod.string().nullish(),
       hasUnreadMessages: zod.boolean().nullish(),
       hasPendingClarification: zod.boolean(),
+      intakeMethod: zod
+        .union([
+          zod.literal("digital_scan"),
+          zod.literal("physical_pickup"),
+          zod.literal("physical_ship"),
+          zod.literal(null),
+        ])
+        .nullish(),
+      pickupWindow: zod.string().nullish(),
+      shippingNote: zod.string().nullish(),
     }),
   ),
   recentActivity: zod.array(

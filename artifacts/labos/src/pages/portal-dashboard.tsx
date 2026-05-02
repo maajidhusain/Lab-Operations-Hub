@@ -17,6 +17,9 @@ import {
   Clock,
   FileText,
   Plus,
+  TrendingUp,
+  TrendingDown,
+  Minus,
 } from "lucide-react";
 
 const STAGE_LABEL: Record<string, string> = {
@@ -120,6 +123,10 @@ export function PortalDashboard() {
           sub="Report fit outcome"
         />
       </div>
+
+      {/* This-month volume widget */}
+      <MonthlyVolumeCard volume={dashboard.monthlyVolume} practiceName={dashboard.practiceName} />
+      
 
       {/* Action required */}
       <section>
@@ -303,6 +310,97 @@ export function PortalDashboard() {
         )}
       </section>
     </div>
+  );
+}
+
+function MonthlyVolumeCard({
+  volume,
+  practiceName,
+}: {
+  volume: {
+    casesThisMonth: number;
+    casesLastMonth: number;
+    amountThisMonth: number;
+    amountLastMonth: number;
+  };
+  practiceName: string;
+}) {
+  const monthLabel = new Date().toLocaleDateString(undefined, { month: "long" });
+  const usd = (n: number) =>
+    n >= 1000
+      ? `$${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k`
+      : `$${Math.round(n).toLocaleString()}`;
+  const delta = (now: number, prev: number) => {
+    if (prev === 0 && now === 0) return { pct: 0, dir: "flat" as const };
+    if (prev === 0) return { pct: 100, dir: "up" as const };
+    const diff = ((now - prev) / prev) * 100;
+    return {
+      pct: Math.round(Math.abs(diff)),
+      dir: diff > 0.5 ? ("up" as const) : diff < -0.5 ? ("down" as const) : ("flat" as const),
+    };
+  };
+  const casesDelta = delta(volume.casesThisMonth, volume.casesLastMonth);
+  const amountDelta = delta(volume.amountThisMonth, volume.amountLastMonth);
+
+  const DeltaPill = ({ d }: { d: { pct: number; dir: "up" | "down" | "flat" } }) => {
+    const Icon = d.dir === "up" ? TrendingUp : d.dir === "down" ? TrendingDown : Minus;
+    const tone =
+      d.dir === "up"
+        ? "text-success bg-success/10 border-success/30"
+        : d.dir === "down"
+          ? "text-destructive bg-destructive/10 border-destructive/30"
+          : "text-muted-foreground bg-muted border-border";
+    return (
+      <span
+        className={`inline-flex items-center gap-1 text-[11px] font-mono px-1.5 py-0.5 rounded-sm border ${tone}`}
+      >
+        <Icon className="w-3 h-3" />
+        {d.dir === "flat" ? "—" : `${d.pct}%`}
+      </span>
+    );
+  };
+
+  return (
+    <section className="bg-card border border-border rounded-sm shadow-sm p-4 md:p-5">
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-sm font-semibold uppercase tracking-wider flex items-center">
+          <TrendingUp className="w-4 h-4 mr-2 text-primary" /> {monthLabel} for {practiceName}
+        </h2>
+        <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-mono">
+          vs last month
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-3 md:gap-4">
+        <div className="rounded-sm border border-border p-3 bg-background">
+          <div className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
+            Cases sent
+          </div>
+          <div className="flex items-baseline gap-2 mt-1">
+            <span className="text-2xl md:text-3xl font-mono tracking-tight">
+              {volume.casesThisMonth}
+            </span>
+            <DeltaPill d={casesDelta} />
+          </div>
+          <div className="text-[11px] text-muted-foreground mt-1">
+            {volume.casesLastMonth} last month
+          </div>
+        </div>
+        <div className="rounded-sm border border-border p-3 bg-background">
+          <div className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
+            Amount invoiced
+          </div>
+          <div className="flex items-baseline gap-2 mt-1">
+            <span className="text-2xl md:text-3xl font-mono tracking-tight">
+              {usd(volume.amountThisMonth)}
+            </span>
+            <DeltaPill d={amountDelta} />
+          </div>
+          <div className="text-[11px] text-muted-foreground mt-1">
+            {usd(volume.amountLastMonth)} last month
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 

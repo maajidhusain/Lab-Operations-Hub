@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, inArray, isNull, ne, notInArray } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lt, ne, notInArray } from "drizzle-orm";
 import {
   db,
   casesTable,
@@ -10,6 +10,7 @@ import {
   caseFilesTable,
   stageEventsTable,
   dentistClientsTable,
+  productsTable,
 } from "@workspace/db";
 import { SubmitPortalCaseBody } from "@workspace/api-zod";
 import { requireDentist } from "../lib/auth";
@@ -93,6 +94,29 @@ router.get("/portal/dashboard", requireDentist, async (req, res): Promise<void> 
     buildListItems(recent, labId),
   ]);
 
+  // Monthly volume — case count + estimated billed amount (product basePrice)
+  const now = new Date();
+  const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const productIds = [...new Set(allCases.map((c) => c.productId))];
+  const products = productIds.length
+    ? await db
+        .select()
+        .from(productsTable)
+        .where(inArray(productsTable.id, productIds))
+    : [];
+  const priceById = new Map(
+    products.map((p) => [p.id, Number(p.basePrice) || 0]),
+  );
+  const thisMonthCases = allCases.filter(
+    (c) => c.submittedAt >= startOfThisMonth,
+  );
+  const lastMonthCases = allCases.filter(
+    (c) => c.submittedAt >= startOfLastMonth && c.submittedAt < startOfThisMonth,
+  );
+  const sumPrice = (cs: typeof allCases) =>
+    cs.reduce((sum, c) => sum + (priceById.get(c.productId) ?? 0), 0);
+
   res.json({
     dentistName: dentist?.dentistName ?? "Doctor",
     practiceName: dentist?.practiceName ?? "Practice",
@@ -109,6 +133,12 @@ router.get("/portal/dashboard", requireDentist, async (req, res): Promise<void> 
       remakeRate: totalCases
         ? Number((remakeCount / totalCases).toFixed(3))
         : 0,
+    },
+    monthlyVolume: {
+      casesThisMonth: thisMonthCases.length,
+      casesLastMonth: lastMonthCases.length,
+      amountThisMonth: Math.round(sumPrice(thisMonthCases) * 100) / 100,
+      amountLastMonth: Math.round(sumPrice(lastMonthCases) * 100) / 100,
     },
   });
 });
@@ -147,6 +177,13 @@ router.post(
       parsed.data.prescription.confidence < 0.7
         ? "awaiting_clarification"
         : "received";
+    const intakeMethod =
+      (parsed.data.intakeMethod as
+        | "digital_scan"
+        | "physical_pickup"
+        | "physical_ship"
+        | null
+        | undefined) ?? "digital_scan";
     const [created] = await db
       .insert(casesTable)
       .values({
@@ -159,6 +196,9 @@ router.post(
         stage,
         priority: "standard",
         notes: parsed.data.specialInstructions ?? parsed.data.notes ?? null,
+        intakeMethod,
+        pickupWindow: parsed.data.pickupWindow ?? null,
+        shippingNote: parsed.data.shippingNote ?? null,
       })
       .returning();
     if (parsed.data.teeth?.length) {

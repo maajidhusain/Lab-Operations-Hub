@@ -91,6 +91,16 @@ export function CasesList() {
                     {c.caseNumber}
                     {c.isRemake && <Badge variant="destructive" className="ml-2">Remake</Badge>}
                     {c.hasUnreadMessages && <Badge variant="secondary" className="ml-2 bg-amber-100 text-amber-800 hover:bg-amber-100">Unread</Badge>}
+                    {c.intakeMethod === "physical_pickup" && (
+                      <Badge variant="outline" className="ml-2 bg-amber-50 text-amber-900 border-amber-300 text-[10px] uppercase">
+                        Pickup
+                      </Badge>
+                    )}
+                    {c.intakeMethod === "physical_ship" && (
+                      <Badge variant="outline" className="ml-2 bg-amber-50 text-amber-900 border-amber-300 text-[10px] uppercase">
+                        Shipping
+                      </Badge>
+                    )}
                   </TableCell>
                   <TableCell>{c.patientInitials}</TableCell>
                   <TableCell>

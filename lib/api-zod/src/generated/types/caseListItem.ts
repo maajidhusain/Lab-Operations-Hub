@@ -5,6 +5,7 @@
  * LabOS API — AI-native operating system for independent dental labs
  * OpenAPI spec version: 0.1.0
  */
+import type { CaseListItemIntakeMethod } from "./caseListItemIntakeMethod";
 
 export interface CaseListItem {
   id: number;
@@ -27,4 +28,10 @@ export interface CaseListItem {
   /** @nullable */
   hasUnreadMessages?: boolean | null;
   hasPendingClarification: boolean;
+  /** @nullable */
+  intakeMethod?: CaseListItemIntakeMethod;
+  /** @nullable */
+  pickupWindow?: string | null;
+  /** @nullable */
+  shippingNote?: string | null;
 }

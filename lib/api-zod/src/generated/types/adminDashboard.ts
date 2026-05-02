@@ -6,18 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CaseListItem } from "./caseListItem";
+import type { FlaggedPractice } from "./flaggedPractice";
 import type { StageCount } from "./stageCount";
 import type { StageEvent } from "./stageEvent";
-
-export interface FlaggedPractice {
-  dentistClientId: number;
-  practiceName: string;
-  dentistName: string;
-  practiceRate: number;
-  labRate: number;
-  remakeCount: number;
-  totalCases: number;
-}
 
 export interface AdminDashboard {
   labName: string;

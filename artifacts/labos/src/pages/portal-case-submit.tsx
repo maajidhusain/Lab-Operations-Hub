@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,9 @@ import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGetMe, useListProducts, useExtractRx, useSubmitPortalCase, getListCasesQueryKey, RxExtraction } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Upload, FileText, CheckCircle2, ArrowRight, Wand2, AlertCircle, X, ChevronRight } from "lucide-react";
+import { Upload, FileText, CheckCircle2, ArrowRight, Wand2, AlertCircle, X, ChevronRight, ScanLine, Truck, PackageCheck } from "lucide-react";
+
+type IntakeMethod = "digital_scan" | "physical_pickup" | "physical_ship";
 
 export function PortalCaseSubmit() {
   const { data: me, isLoading: isMeLoading } = useGetMe();
@@ -29,7 +32,10 @@ export function PortalCaseSubmit() {
     }
   }, [me, isMeLoading, setLocation]);
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
+  const [intakeMethod, setIntakeMethod] = useState<IntakeMethod | null>(null);
+  const [pickupWindow, setPickupWindow] = useState("");
+  const [shippingNote, setShippingNote] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [rawText, setRawText] = useState("");
@@ -158,7 +164,10 @@ export function PortalCaseSubmit() {
         shadeCode,
         rxImageDataUrl: imagePreview || null,
         rxRawText: rawText || null,
-        dentistCadUrl: values.cadFileUrl || null,
+        dentistCadUrl: intakeMethod === "digital_scan" ? (values.cadFileUrl || null) : null,
+        intakeMethod: intakeMethod ?? "digital_scan",
+        pickupWindow: intakeMethod === "physical_pickup" ? (pickupWindow || null) : null,
+        shippingNote: intakeMethod === "physical_ship" ? (shippingNote || null) : null,
         prescription: extractionResult ? {
           confidence: extractionResult.confidence,
           missingFields: extractionResult.missingFields,
@@ -178,6 +187,15 @@ export function PortalCaseSubmit() {
       }
     });
   };
+
+  const intakeBadgeText =
+    intakeMethod === "physical_pickup"
+      ? "Physical impression — pickup"
+      : intakeMethod === "physical_ship"
+        ? "Physical impression — ship"
+        : intakeMethod === "digital_scan"
+          ? "Digital scan"
+          : null;
 
   if (isMeLoading || !me || me.role !== "dentist") return null;
 
@@ -201,20 +219,81 @@ export function PortalCaseSubmit() {
             </p>
           </div>
 
-          <div className="flex justify-center mb-8 relative">
-            <div className="absolute top-1/2 left-0 w-full h-0.5 bg-primary/15 -z-10 -translate-y-1/2" />
-            <div className="flex justify-between w-full max-w-sm">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg border-4 transition-colors duration-500 shadow-sm ${step >= 1 ? 'border-primary text-primary bg-white' : 'border-primary/20 text-muted-foreground bg-white/70'}`}>1</div>
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg border-4 transition-colors duration-500 shadow-sm ${step >= 2 ? 'border-primary text-primary bg-white' : 'border-primary/20 text-muted-foreground bg-white/70'}`}>2</div>
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg border-4 transition-colors duration-500 shadow-sm ${step >= 3 ? 'border-primary text-primary bg-white' : 'border-primary/20 text-muted-foreground bg-white/70'}`}>3</div>
+          {step > 0 && (
+            <div className="flex justify-center mb-8 relative">
+              <div className="absolute top-1/2 left-0 w-full h-0.5 bg-primary/15 -z-10 -translate-y-1/2" />
+              <div className="flex justify-between w-full max-w-sm">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg border-4 transition-colors duration-500 shadow-sm ${step >= 1 ? 'border-primary text-primary bg-white' : 'border-primary/20 text-muted-foreground bg-white/70'}`}>1</div>
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg border-4 transition-colors duration-500 shadow-sm ${step >= 2 ? 'border-primary text-primary bg-white' : 'border-primary/20 text-muted-foreground bg-white/70'}`}>2</div>
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg border-4 transition-colors duration-500 shadow-sm ${step >= 3 ? 'border-primary text-primary bg-white' : 'border-primary/20 text-muted-foreground bg-white/70'}`}>3</div>
+              </div>
             </div>
-          </div>
+          )}
+
+      {step === 0 && (
+        <Card className="border border-white/60 shadow-xl shadow-primary/10 bg-white/85 backdrop-blur-md animate-in slide-in-from-bottom-8 duration-500 fade-in">
+          <CardHeader className="text-center pb-2">
+            <CardTitle className="text-2xl">How are you sending this case?</CardTitle>
+            <CardDescription className="text-base">
+              Pick the path that matches what's actually leaving your office today. You can attach the prescription photo on the next step either way.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-6 md:p-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <IntakeChoice
+                icon={<ScanLine className="w-7 h-7" />}
+                title="Digital scan"
+                subtitle="STL / PLY from a 3Shape, iTero, Medit, or Primescan"
+                onClick={() => { setIntakeMethod("digital_scan"); setStep(1); }}
+                testId="intake-digital-scan"
+              />
+              <IntakeChoice
+                icon={<PackageCheck className="w-7 h-7" />}
+                title="Physical impression — pickup"
+                subtitle="Our driver swings by your office on the next route"
+                onClick={() => { setIntakeMethod("physical_pickup"); setStep(1); }}
+                testId="intake-physical-pickup"
+                badge="No scanner needed"
+              />
+              <IntakeChoice
+                icon={<Truck className="w-7 h-7" />}
+                title="Physical impression — ship"
+                subtitle="FedEx / USPS — we'll email you a printable label"
+                onClick={() => { setIntakeMethod("physical_ship"); setStep(1); }}
+                testId="intake-physical-ship"
+                badge="No scanner needed"
+              />
+            </div>
+            <p className="text-xs text-center text-muted-foreground mt-6">
+              However it gets here, our AI structures the Rx so the lab starts the case the moment it arrives.
+            </p>
+          </CardContent>
+        </Card>
+      )}
 
       {step === 1 && (
         <Card className="border border-white/60 shadow-xl shadow-primary/10 bg-white/85 backdrop-blur-md animate-in slide-in-from-bottom-8 duration-500 fade-in">
           <CardHeader className="text-center pb-2">
+            {intakeBadgeText && (
+              <div className="flex justify-center mb-2">
+                <Badge variant="outline" className="rounded-full text-[11px] uppercase tracking-wide bg-primary/10 text-primary border-primary/30">
+                  {intakeBadgeText}
+                </Badge>
+              </div>
+            )}
             <CardTitle className="text-2xl">Upload Prescription</CardTitle>
-            <CardDescription className="text-base">Take a photo of your paper Rx, or paste your clinical notes.</CardDescription>
+            <CardDescription className="text-base">
+              {intakeMethod === "digital_scan"
+                ? "Take a photo of the paper Rx — or paste clinical notes. You can attach the scan link on the next step."
+                : "Snap a photo of the paper Rx, or paste the clinical notes. The impression itself will arrive separately."}
+            </CardDescription>
+            <button
+              type="button"
+              onClick={() => setStep(0)}
+              className="mt-2 text-xs text-muted-foreground hover:text-foreground underline"
+            >
+              Change how you're sending this case
+            </button>
           </CardHeader>
           <CardContent className="space-y-6 p-8">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -465,13 +544,49 @@ export function PortalCaseSubmit() {
                       </FormItem>
                     )} />
 
-                    <FormField control={form.control} name="cadFileUrl" render={({ field }) => (
-                      <FormItem className="col-span-1 md:col-span-2">
-                        <FormLabel>Digital Impression Link (Optional)</FormLabel>
-                        <FormControl><Input placeholder="https://..." {...field} className="bg-background" /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
+                    {intakeMethod === "digital_scan" && (
+                      <FormField control={form.control} name="cadFileUrl" render={({ field }) => (
+                        <FormItem className="col-span-1 md:col-span-2">
+                          <FormLabel>Digital Impression Link (Optional)</FormLabel>
+                          <FormControl><Input placeholder="https://..." {...field} className="bg-background" /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                    )}
+
+                    {intakeMethod === "physical_pickup" && (
+                      <div className="col-span-1 md:col-span-2 space-y-2">
+                        <Label htmlFor="pickup-window">Pickup window (optional)</Label>
+                        <Input
+                          id="pickup-window"
+                          placeholder="e.g. Tomorrow afternoon, or Tue/Thu mornings"
+                          value={pickupWindow}
+                          onChange={(e) => setPickupWindow(e.target.value)}
+                          className="bg-background"
+                          data-testid="input-pickup-window"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          The lab will route a driver based on your window.
+                        </p>
+                      </div>
+                    )}
+
+                    {intakeMethod === "physical_ship" && (
+                      <div className="col-span-1 md:col-span-2 space-y-2">
+                        <Label htmlFor="shipping-note">Shipping note (optional)</Label>
+                        <Textarea
+                          id="shipping-note"
+                          placeholder="e.g. Dropping at FedEx today, tracking 7712… — or special handling notes"
+                          value={shippingNote}
+                          onChange={(e) => setShippingNote(e.target.value)}
+                          className="bg-background min-h-[80px] resize-none"
+                          data-testid="input-shipping-note"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          The lab will email a printable label and watch for the inbound box.
+                        </p>
+                      </div>
+                    )}
 
                     <FormField control={form.control} name="notes" render={({ field }) => (
                       <FormItem className="col-span-1 md:col-span-2">
@@ -485,7 +600,7 @@ export function PortalCaseSubmit() {
                   </div>
 
                   <div className="flex flex-col sm:flex-row justify-end gap-4 pt-4 border-t">
-                    <Button type="button" variant="outline" size="lg" onClick={() => setStep(1)} className="order-2 sm:order-1">
+                    <Button type="button" variant="outline" size="lg" onClick={() => setStep(0)} className="order-2 sm:order-1">
                       Start Over
                     </Button>
                     <Button type="submit" size="lg" className="order-1 sm:order-2 px-10 text-lg rounded-full" disabled={submitCase.isPending}>
@@ -501,5 +616,44 @@ export function PortalCaseSubmit() {
         </div>
       </div>
     </div>
+  );
+}
+
+function IntakeChoice({
+  icon,
+  title,
+  subtitle,
+  onClick,
+  testId,
+  badge,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  subtitle: string;
+  onClick: () => void;
+  testId: string;
+  badge?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      data-testid={`button-${testId}`}
+      className="group text-left p-5 rounded-xl border-2 border-border bg-background hover:border-primary hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-0.5 transition-all relative overflow-hidden"
+    >
+      {badge && (
+        <span className="absolute top-2 right-2 text-[9px] uppercase tracking-wider font-semibold bg-primary/10 text-primary px-1.5 py-0.5 rounded-sm border border-primary/20">
+          {badge}
+        </span>
+      )}
+      <div className="w-12 h-12 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-3 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+        {icon}
+      </div>
+      <div className="font-semibold text-base leading-tight mb-1">{title}</div>
+      <div className="text-xs text-muted-foreground leading-snug">{subtitle}</div>
+      <div className="mt-3 text-xs text-primary font-medium inline-flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
+        Continue <ChevronRight className="w-3.5 h-3.5 ml-1" />
+      </div>
+    </button>
   );
 }
