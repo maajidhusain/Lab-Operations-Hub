@@ -4,6 +4,7 @@ import { useGetMe } from "@workspace/api-client-react";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AdminLayout, PortalLayout } from "@/components/layout";
+import { RequireRole } from "@/components/auth/require-role";
 import { Login } from "@/pages/login";
 import { LoginChooser } from "@/pages/login-chooser";
 import { PortalLogin } from "@/pages/portal-login";
@@ -109,36 +110,48 @@ function Router() {
       </Route>
       <Route path="/invoices">
         <AdminLayout>
-          <InvoicesList />
+          <RequireRole allow={["lab_admin"]}>
+            <InvoicesList />
+          </RequireRole>
         </AdminLayout>
       </Route>
       <Route path="/billing">
         <AdminLayout>
-          <InvoicesList />
+          <RequireRole allow={["lab_admin"]}>
+            <InvoicesList />
+          </RequireRole>
         </AdminLayout>
       </Route>
       <Route path="/invoices/:id">
         {params => (
           <AdminLayout>
-            <InvoiceDetail id={parseInt(params.id)} />
+            <RequireRole allow={["lab_admin"]}>
+              <InvoiceDetail id={parseInt(params.id)} />
+            </RequireRole>
           </AdminLayout>
         )}
       </Route>
       <Route path="/billing/:id">
         {params => (
           <AdminLayout>
-            <InvoiceDetail id={parseInt(params.id)} />
+            <RequireRole allow={["lab_admin"]}>
+              <InvoiceDetail id={parseInt(params.id)} />
+            </RequireRole>
           </AdminLayout>
         )}
       </Route>
       <Route path="/team">
         <AdminLayout>
-          <TeamList />
+          <RequireRole allow={["lab_admin"]}>
+            <TeamList />
+          </RequireRole>
         </AdminLayout>
       </Route>
       <Route path="/settings">
         <AdminLayout>
-          <Settings />
+          <RequireRole allow={["lab_admin"]}>
+            <Settings />
+          </RequireRole>
         </AdminLayout>
       </Route>
 

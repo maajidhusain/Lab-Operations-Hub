@@ -351,14 +351,16 @@ export function DentistDetail({ id }: { id: number }) {
                   <Settings className="h-5 w-5" /> Preferences & Settings
                 </CardTitle>
                 {!isEditing ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setIsEditing(true)}
-                    data-testid="button-edit-practice"
-                  >
-                    Edit
-                  </Button>
+                  me?.role === "lab_admin" ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setIsEditing(true)}
+                      data-testid="button-edit-practice"
+                    >
+                      Edit
+                    </Button>
+                  ) : null
                 ) : (
                   <div className="flex gap-2">
                     <Button
@@ -429,6 +431,7 @@ export function DentistDetail({ id }: { id: number }) {
               </CardContent>
             </Card>
 
+            {me?.role === "lab_admin" && (
             <Card className="lg:col-span-3 border-destructive/30">
               <CardHeader>
                 <CardTitle className="text-lg text-destructive">
@@ -462,6 +465,7 @@ export function DentistDetail({ id }: { id: number }) {
                 )}
               </CardContent>
             </Card>
+            )}
           </div>
         </TabsContent>
       </Tabs>
