@@ -54,7 +54,9 @@ import {
   Activity,
   Users,
   TrendingUp,
+  Download,
 } from "lucide-react";
+import { exportDentistDashboardPdf } from "@/lib/dentist-dashboard-pdf";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -173,6 +175,18 @@ export function DentistDetail({ id }: { id: number }) {
         </TabsList>
 
         <TabsContent value="dashboard" className="space-y-6">
+          <div className="flex justify-end">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => dashboard && exportDentistDashboardPdf(dashboard)}
+              disabled={!dashboard || isDashboardLoading}
+              data-testid="button-export-dashboard-pdf"
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Export PDF
+            </Button>
+          </div>
           <DashboardView
             isLoading={isDashboardLoading}
             dashboard={dashboard}
