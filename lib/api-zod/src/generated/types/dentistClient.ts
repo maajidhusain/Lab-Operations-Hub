@@ -21,4 +21,7 @@ export interface DentistClient {
   pmsExternalId?: string | null;
   /** @nullable */
   avatarUrl?: string | null;
+  isActive: boolean;
+  /** @nullable */
+  deactivatedAt?: Date | null;
 }

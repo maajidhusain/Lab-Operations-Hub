@@ -103,6 +103,10 @@ export const ListUsersResponse = zod.array(ListUsersResponseItem);
 /**
  * @summary List dentist clients with stats
  */
+export const ListDentistsQueryParams = zod.object({
+  includeInactive: zod.coerce.boolean().optional(),
+});
+
 export const ListDentistsResponseItem = zod.object({
   id: zod.number(),
   practiceName: zod.string(),
@@ -114,6 +118,8 @@ export const ListDentistsResponseItem = zod.object({
   acceptsDentistCad: zod.boolean(),
   pmsExternalId: zod.string().nullish(),
   avatarUrl: zod.string().nullish(),
+  isActive: zod.boolean(),
+  deactivatedAt: zod.coerce.date().nullish(),
   totalCases: zod.number(),
   openCases: zod.number(),
   remakeCount: zod.number(),
@@ -159,6 +165,8 @@ export const GetDentistResponse = zod.object({
   acceptsDentistCad: zod.boolean(),
   pmsExternalId: zod.string().nullish(),
   avatarUrl: zod.string().nullish(),
+  isActive: zod.boolean(),
+  deactivatedAt: zod.coerce.date().nullish(),
   totalCases: zod.number(),
   openCases: zod.number(),
   remakeCount: zod.number(),
@@ -189,6 +197,7 @@ export const UpdateDentistBody = zod.object({
   paymentTerms: zod.string().nullish(),
   preferences: zod.string().nullish(),
   acceptsDentistCad: zod.boolean().nullish(),
+  isActive: zod.boolean().nullish(),
 });
 
 export const UpdateDentistResponse = zod.object({
@@ -202,6 +211,8 @@ export const UpdateDentistResponse = zod.object({
   acceptsDentistCad: zod.boolean(),
   pmsExternalId: zod.string().nullish(),
   avatarUrl: zod.string().nullish(),
+  isActive: zod.boolean(),
+  deactivatedAt: zod.coerce.date().nullish(),
 });
 
 /**
@@ -369,6 +380,8 @@ export const GetCaseResponse = zod.object({
     acceptsDentistCad: zod.boolean(),
     pmsExternalId: zod.string().nullish(),
     avatarUrl: zod.string().nullish(),
+    isActive: zod.boolean(),
+    deactivatedAt: zod.coerce.date().nullish(),
   }),
   technician: zod
     .object({
@@ -830,6 +843,8 @@ export const GetInvoiceResponse = zod.object({
     acceptsDentistCad: zod.boolean(),
     pmsExternalId: zod.string().nullish(),
     avatarUrl: zod.string().nullish(),
+    isActive: zod.boolean(),
+    deactivatedAt: zod.coerce.date().nullish(),
   }),
   lineItems: zod.array(
     zod.object({
@@ -876,6 +891,8 @@ export const UpdateInvoiceResponse = zod.object({
     acceptsDentistCad: zod.boolean(),
     pmsExternalId: zod.string().nullish(),
     avatarUrl: zod.string().nullish(),
+    isActive: zod.boolean(),
+    deactivatedAt: zod.coerce.date().nullish(),
   }),
   lineItems: zod.array(
     zod.object({

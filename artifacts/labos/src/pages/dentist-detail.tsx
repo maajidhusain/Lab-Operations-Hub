@@ -5,6 +5,7 @@ import {
   useGetDentistDashboard,
   getGetDentistQueryKey,
   getGetDentistDashboardQueryKey,
+  getListDentistsQueryKey,
   type DentistDashboard,
 } from "@workspace/api-client-react";
 import { useLocation, Link } from "wouter";
@@ -20,6 +21,17 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Select,
   SelectContent,
@@ -102,13 +114,22 @@ export function DentistDetail({ id }: { id: number }) {
     });
   const updateDentist = useUpdateDentist();
 
+  const [practiceName, setPracticeName] = useState("");
+  const [dentistName, setDentistName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [preferences, setPreferences] = useState("");
   const [paymentTerms, setPaymentTerms] = useState("");
   const [acceptsCad, setAcceptsCad] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [confirmDeactivate, setConfirmDeactivate] = useState(false);
 
   useEffect(() => {
     if (dentist && !isEditing) {
+      setPracticeName(dentist.practiceName);
+      setDentistName(dentist.dentistName);
+      setEmail(dentist.email);
+      setPhone(dentist.phone || "");
       setPreferences(dentist.preferences || "");
       setPaymentTerms(dentist.paymentTerms || "net_30");
       setAcceptsCad(dentist.acceptsDentistCad);
@@ -116,10 +137,25 @@ export function DentistDetail({ id }: { id: number }) {
   }, [dentist, isEditing]);
 
   const handleSave = () => {
+    const trimmedPractice = practiceName.trim();
+    const trimmedDentist = dentistName.trim();
+    const trimmedEmail = email.trim();
+    if (!trimmedPractice || !trimmedDentist || !trimmedEmail) {
+      toast({
+        title: "Missing required fields",
+        description: "Practice name, dentist name, and email are required.",
+        variant: "destructive",
+      });
+      return;
+    }
     updateDentist.mutate(
       {
         id,
         data: {
+          practiceName: trimmedPractice,
+          dentistName: trimmedDentist,
+          email: trimmedEmail,
+          phone: phone.trim() ? phone.trim() : null,
           preferences,
           paymentTerms,
           acceptsDentistCad: acceptsCad,
@@ -131,7 +167,49 @@ export function DentistDetail({ id }: { id: number }) {
           queryClient.invalidateQueries({
             queryKey: getGetDentistQueryKey(id),
           });
-          toast({ title: "Preferences saved" });
+          queryClient.invalidateQueries({
+            queryKey: getListDentistsQueryKey().slice(0, 1),
+          });
+          toast({ title: "Practice updated" });
+        },
+        onError: (err) => {
+          toast({
+            title: "Failed to save",
+            description:
+              err instanceof Error ? err.message : "Please try again.",
+            variant: "destructive",
+          });
+        },
+      },
+    );
+  };
+
+  const handleToggleActive = (nextActive: boolean) => {
+    updateDentist.mutate(
+      { id, data: { isActive: nextActive } },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({
+            queryKey: getGetDentistQueryKey(id),
+          });
+          queryClient.invalidateQueries({
+            queryKey: getListDentistsQueryKey().slice(0, 1),
+          });
+          toast({
+            title: nextActive ? "Practice reactivated" : "Practice deactivated",
+            description: nextActive
+              ? "It will appear in the active practice list again."
+              : "It is hidden from the active practice list. Historical cases and invoices are preserved.",
+          });
+          if (!nextActive) setConfirmDeactivate(false);
+        },
+        onError: (err) => {
+          toast({
+            title: "Action failed",
+            description:
+              err instanceof Error ? err.message : "Please try again.",
+            variant: "destructive",
+          });
         },
       },
     );
@@ -158,9 +236,16 @@ export function DentistDetail({ id }: { id: number }) {
             </Link>
           </Button>
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">
-              {dentist.practiceName}
-            </h1>
+            <div className="flex items-center gap-3">
+              <h1 className="text-3xl font-bold tracking-tight">
+                {dentist.practiceName}
+              </h1>
+              {!dentist.isActive && (
+                <Badge variant="secondary" data-testid="badge-inactive">
+                  Inactive
+                </Badge>
+              )}
+            </div>
             <p className="text-muted-foreground mt-1 text-lg">
               {dentist.dentistName}
             </p>
@@ -202,16 +287,61 @@ export function DentistDetail({ id }: { id: number }) {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <Mail className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">{dentist.email}</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Phone className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">
-                    {dentist.phone || "No phone on record"}
-                  </span>
-                </div>
+                {isEditing ? (
+                  <>
+                    <div className="space-y-2">
+                      <Label htmlFor="practice-name">Practice Name</Label>
+                      <Input
+                        id="practice-name"
+                        value={practiceName}
+                        onChange={(e) => setPracticeName(e.target.value)}
+                        data-testid="input-practice-name"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="dentist-name">Dentist Name</Label>
+                      <Input
+                        id="dentist-name"
+                        value={dentistName}
+                        onChange={(e) => setDentistName(e.target.value)}
+                        data-testid="input-dentist-name"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="dentist-email">Email</Label>
+                      <Input
+                        id="dentist-email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        data-testid="input-dentist-email"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="dentist-phone">Phone</Label>
+                      <Input
+                        id="dentist-phone"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="(555) 123-4567"
+                        data-testid="input-dentist-phone"
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <Mail className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm">{dentist.email}</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Phone className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm">
+                        {dentist.phone || "No phone on record"}
+                      </span>
+                    </div>
+                  </>
+                )}
               </CardContent>
             </Card>
 
@@ -225,6 +355,7 @@ export function DentistDetail({ id }: { id: number }) {
                     variant="outline"
                     size="sm"
                     onClick={() => setIsEditing(true)}
+                    data-testid="button-edit-practice"
                   >
                     Edit
                   </Button>
@@ -241,6 +372,7 @@ export function DentistDetail({ id }: { id: number }) {
                       size="sm"
                       onClick={handleSave}
                       disabled={updateDentist.isPending}
+                      data-testid="button-save-practice"
                     >
                       Save
                     </Button>
@@ -296,9 +428,71 @@ export function DentistDetail({ id }: { id: number }) {
                 </div>
               </CardContent>
             </Card>
+
+            <Card className="lg:col-span-3 border-destructive/30">
+              <CardHeader>
+                <CardTitle className="text-lg text-destructive">
+                  Danger Zone
+                </CardTitle>
+                <CardDescription>
+                  {dentist.isActive
+                    ? "Deactivate this practice to hide it from the active practice list. Historical cases and invoices are preserved."
+                    : "This practice is currently deactivated. Reactivate it to bring it back into the active practice list."}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {dentist.isActive ? (
+                  <Button
+                    variant="destructive"
+                    onClick={() => setConfirmDeactivate(true)}
+                    disabled={updateDentist.isPending}
+                    data-testid="button-deactivate-practice"
+                  >
+                    Deactivate Practice
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    onClick={() => handleToggleActive(true)}
+                    disabled={updateDentist.isPending}
+                    data-testid="button-reactivate-practice"
+                  >
+                    Reactivate Practice
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
           </div>
         </TabsContent>
       </Tabs>
+
+      <AlertDialog open={confirmDeactivate} onOpenChange={setConfirmDeactivate}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Deactivate this practice?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {dentist.practiceName} will be hidden from the active practice
+              list. Historical cases and invoices are preserved and can still
+              be viewed. You can reactivate the practice at any time.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={updateDentist.isPending}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleToggleActive(false);
+              }}
+              disabled={updateDentist.isPending}
+              data-testid="button-confirm-deactivate"
+            >
+              Deactivate
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

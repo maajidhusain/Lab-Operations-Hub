@@ -98,6 +98,9 @@ export interface DentistClient {
   pmsExternalId?: string | null;
   /** @nullable */
   avatarUrl?: string | null;
+  isActive: boolean;
+  /** @nullable */
+  deactivatedAt?: string | null;
 }
 
 export interface DentistClientWithStats {
@@ -115,6 +118,9 @@ export interface DentistClientWithStats {
   pmsExternalId?: string | null;
   /** @nullable */
   avatarUrl?: string | null;
+  isActive: boolean;
+  /** @nullable */
+  deactivatedAt?: string | null;
   totalCases: number;
   openCases: number;
   remakeCount: number;
@@ -156,6 +162,8 @@ export interface UpdateDentistBody {
   preferences?: string | null;
   /** @nullable */
   acceptsDentistCad?: boolean | null;
+  /** @nullable */
+  isActive?: boolean | null;
 }
 
 export interface Product {
@@ -654,6 +662,10 @@ export const ListUsersRole = {
   lab_admin: "lab_admin",
   technician: "technician",
 } as const;
+
+export type ListDentistsParams = {
+  includeInactive?: boolean;
+};
 
 export type ListCasesParams = {
   stage?: string;

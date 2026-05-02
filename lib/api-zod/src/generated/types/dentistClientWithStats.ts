@@ -21,6 +21,9 @@ export interface DentistClientWithStats {
   pmsExternalId?: string | null;
   /** @nullable */
   avatarUrl?: string | null;
+  isActive: boolean;
+  /** @nullable */
+  deactivatedAt?: Date | null;
   totalCases: number;
   openCases: number;
   remakeCount: number;

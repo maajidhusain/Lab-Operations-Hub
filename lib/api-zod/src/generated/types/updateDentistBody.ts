@@ -21,4 +21,6 @@ export interface UpdateDentistBody {
   preferences?: string | null;
   /** @nullable */
   acceptsDentistCad?: boolean | null;
+  /** @nullable */
+  isActive?: boolean | null;
 }

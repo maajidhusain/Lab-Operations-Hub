@@ -4,6 +4,9 @@ import {
   useCreateDentist,
   getListDentistsQueryKey,
 } from "@workspace/api-client-react";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { useLocation } from "wouter";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -115,7 +118,10 @@ export function DentistsList() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<SortKey>("revenueThisMonth");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
-  const { data: dentists, isLoading } = useListDentists();
+  const [showInactive, setShowInactive] = useState(false);
+  const { data: dentists, isLoading } = useListDentists({
+    includeInactive: showInactive ? true : undefined,
+  });
   const createDentist = useCreateDentist();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -250,7 +256,7 @@ export function DentistsList() {
         )}
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
         <div className="relative w-full sm:max-w-md">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
@@ -259,6 +265,17 @@ export function DentistsList() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+        </div>
+        <div className="flex items-center gap-2 sm:ml-auto">
+          <Switch
+            id="show-inactive"
+            checked={showInactive}
+            onCheckedChange={setShowInactive}
+            data-testid="switch-show-inactive"
+          />
+          <Label htmlFor="show-inactive" className="text-sm cursor-pointer">
+            Show deactivated
+          </Label>
         </div>
       </div>
 
@@ -309,8 +326,9 @@ export function DentistsList() {
                 return (
                   <TableRow
                     key={d.id}
-                    className={`cursor-pointer hover:bg-muted/50 ${isHighRemake ? "bg-red-50/50 dark:bg-red-950/20" : ""}`}
+                    className={`cursor-pointer hover:bg-muted/50 ${isHighRemake ? "bg-red-50/50 dark:bg-red-950/20" : ""} ${!d.isActive ? "opacity-60" : ""}`}
                     onClick={() => setLocation(`/dentists/${d.id}`)}
+                    data-testid={`row-dentist-${d.id}`}
                   >
                     <TableCell>
                       <div className="flex items-center gap-2">
@@ -322,6 +340,11 @@ export function DentistsList() {
                             {d.dentistName}
                           </div>
                         </div>
+                        {!d.isActive && (
+                          <Badge variant="secondary" className="text-[10px]">
+                            Inactive
+                          </Badge>
+                        )}
                         {isHighRemake && (
                           <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">
                             High remake

@@ -20,6 +20,8 @@ export const dentistClientsTable = pgTable("dentist_clients", {
   acceptsDentistCad: boolean("accepts_dentist_cad").notNull().default(false),
   pmsExternalId: text("pms_external_id"),
   avatarUrl: text("avatar_url"),
+  isActive: boolean("is_active").notNull().default(true),
+  deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

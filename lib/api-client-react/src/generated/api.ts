@@ -39,6 +39,7 @@ import type {
   InvoiceDetail,
   InvoiceWithDentist,
   ListCasesParams,
+  ListDentistsParams,
   ListInvoicesParams,
   ListUsersParams,
   LoginBody,
@@ -627,41 +628,57 @@ export function useListUsers<
 /**
  * @summary List dentist clients with stats
  */
-export const getListDentistsUrl = () => {
-  return `/api/dentists`;
+export const getListDentistsUrl = (params?: ListDentistsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/dentists?${stringifiedParams}`
+    : `/api/dentists`;
 };
 
 export const listDentists = async (
+  params?: ListDentistsParams,
   options?: RequestInit,
 ): Promise<DentistClientWithStats[]> => {
-  return customFetch<DentistClientWithStats[]>(getListDentistsUrl(), {
+  return customFetch<DentistClientWithStats[]>(getListDentistsUrl(params), {
     ...options,
     method: "GET",
   });
 };
 
-export const getListDentistsQueryKey = () => {
-  return [`/api/dentists`] as const;
+export const getListDentistsQueryKey = (params?: ListDentistsParams) => {
+  return [`/api/dentists`, ...(params ? [params] : [])] as const;
 };
 
 export const getListDentistsQueryOptions = <
   TData = Awaited<ReturnType<typeof listDentists>>,
   TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof listDentists>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}) => {
+>(
+  params?: ListDentistsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listDentists>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getListDentistsQueryKey();
+  const queryKey = queryOptions?.queryKey ?? getListDentistsQueryKey(params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof listDentists>>> = ({
     signal,
-  }) => listDentists({ signal, ...requestOptions });
+  }) => listDentists(params, { signal, ...requestOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
     Awaited<ReturnType<typeof listDentists>>,
@@ -682,15 +699,18 @@ export type ListDentistsQueryError = ErrorType<unknown>;
 export function useListDentists<
   TData = Awaited<ReturnType<typeof listDentists>>,
   TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof listDentists>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getListDentistsQueryOptions(options);
+>(
+  params?: ListDentistsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listDentists>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListDentistsQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

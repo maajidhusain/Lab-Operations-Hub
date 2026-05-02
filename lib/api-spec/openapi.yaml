@@ -144,6 +144,11 @@ paths:
       operationId: listDentists
       tags: [dentists]
       summary: List dentist clients with stats
+      parameters:
+        - name: includeInactive
+          in: query
+          required: false
+          schema: { type: boolean }
       responses:
         "200":
           description: Dentist clients
@@ -643,7 +648,9 @@ components:
         acceptsDentistCad: { type: boolean }
         pmsExternalId: { type: ["string", "null"] }
         avatarUrl: { type: ["string", "null"] }
-      required: [id, practiceName, dentistName, email, paymentTerms, acceptsDentistCad]
+        isActive: { type: boolean }
+        deactivatedAt: { type: ["string", "null"], format: date-time }
+      required: [id, practiceName, dentistName, email, paymentTerms, acceptsDentistCad, isActive]
 
     DentistClientWithStats:
       type: object
@@ -658,6 +665,8 @@ components:
         acceptsDentistCad: { type: boolean }
         pmsExternalId: { type: ["string", "null"] }
         avatarUrl: { type: ["string", "null"] }
+        isActive: { type: boolean }
+        deactivatedAt: { type: ["string", "null"], format: date-time }
         totalCases: { type: integer }
         openCases: { type: integer }
         remakeCount: { type: integer }
@@ -679,6 +688,7 @@ components:
           email,
           paymentTerms,
           acceptsDentistCad,
+          isActive,
           totalCases,
           openCases,
           remakeCount,
@@ -712,6 +722,7 @@ components:
         paymentTerms: { type: ["string", "null"] }
         preferences: { type: ["string", "null"] }
         acceptsDentistCad: { type: ["boolean", "null"] }
+        isActive: { type: ["boolean", "null"] }
 
     Product:
       type: object

@@ -35,6 +35,8 @@ export function dentistOut(d: DentistClient) {
     acceptsDentistCad: d.acceptsDentistCad,
     pmsExternalId: d.pmsExternalId,
     avatarUrl: d.avatarUrl,
+    isActive: d.isActive,
+    deactivatedAt: d.deactivatedAt?.toISOString() ?? null,
   };
 }
 

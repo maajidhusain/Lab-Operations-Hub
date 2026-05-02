@@ -138,10 +138,14 @@ function growthPct(current: number, prior: number): number | null {
 
 router.get("/dentists", requireLabStaff, async (req, res): Promise<void> => {
   const labId = req.authedUser!.labId;
-  const rows = await db
-    .select()
-    .from(dentistClientsTable)
-    .where(eq(dentistClientsTable.labId, labId));
+  const includeInactive = req.query.includeInactive === "true";
+  const where = includeInactive
+    ? eq(dentistClientsTable.labId, labId)
+    : and(
+        eq(dentistClientsTable.labId, labId),
+        eq(dentistClientsTable.isActive, true),
+      );
+  const rows = await db.select().from(dentistClientsTable).where(where);
   const stats = await statsFor(rows, labId);
   const result = rows.map((d) => {
     const s = stats.get(d.id) ?? emptyStats();
@@ -553,6 +557,16 @@ router.patch("/dentists/:id", requireLabStaff, async (req, res): Promise<void> =
   if (parsed.data.phone === null) update.phone = null;
   if (parsed.data.acceptsDentistCad === false)
     update.acceptsDentistCad = false;
+  if (typeof update.email === "string") {
+    update.email = (update.email as string).toLowerCase();
+  }
+  if (parsed.data.isActive === false) {
+    update.isActive = false;
+    update.deactivatedAt = new Date();
+  } else if (parsed.data.isActive === true) {
+    update.isActive = true;
+    update.deactivatedAt = null;
+  }
 
   const [d] = await db
     .update(dentistClientsTable)
@@ -564,6 +578,19 @@ router.patch("/dentists/:id", requireLabStaff, async (req, res): Promise<void> =
   if (!d) {
     res.status(404).json({ error: "Not found" });
     return;
+  }
+  // Keep the linked portal user in sync with the practice contact info
+  if (d.dentistUserId != null) {
+    const userPatch: Record<string, unknown> = {};
+    if (typeof update.email === "string") userPatch.email = update.email;
+    if (typeof update.dentistName === "string")
+      userPatch.name = update.dentistName;
+    if (Object.keys(userPatch).length > 0) {
+      await db
+        .update(usersTable)
+        .set(userPatch)
+        .where(eq(usersTable.id, d.dentistUserId));
+    }
   }
   res.json(dentistOut(d));
 });
