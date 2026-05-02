@@ -18,9 +18,9 @@ export function attachSession(app: Express): void {
       "SESSION_SECRET must be set in production. Refusing to start with insecure default.",
     );
   }
-  if (isProduction) {
-    app.set("trust proxy", 1);
-  }
+  // The Replit HTTPS proxy terminates TLS in front of us in both dev and prod,
+  // so we must trust the proxy in order for `Secure` cookies to be set.
+  app.set("trust proxy", 1);
   const opts: SessionOptions = {
     name: "labos.sid",
     secret: secret ?? "labos-dev-secret-do-not-use-in-prod",
@@ -29,8 +29,11 @@ export function attachSession(app: Express): void {
     rolling: true,
     cookie: {
       httpOnly: true,
-      sameSite: "lax",
-      secure: isProduction,
+      // The labos app is loaded inside the workspace canvas iframe (a
+      // third-party context), so we need SameSite=None+Secure for the
+      // browser to send the session cookie back on subsequent requests.
+      sameSite: "none",
+      secure: true,
       maxAge: 1000 * 60 * 60 * 24 * 7,
     },
     store: new MemoryStore({ checkPeriod: 1000 * 60 * 60 * 24 }),

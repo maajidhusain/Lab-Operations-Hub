@@ -53,6 +53,15 @@ export default defineConfig({
     fs: {
       strict: true,
     },
+    // Forward API calls to the api-server in dev so anything hitting the
+    // Vite dev server directly (test runners, curl, etc.) still reaches the
+    // backend. In production the Replit path-based router handles this.
+    proxy: {
+      "/api": {
+        target: "http://localhost:8080",
+        changeOrigin: true,
+      },
+    },
   },
   preview: {
     port,
