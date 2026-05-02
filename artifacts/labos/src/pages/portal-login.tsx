@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useLogin, useListDemoAccounts } from "@workspace/api-client-react";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -90,7 +91,13 @@ export function PortalLogin() {
           >
             <span className="text-primary">Lab</span><span className="text-foreground">OS</span>
           </Link>
-          <span className="text-xs uppercase tracking-wide font-semibold text-muted-foreground">Dentist Portal</span>
+          <Link
+            href="/login"
+            className="text-xs inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
+            data-testid="link-portal-login-back-chooser"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Choose account type
+          </Link>
         </div>
       </header>
 

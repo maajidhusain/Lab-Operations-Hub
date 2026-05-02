@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AdminLayout, PortalLayout } from "@/components/layout";
 import { Login } from "@/pages/login";
+import { LoginChooser } from "@/pages/login-chooser";
 import { PortalLogin } from "@/pages/portal-login";
 import { Landing } from "@/pages/landing";
 import { Onboarding } from "@/pages/onboarding";
@@ -39,7 +40,8 @@ const queryClient = new QueryClient({
 function Router() {
   return (
     <Switch>
-      <Route path="/login" component={Login} />
+      <Route path="/login" component={LoginChooser} />
+      <Route path="/login/lab" component={Login} />
       <Route path="/portal/login" component={PortalLogin} />
       
       <Route path="/portal">
