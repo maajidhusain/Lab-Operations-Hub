@@ -4,8 +4,8 @@ export const modules: ModuleMap = {
   "./components/mockups/dash-cockpit/Admin.tsx": () => import("../components/mockups/dash-cockpit/Admin.tsx"),
   "./components/mockups/dash-cockpit/Portal.tsx": () => import("../components/mockups/dash-cockpit/Portal.tsx"),
   "./components/mockups/dash-cockpit/Portal2.tsx": () => import("../components/mockups/dash-cockpit/Portal2.tsx"),
-  "./components/mockups/dash-pulse/Admin.tsx": () => import("../components/mockups/dash-pulse/Admin.tsx"),
-  "./components/mockups/dash-pulse/Portal.tsx": () => import("../components/mockups/dash-pulse/Portal.tsx"),
   "./components/mockups/dash-linear/Admin.tsx": () => import("../components/mockups/dash-linear/Admin.tsx"),
-  "./components/mockups/dash-linear/Portal.tsx": () => import("../components/mockups/dash-linear/Portal.tsx")
+  "./components/mockups/dash-linear/Portal.tsx": () => import("../components/mockups/dash-linear/Portal.tsx"),
+  "./components/mockups/dash-pulse/Admin.tsx": () => import("../components/mockups/dash-pulse/Admin.tsx"),
+  "./components/mockups/dash-pulse/Portal.tsx": () => import("../components/mockups/dash-pulse/Portal.tsx")
 };
