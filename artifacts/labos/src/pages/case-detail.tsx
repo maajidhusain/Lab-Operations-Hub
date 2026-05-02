@@ -273,17 +273,27 @@ export function CaseDetail({ id }: { id: number }) {
             </TabsContent>
             <TabsContent value="history" className="p-4 border rounded-md mt-2 bg-card">
               <div className="space-y-4">
-                {detail.stageHistory.map((e, i) => (
-                  <div key={e.id} className="flex gap-4 items-start relative pb-4">
-                    {i !== detail.stageHistory.length - 1 && <div className="absolute top-6 left-2 bottom-0 w-px bg-border" />}
-                    <div className="w-4 h-4 mt-1 rounded-full bg-primary/20 border-2 border-primary shrink-0 z-10" />
-                    <div>
-                      <p className="text-sm"><span className="font-medium">{e.byUserName}</span> changed stage to <Badge variant="outline" className="text-[10px] uppercase">{e.toStage.replace('_', ' ')}</Badge></p>
-                      <p className="text-xs text-muted-foreground mt-0.5">{new Date(e.at).toLocaleString()}</p>
-                      {e.notes && <p className="text-sm mt-1 bg-muted/50 p-2 rounded">{e.notes}</p>}
+                {detail.stageHistory.map((e, i) => {
+                  const isNoteOnly = e.fromStage === e.toStage;
+                  const isInvoiceLog = isNoteOnly && !!e.notes && /invoice/i.test(e.notes);
+                  return (
+                    <div key={e.id} className="flex gap-4 items-start relative pb-4">
+                      {i !== detail.stageHistory.length - 1 && <div className="absolute top-6 left-2 bottom-0 w-px bg-border" />}
+                      <div className={`w-4 h-4 mt-1 rounded-full shrink-0 z-10 border-2 ${isInvoiceLog ? 'bg-emerald-100 border-emerald-500' : 'bg-primary/20 border-primary'}`} />
+                      <div>
+                        {isInvoiceLog ? (
+                          <p className="text-sm"><span className="font-medium">{e.byUserName}</span> sent an invoice to the dentist</p>
+                        ) : isNoteOnly ? (
+                          <p className="text-sm"><span className="font-medium">{e.byUserName}</span> logged a note</p>
+                        ) : (
+                          <p className="text-sm"><span className="font-medium">{e.byUserName}</span> changed stage to <Badge variant="outline" className="text-[10px] uppercase">{e.toStage.replace('_', ' ')}</Badge></p>
+                        )}
+                        <p className="text-xs text-muted-foreground mt-0.5">{new Date(e.at).toLocaleString()}</p>
+                        {e.notes && <p className="text-sm mt-1 bg-muted/50 p-2 rounded">{e.notes}</p>}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </TabsContent>
           </Tabs>
@@ -317,7 +327,7 @@ export function CaseDetail({ id }: { id: number }) {
                   messages.map((m) => (
                     <div key={m.id} className={`flex flex-col max-w-[85%] ${m.senderRole === 'dentist' ? 'self-start items-start' : 'self-end items-end ml-auto'}`}>
                       <span className="text-[10px] text-muted-foreground mb-1 px-1">{m.senderName} • {new Date(m.at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
-                      <div className={`p-3 rounded-lg text-sm ${m.senderRole === 'dentist' ? 'bg-muted' : m.isClarificationRequest ? 'bg-amber-100 text-amber-900' : 'bg-primary text-primary-foreground'}`}>
+                      <div className={`p-3 rounded-lg text-sm whitespace-pre-wrap ${m.senderRole === 'dentist' ? 'bg-muted' : m.isClarificationRequest ? 'bg-amber-100 text-amber-900' : 'bg-primary text-primary-foreground'}`}>
                         {m.body}
                       </div>
                     </div>

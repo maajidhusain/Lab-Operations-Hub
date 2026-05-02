@@ -162,7 +162,7 @@ export function PortalCaseDetail({ id }: { id: number }) {
                   messages.map((m) => (
                     <div key={m.id} className={`flex flex-col max-w-[85%] ${m.senderRole !== 'dentist' ? 'self-start items-start' : 'self-end items-end ml-auto'}`}>
                       <span className="text-[10px] text-muted-foreground mb-1 px-1">{m.senderName} • {new Date(m.at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
-                      <div className={`p-3 rounded-lg text-sm ${m.senderRole !== 'dentist' ? m.isClarificationRequest ? 'bg-amber-100 text-amber-900 border border-amber-200' : 'bg-muted' : 'bg-primary text-primary-foreground'}`}>
+                      <div className={`p-3 rounded-lg text-sm whitespace-pre-wrap ${m.senderRole !== 'dentist' ? m.isClarificationRequest ? 'bg-amber-100 text-amber-900 border border-amber-200' : 'bg-muted' : 'bg-primary text-primary-foreground'}`}>
                         {m.body}
                       </div>
                     </div>

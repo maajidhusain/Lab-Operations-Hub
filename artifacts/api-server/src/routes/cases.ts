@@ -251,15 +251,41 @@ router.post(
         ];
         const invoiceNumber = `INV-${Date.now().toString().slice(-6)}-${id}`;
         const dueDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-        await db.insert(invoicesTable).values({
-          labId,
-          invoiceNumber,
-          dentistClientId: current.dentistClientId,
-          lineItems,
-          total: amount.toFixed(2),
-          status: "sent",
-          dueDate,
-          sentAt: new Date(),
+        const dueDateStr = dueDate.toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        });
+        const totalStr = amount.toFixed(2);
+        await db.transaction(async (tx) => {
+          await tx.insert(invoicesTable).values({
+            labId,
+            invoiceNumber,
+            dentistClientId: current.dentistClientId,
+            lineItems,
+            total: totalStr,
+            status: "sent",
+            dueDate,
+            sentAt: new Date(),
+          });
+          await tx.insert(caseMessagesTable).values({
+            caseId: id,
+            senderUserId: userId,
+            senderRole: req.authedUser!.role,
+            body:
+              `📄 Invoice ${invoiceNumber} has been issued for this case.\n\n` +
+              `Total: $${totalStr}\n` +
+              `Due: ${dueDateStr}\n\n` +
+              `Please reply to this case with any billing questions. Thank you!`,
+            isClarificationRequest: false,
+          });
+          await tx.insert(stageEventsTable).values({
+            caseId: id,
+            fromStage: "shipped",
+            toStage: "shipped",
+            byUserId: userId,
+            notes: `Invoice ${invoiceNumber} sent to dentist via portal — $${totalStr}, due ${dueDateStr}`,
+          });
         });
       }
     }
