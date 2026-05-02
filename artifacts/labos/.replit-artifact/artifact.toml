@@ -1,5 +1,5 @@
 kind = "web"
-previewPath = "/portal/submit"
+previewPath = "/"
 title = "LabOS"
 version = "1.0.0"
 id = "artifacts/labos"
