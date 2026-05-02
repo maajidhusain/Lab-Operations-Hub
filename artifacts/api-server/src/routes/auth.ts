@@ -1,9 +1,10 @@
 import { Router, type IRouter } from "express";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
-import { db, usersTable, labsTable } from "@workspace/db";
-import { LoginBody } from "@workspace/api-zod";
+import { db, usersTable, labsTable, auditLogTable } from "@workspace/db";
+import { LoginBody, SignupLabBody } from "@workspace/api-zod";
 import { loadUser } from "../lib/auth";
+import { seedStarterDataForLab } from "../lib/lab-starter-seed";
 
 const router: IRouter = Router();
 
@@ -80,6 +81,103 @@ router.post("/auth/login", async (req, res): Promise<void> => {
     dentistClientId: user.dentistClientId,
     labName: lab?.name ?? "Lab",
   });
+});
+
+router.post("/auth/signup", async (req, res): Promise<void> => {
+  // Trim string inputs before validation so the min-length checks reject
+  // whitespace-only fields (e.g. "  ") rather than letting them through.
+  const raw = (req.body ?? {}) as Record<string, unknown>;
+  const trimStr = (v: unknown) => (typeof v === "string" ? v.trim() : v);
+  const candidate = {
+    ...raw,
+    labName: trimStr(raw.labName),
+    ownerName: trimStr(raw.ownerName),
+    ownerEmail: trimStr(raw.ownerEmail),
+    phone:
+      typeof raw.phone === "string" ? raw.phone.trim() || null : raw.phone,
+  };
+  const parsed = SignupLabBody.safeParse(candidate);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const { labName, labSize, ownerName, ownerEmail, password } = parsed.data;
+  const phone = parsed.data.phone ?? null;
+  const email = ownerEmail.toLowerCase();
+
+  // Reject already-used emails up front so the form can show a clear inline error.
+  const [existing] = await db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.email, email));
+  if (existing) {
+    res
+      .status(409)
+      .json({ error: "An account with that email already exists." });
+    return;
+  }
+
+  try {
+    // Wrap lab + owner + starter-seed in one transaction so a partial failure
+    // never leaves an orphaned lab or a "taken" email with no usable account.
+    const passwordHash = await bcrypt.hash(password, 10);
+    const result = await db.transaction(async (tx) => {
+      const [lab] = await tx
+        .insert(labsTable)
+        .values({ name: labName, logoUrl: null })
+        .returning();
+
+      const [owner] = await tx
+        .insert(usersTable)
+        .values({
+          labId: lab.id,
+          email,
+          passwordHash,
+          name: ownerName,
+          role: "lab_admin",
+          specialties: [],
+        })
+        .returning();
+
+      // Persist the onboarding metadata (lab size, optional phone) via the
+      // audit log rather than misusing user.specialties for contact info.
+      const phonePart = phone ? `, phone=${phone}` : "";
+      await tx.insert(auditLogTable).values({
+        labId: lab.id,
+        actorUserId: owner.id,
+        entityType: "lab",
+        entityId: lab.id,
+        action: `signup: size=${labSize}${phonePart}`,
+      });
+
+      await seedStarterDataForLab(lab.id, owner.id, lab.name, tx);
+      return { lab, owner };
+    });
+
+    req.session.userId = result.owner.id;
+    res.status(201).json({
+      id: result.owner.id,
+      email: result.owner.email,
+      name: result.owner.name,
+      role: result.owner.role,
+      avatarUrl: result.owner.avatarUrl,
+      dentistClientId: result.owner.dentistClientId,
+      labName: result.lab.name,
+    });
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code;
+    if (code === "23505") {
+      res
+        .status(409)
+        .json({ error: "An account with that email already exists." });
+      return;
+    }
+    // Don't leak internal error details on a public endpoint.
+    console.error("[auth/signup] failed:", err);
+    res
+      .status(500)
+      .json({ error: "Could not create your account. Please try again." });
+  }
 });
 
 router.post("/auth/logout", async (req, res): Promise<void> => {

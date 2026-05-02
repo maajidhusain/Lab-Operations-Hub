@@ -18,6 +18,33 @@ export interface LoginBody {
   password: string;
 }
 
+export type SignupBodyLabSize =
+  (typeof SignupBodyLabSize)[keyof typeof SignupBodyLabSize];
+
+export const SignupBodyLabSize = {
+  "1-2": "1-2",
+  "3-10": "3-10",
+  "11-25": "11-25",
+  "25+": "25+",
+} as const;
+
+export interface SignupBody {
+  /** @minLength 2 */
+  labName: string;
+  labSize: SignupBodyLabSize;
+  /** @minLength 2 */
+  ownerName: string;
+  ownerEmail: string;
+  /**
+   * At least 8 characters, including a letter and a number.
+   * @minLength 8
+   * @pattern ^(?=.*[A-Za-z])(?=.*[0-9]).+$
+   */
+  password: string;
+  /** @nullable */
+  phone?: string | null;
+}
+
 export type AuthUserRole = (typeof AuthUserRole)[keyof typeof AuthUserRole];
 
 export const AuthUserRole = {

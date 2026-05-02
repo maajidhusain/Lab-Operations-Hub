@@ -78,6 +78,32 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+  /auth/signup:
+    post:
+      operationId: signupLab
+      tags: [auth]
+      summary: Create a new lab and its first lab_admin user, then sign in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SignupBody" }
+      responses:
+        "201":
+          description: Lab created and signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthUser" }
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "409":
+          description: Email already in use
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /auth/demo-accounts:
     get:
       operationId: listDemoAccounts
@@ -551,6 +577,23 @@ components:
         email: { type: string }
         password: { type: string }
       required: [email, password]
+
+    SignupBody:
+      type: object
+      properties:
+        labName: { type: string, minLength: 2 }
+        labSize:
+          type: string
+          enum: ["1-2", "3-10", "11-25", "25+"]
+        ownerName: { type: string, minLength: 2 }
+        ownerEmail: { type: string, format: email }
+        password:
+          type: string
+          minLength: 8
+          pattern: "^(?=.*[A-Za-z])(?=.*[0-9]).+$"
+          description: At least 8 characters, including a letter and a number.
+        phone: { type: ["string", "null"] }
+      required: [labName, labSize, ownerName, ownerEmail, password]
 
     AuthUser:
       type: object

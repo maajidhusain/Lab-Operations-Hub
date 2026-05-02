@@ -46,6 +46,32 @@ export const GetMeResponse = zod.object({
 });
 
 /**
+ * @summary Create a new lab and its first lab_admin user, then sign in
+ */
+export const signupLabBodyLabNameMin = 2;
+
+export const signupLabBodyOwnerNameMin = 2;
+
+export const signupLabBodyPasswordMin = 8;
+
+export const signupLabBodyPasswordRegExp = new RegExp(
+  "^(?=.\*[A-Za-z])(?=.\*[0-9]).+$",
+);
+
+export const SignupLabBody = zod.object({
+  labName: zod.string().min(signupLabBodyLabNameMin),
+  labSize: zod.enum(["1-2", "3-10", "11-25", "25+"]),
+  ownerName: zod.string().min(signupLabBodyOwnerNameMin),
+  ownerEmail: zod.string().email(),
+  password: zod
+    .string()
+    .min(signupLabBodyPasswordMin)
+    .regex(signupLabBodyPasswordRegExp)
+    .describe("At least 8 characters, including a letter and a number."),
+  phone: zod.string().nullish(),
+});
+
+/**
  * @summary List quick-fill demo accounts (for login screen)
  */
 export const ListDemoAccountsResponseItem = zod.object({

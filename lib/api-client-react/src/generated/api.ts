@@ -49,6 +49,7 @@ import type {
   RxExtraction,
   SendCaseMessageBody,
   SendClarificationBody,
+  SignupBody,
   SubmitPortalCaseBody,
   UpdateCaseBody,
   UpdateDentistBody,
@@ -367,6 +368,92 @@ export function useGetMe<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Create a new lab and its first lab_admin user, then sign in
+ */
+export const getSignupLabUrl = () => {
+  return `/api/auth/signup`;
+};
+
+export const signupLab = async (
+  signupBody: SignupBody,
+  options?: RequestInit,
+): Promise<AuthUser> => {
+  return customFetch<AuthUser>(getSignupLabUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(signupBody),
+  });
+};
+
+export const getSignupLabMutationOptions = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof signupLab>>,
+    TError,
+    { data: BodyType<SignupBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof signupLab>>,
+  TError,
+  { data: BodyType<SignupBody> },
+  TContext
+> => {
+  const mutationKey = ["signupLab"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof signupLab>>,
+    { data: BodyType<SignupBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return signupLab(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SignupLabMutationResult = NonNullable<
+  Awaited<ReturnType<typeof signupLab>>
+>;
+export type SignupLabMutationBody = BodyType<SignupBody>;
+export type SignupLabMutationError = ErrorType<ApiError>;
+
+/**
+ * @summary Create a new lab and its first lab_admin user, then sign in
+ */
+export const useSignupLab = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof signupLab>>,
+    TError,
+    { data: BodyType<SignupBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof signupLab>>,
+  TError,
+  { data: BodyType<SignupBody> },
+  TContext
+> => {
+  return useMutation(getSignupLabMutationOptions(options));
+};
 
 /**
  * @summary List quick-fill demo accounts (for login screen)
