@@ -89,18 +89,20 @@ router.get("/portal/dashboard", requireDentist, async (req, res): Promise<void> 
   ).length;
   const remakeCount = allCases.filter((c) => c.isRemake).length;
 
-  const [openItems, clarifItems, readyItems] = await Promise.all([
-    buildListItems(openCases, labId),
-    buildListItems(pendingClarifs, labId),
+  const recent = allCases.slice(0, 8);
+  const [fitPromptItems, recentItems] = await Promise.all([
     buildListItems(readyForOutcome, labId),
+    buildListItems(recent, labId),
   ]);
 
   res.json({
     dentistName: dentist?.dentistName ?? "Doctor",
     practiceName: dentist?.practiceName ?? "Practice",
-    openCases: openItems,
-    pendingClarifications: clarifItems,
-    readyForOutcome: readyItems,
+    openCases: openCases.length,
+    clarificationsPending: pendingClarifs.length,
+    readyToReview: readyForOutcome.length,
+    fitPromptCases: fitPromptItems,
+    recentCases: recentItems,
     lifetimeStats: {
       totalCases,
       firstPassFitRate: outcomeCount
