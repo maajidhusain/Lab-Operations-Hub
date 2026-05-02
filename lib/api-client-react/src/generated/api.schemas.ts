@@ -254,9 +254,11 @@ export interface CaseListItem {
   id: number;
   caseNumber: string;
   stage: string;
-  priority: string;
+  /** @nullable */
+  priority?: string | null;
   dueDate: string;
-  submittedAt: string;
+  /** @nullable */
+  submittedAt?: string | null;
   patientInitials: string;
   isRemake: boolean;
   productName: string;
@@ -266,20 +268,23 @@ export interface CaseListItem {
   assignedTechnicianName?: string | null;
   /** @nullable */
   dentistPreferences?: string | null;
-  hasUnreadMessages: boolean;
+  /** @nullable */
+  hasUnreadMessages?: boolean | null;
+  hasPendingClarification: boolean;
 }
 
 export interface CaseDetail {
   case: Case;
   product: Product;
   dentist: DentistClient;
-  assignedTechnician?: User;
-  teeth: ToothRecord[];
+  technician?: User;
+  toothRecords: ToothRecord[];
   files: CaseFile[];
   prescription?: Prescription;
-  events: StageEvent[];
+  stageHistory: StageEvent[];
   outcome?: CaseOutcome;
-  messages: CaseMessage[];
+  /** @nullable */
+  parentCaseId?: number | null;
 }
 
 export interface ToothInput {
@@ -322,7 +327,7 @@ export interface AdvanceCaseBody {
 }
 
 export interface AssignCaseBody {
-  technicianId: number;
+  assignedTechnicianId: number;
 }
 
 export interface SendCaseMessageBody {
@@ -360,43 +365,56 @@ export interface CreateRemakeBody {
 }
 
 export interface ExtractRxBody {
-  imageUrl: string;
+  /** @nullable */
+  imageDataUrl?: string | null;
+  /** @nullable */
+  rawText?: string | null;
 }
 
 export interface RxExtractedTooth {
   toothNumberFdi: number;
   restorationType: string;
-  shadeSystem: string;
-  shadeCode: string;
   /** @nullable */
-  marginDesign?: string | null;
-  confidence: number;
+  productSuggestion?: string | null;
+  /** @nullable */
+  notes?: string | null;
 }
 
 export interface RxExtraction {
-  /** @nullable */
-  practiceName?: string | null;
-  /** @nullable */
-  dentistName?: string | null;
+  confidence: number;
   /** @nullable */
   patientInitials?: string | null;
   /** @nullable */
-  patientDob?: string | null;
-  /** @nullable */
-  productGuess?: string | null;
-  /** @nullable */
-  productId?: number | null;
+  dentistName?: string | null;
   /** @nullable */
   dueDate?: string | null;
+  /** @nullable */
+  shadeSystem?: string | null;
+  /** @nullable */
+  shadeCode?: string | null;
+  /** @nullable */
+  specialInstructions?: string | null;
   teeth: RxExtractedTooth[];
-  rawText: string;
-  overallConfidence: number;
   missingFields: string[];
   ambiguities: string[];
   /** @nullable */
-  suggestedClarification?: string | null;
-  modelVersion: string;
+  suggestedClarificationDraft?: string | null;
 }
+
+export type SubmitPortalCaseBodyTeethItem = {
+  toothNumberFdi: number;
+  restorationType: string;
+  /** @nullable */
+  marginDesign?: string | null;
+};
+
+export type SubmitPortalCaseBodyPrescription = {
+  confidence: number;
+  missingFields: string[];
+  ambiguities: string[];
+  /** @nullable */
+  clarificationDraft?: string | null;
+};
 
 export interface SubmitPortalCaseBody {
   productId: number;
@@ -404,23 +422,41 @@ export interface SubmitPortalCaseBody {
   /** @nullable */
   patientDob?: string | null;
   dueDate: string;
-  priority: string;
+  /** @nullable */
+  priority?: string | null;
   /** @nullable */
   notes?: string | null;
-  teeth: ToothInput[];
   /** @nullable */
-  rxImageUrl?: string | null;
-  rxExtraction?: RxExtraction;
+  shadeSystem?: string | null;
   /** @nullable */
-  cadFileUrl?: string | null;
+  shadeCode?: string | null;
+  /** @nullable */
+  specialInstructions?: string | null;
+  teeth: SubmitPortalCaseBodyTeethItem[];
+  /** @nullable */
+  rxImageDataUrl?: string | null;
+  /** @nullable */
+  rxRawText?: string | null;
+  prescription?: SubmitPortalCaseBodyPrescription;
+  /** @nullable */
+  dentistCadUrl?: string | null;
 }
 
+export type PortalDashboardLifetimeStats = {
+  totalCases: number;
+  firstPassFitRate: number;
+  remakeRate: number;
+};
+
 export interface PortalDashboard {
+  dentistName: string;
+  practiceName: string;
   openCases: number;
   clarificationsPending: number;
   readyToReview: number;
   fitPromptCases: CaseListItem[];
   recentCases: CaseListItem[];
+  lifetimeStats: PortalDashboardLifetimeStats;
 }
 
 export interface InvoiceLineItem {

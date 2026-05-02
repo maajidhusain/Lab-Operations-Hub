@@ -10,12 +10,6 @@ import {
 
 export type AuthedUser = User & { labName: string };
 
-declare module "express-serve-static-core" {
-  interface Request {
-    authedUser?: AuthedUser;
-  }
-}
-
 export async function loadUser(req: Request): Promise<AuthedUser | null> {
   const userId = req.session?.userId;
   if (!userId) return null;

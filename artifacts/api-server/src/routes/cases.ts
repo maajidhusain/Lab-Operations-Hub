@@ -4,13 +4,13 @@ import {
   db,
   casesTable,
   toothRecordsTable,
-  prescriptionsTable,
-  stageEventsTable,
   caseMessagesTable,
+  stageEventsTable,
   caseOutcomesTable,
-  dentistClientsTable,
-  productsTable,
+  prescriptionsTable,
+  caseFilesTable,
   usersTable,
+  dentistClientsTable,
 } from "@workspace/db";
 import {
   CreateCaseBody,
@@ -21,53 +21,52 @@ import {
   SendClarificationBody,
   RecordCaseOutcomeBody,
   CreateRemakeBody,
+  ListCasesQueryParams,
 } from "@workspace/api-zod";
-import { requireAuth, requireLabStaff } from "../lib/auth";
+import { requireLabStaff, requireAuth } from "../lib/auth";
 import {
   buildListItems,
   getCaseDetail,
   nextCaseNumber,
 } from "../lib/case-helpers";
 import {
-  caseMessageOut,
   caseOut,
-  dentistOut,
+  toothOut,
   fileOut,
-  outcomeOut,
-  productOut,
   rxOut,
   stageEventOut,
-  toothOut,
+  outcomeOut,
+  caseMessageOut,
+  dentistOut,
+  productOut,
   userOut,
 } from "../lib/serializers";
+import { draftClarification } from "../lib/rx-extract";
 
 const router: IRouter = Router();
 
-function parseId(raw: unknown): number | null {
-  const v = Array.isArray(raw) ? raw[0] : raw;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-}
-
 router.get("/cases", requireLabStaff, async (req, res): Promise<void> => {
+  const parsed = ListCasesQueryParams.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
   const labId = req.authedUser!.labId;
-  const stage = typeof req.query.stage === "string" ? req.query.stage : null;
-  const dentistClientId = req.query.dentistClientId
-    ? Number(req.query.dentistClientId)
-    : null;
-  const tech = req.query.assignedTechnicianId
-    ? Number(req.query.assignedTechnicianId)
-    : null;
-
-  const conds = [eq(casesTable.labId, labId)];
-  if (stage) conds.push(eq(casesTable.stage, stage));
-  if (dentistClientId) conds.push(eq(casesTable.dentistClientId, dentistClientId));
-  if (tech) conds.push(eq(casesTable.assignedTechnicianId, tech));
-
+  const conditions = [eq(casesTable.labId, labId)];
+  if (parsed.data.stage)
+    conditions.push(eq(casesTable.stage, parsed.data.stage));
+  if (parsed.data.dentistClientId)
+    conditions.push(
+      eq(casesTable.dentistClientId, parsed.data.dentistClientId),
+    );
+  if (parsed.data.assignedTechnicianId)
+    conditions.push(
+      eq(casesTable.assignedTechnicianId, parsed.data.assignedTechnicianId),
+    );
   const rows = await db
     .select()
     .from(casesTable)
-    .where(and(...conds))
+    .where(and(...conditions))
     .orderBy(desc(casesTable.submittedAt));
   res.json(await buildListItems(rows, labId));
 });
@@ -79,9 +78,9 @@ router.post("/cases", requireLabStaff, async (req, res): Promise<void> => {
     return;
   }
   const labId = req.authedUser!.labId;
+  const userId = req.authedUser!.id;
   const caseNumber = await nextCaseNumber(labId);
-  const dueDate = new Date(parsed.data.dueDate);
-  const [c] = await db
+  const [created] = await db
     .insert(casesTable)
     .values({
       labId,
@@ -89,55 +88,24 @@ router.post("/cases", requireLabStaff, async (req, res): Promise<void> => {
       dentistClientId: parsed.data.dentistClientId,
       productId: parsed.data.productId,
       patientInitials: parsed.data.patientInitials,
-      stage: "new",
-      dueDate,
-      notes: parsed.data.notes ?? null,
+      dueDate: new Date(parsed.data.dueDate),
       priority: parsed.data.priority ?? "standard",
+      notes: parsed.data.notes ?? null,
+      stage: "new",
     })
     .returning();
-  if (Array.isArray(parsed.data.teeth)) {
-    for (const t of parsed.data.teeth) {
-      await db.insert(toothRecordsTable).values({
-        caseId: c.id,
-        toothNumberFdi: t.toothNumberFdi,
-        restorationType: t.restorationType,
-        shadeSystem: t.shadeSystem ?? "Vita Classical",
-        shadeCode: t.shadeCode ?? "A2",
-        marginDesign: t.marginDesign ?? null,
-      });
-    }
-  }
   await db.insert(stageEventsTable).values({
-    caseId: c.id,
+    caseId: created.id,
     fromStage: null,
     toStage: "new",
-    byUserId: req.authedUser!.id,
+    byUserId: userId,
     notes: "Case created",
   });
-  res.status(201).json(caseOut(c));
+  res.status(201).json(caseOut(created));
 });
 
-router.get("/cases/:id", requireAuth, async (req, res): Promise<void> => {
-  const id = parseId(req.params.id);
-  if (id == null) {
-    res.status(400).json({ error: "Invalid id" });
-    return;
-  }
-  const labId = req.authedUser!.labId;
-  const detail = await getCaseDetail(id, labId);
-  if (!detail) {
-    res.status(404).json({ error: "Not found" });
-    return;
-  }
-  // Dentist can only see own cases
-  if (
-    req.authedUser!.role === "dentist" &&
-    detail.case.dentistClientId !== req.authedUser!.dentistClientId
-  ) {
-    res.status(404).json({ error: "Not found" });
-    return;
-  }
-  res.json({
+function assembleCaseDetail(detail: NonNullable<Awaited<ReturnType<typeof getCaseDetail>>>) {
+  return {
     case: caseOut(detail.case),
     dentist: dentistOut(detail.dentist),
     product: productOut(detail.product),
@@ -152,12 +120,39 @@ router.get("/cases/:id", requireAuth, async (req, res): Promise<void> => {
       ? outcomeOut(detail.outcome, detail.outcomeActorName ?? "—")
       : null,
     parentCaseId: detail.case.parentCaseId,
-  });
+  };
+}
+
+router.get("/cases/:id", requireAuth, async (req, res): Promise<void> => {
+  const id = Number(
+    Array.isArray(req.params.id) ? req.params.id[0] : req.params.id,
+  );
+  if (!Number.isFinite(id)) {
+    res.status(400).json({ error: "Invalid id" });
+    return;
+  }
+  const labId = req.authedUser!.labId;
+  const detail = await getCaseDetail(id, labId);
+  if (!detail) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  // Dentist scope check
+  if (
+    req.authedUser!.role === "dentist" &&
+    detail.case.dentistClientId !== req.authedUser!.dentistClientId
+  ) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  res.json(assembleCaseDetail(detail));
 });
 
 router.patch("/cases/:id", requireLabStaff, async (req, res): Promise<void> => {
-  const id = parseId(req.params.id);
-  if (id == null) {
+  const id = Number(
+    Array.isArray(req.params.id) ? req.params.id[0] : req.params.id,
+  );
+  if (!Number.isFinite(id)) {
     res.status(400).json({ error: "Invalid id" });
     return;
   }
@@ -168,28 +163,29 @@ router.patch("/cases/:id", requireLabStaff, async (req, res): Promise<void> => {
   }
   const labId = req.authedUser!.labId;
   const update: Record<string, unknown> = {};
+  if (parsed.data.priority) update.priority = parsed.data.priority;
   if (parsed.data.notes !== undefined) update.notes = parsed.data.notes;
-  if (parsed.data.priority !== undefined) update.priority = parsed.data.priority;
-  if (parsed.data.dueDate !== undefined && parsed.data.dueDate !== null)
-    update.dueDate = new Date(parsed.data.dueDate);
-  const [c] = await db
+  if (parsed.data.dueDate) update.dueDate = new Date(parsed.data.dueDate);
+  const [updated] = await db
     .update(casesTable)
     .set(update)
     .where(and(eq(casesTable.id, id), eq(casesTable.labId, labId)))
     .returning();
-  if (!c) {
+  if (!updated) {
     res.status(404).json({ error: "Not found" });
     return;
   }
-  res.json(caseOut(c));
+  res.json(caseOut(updated));
 });
 
 router.post(
   "/cases/:id/advance",
   requireLabStaff,
   async (req, res): Promise<void> => {
-    const id = parseId(req.params.id);
-    if (id == null) {
+    const id = Number(
+      Array.isArray(req.params.id) ? req.params.id[0] : req.params.id,
+    );
+    if (!Number.isFinite(id)) {
       res.status(400).json({ error: "Invalid id" });
       return;
     }
@@ -199,29 +195,30 @@ router.post(
       return;
     }
     const labId = req.authedUser!.labId;
-    const [existing] = await db
+    const userId = req.authedUser!.id;
+    const [current] = await db
       .select()
       .from(casesTable)
       .where(and(eq(casesTable.id, id), eq(casesTable.labId, labId)));
-    if (!existing) {
+    if (!current) {
       res.status(404).json({ error: "Not found" });
       return;
     }
-    const updates: Record<string, unknown> = { stage: parsed.data.toStage };
-    if (parsed.data.toStage === "shipped") updates.shippedAt = new Date();
-    const [c] = await db
+    const update: Record<string, unknown> = { stage: parsed.data.toStage };
+    if (parsed.data.toStage === "shipped") update.shippedAt = new Date();
+    const [updated] = await db
       .update(casesTable)
-      .set(updates)
+      .set(update)
       .where(eq(casesTable.id, id))
       .returning();
     await db.insert(stageEventsTable).values({
       caseId: id,
-      fromStage: existing.stage,
+      fromStage: current.stage,
       toStage: parsed.data.toStage,
-      byUserId: req.authedUser!.id,
+      byUserId: userId,
       notes: parsed.data.notes ?? null,
     });
-    res.json(caseOut(c));
+    res.json(caseOut(updated));
   },
 );
 
@@ -229,8 +226,10 @@ router.post(
   "/cases/:id/assign",
   requireLabStaff,
   async (req, res): Promise<void> => {
-    const id = parseId(req.params.id);
-    if (id == null) {
+    const id = Number(
+      Array.isArray(req.params.id) ? req.params.id[0] : req.params.id,
+    );
+    if (!Number.isFinite(id)) {
       res.status(400).json({ error: "Invalid id" });
       return;
     }
@@ -240,16 +239,16 @@ router.post(
       return;
     }
     const labId = req.authedUser!.labId;
-    const [c] = await db
+    const [updated] = await db
       .update(casesTable)
-      .set({ assignedTechnicianId: parsed.data.technicianId })
+      .set({ assignedTechnicianId: parsed.data.assignedTechnicianId })
       .where(and(eq(casesTable.id, id), eq(casesTable.labId, labId)))
       .returning();
-    if (!c) {
+    if (!updated) {
       res.status(404).json({ error: "Not found" });
       return;
     }
-    res.json(caseOut(c));
+    res.json(caseOut(updated));
   },
 );
 
@@ -257,8 +256,10 @@ router.get(
   "/cases/:id/messages",
   requireAuth,
   async (req, res): Promise<void> => {
-    const id = parseId(req.params.id);
-    if (id == null) {
+    const id = Number(
+      Array.isArray(req.params.id) ? req.params.id[0] : req.params.id,
+    );
+    if (!Number.isFinite(id)) {
       res.status(400).json({ error: "Invalid id" });
       return;
     }
@@ -278,32 +279,27 @@ router.get(
       res.status(404).json({ error: "Not found" });
       return;
     }
-    const msgs = await db
+    const messages = await db
       .select()
       .from(caseMessagesTable)
       .where(eq(caseMessagesTable.caseId, id))
       .orderBy(caseMessagesTable.at);
-    const senderIds = [...new Set(msgs.map((m) => m.senderUserId))];
+    const senderIds = [...new Set(messages.map((m) => m.senderUserId))];
     const senders = senderIds.length
       ? await db
           .select()
           .from(usersTable)
-          .where(eq(usersTable.id, senderIds[0]))
+          .where(eq(usersTable.id, senderIds[0])) // single first
       : [];
-    // simpler: fetch each
-    const senderMap = new Map<number, string>();
-    for (const sid of senderIds) {
-      if (!senderMap.has(sid)) {
-        const [u] = await db
-          .select()
-          .from(usersTable)
-          .where(eq(usersTable.id, sid));
-        senderMap.set(sid, u?.name ?? "—");
-      }
-    }
+    const allSenders = senderIds.length
+      ? await db.select().from(usersTable)
+      : [];
+    const senderMap = new Map(allSenders.map((u) => [u.id, u.name]));
     void senders;
     res.json(
-      msgs.map((m) => caseMessageOut(m, senderMap.get(m.senderUserId) ?? "—")),
+      messages.map((m) =>
+        caseMessageOut(m, senderMap.get(m.senderUserId) ?? "—"),
+      ),
     );
   },
 );
@@ -312,8 +308,10 @@ router.post(
   "/cases/:id/messages",
   requireAuth,
   async (req, res): Promise<void> => {
-    const id = parseId(req.params.id);
-    if (id == null) {
+    const id = Number(
+      Array.isArray(req.params.id) ? req.params.id[0] : req.params.id,
+    );
+    if (!Number.isFinite(id)) {
       res.status(400).json({ error: "Invalid id" });
       return;
     }
@@ -323,6 +321,7 @@ router.post(
       return;
     }
     const labId = req.authedUser!.labId;
+    const userId = req.authedUser!.id;
     const [c] = await db
       .select()
       .from(casesTable)
@@ -331,11 +330,18 @@ router.post(
       res.status(404).json({ error: "Not found" });
       return;
     }
-    const [m] = await db
+    if (
+      req.authedUser!.role === "dentist" &&
+      c.dentistClientId !== req.authedUser!.dentistClientId
+    ) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    const [msg] = await db
       .insert(caseMessagesTable)
       .values({
         caseId: id,
-        senderUserId: req.authedUser!.id,
+        senderUserId: userId,
         senderRole: req.authedUser!.role,
         body: parsed.data.body,
         isClarificationRequest: parsed.data.isClarificationRequest ?? false,
@@ -343,7 +349,7 @@ router.post(
       .returning();
     res
       .status(201)
-      .json(caseMessageOut(m, req.authedUser!.name));
+      .json(caseMessageOut(msg, req.authedUser!.name));
   },
 );
 
@@ -351,8 +357,10 @@ router.post(
   "/cases/:id/clarification/send",
   requireLabStaff,
   async (req, res): Promise<void> => {
-    const id = parseId(req.params.id);
-    if (id == null) {
+    const id = Number(
+      Array.isArray(req.params.id) ? req.params.id[0] : req.params.id,
+    );
+    if (!Number.isFinite(id)) {
       res.status(400).json({ error: "Invalid id" });
       return;
     }
@@ -362,6 +370,7 @@ router.post(
       return;
     }
     const labId = req.authedUser!.labId;
+    const userId = req.authedUser!.id;
     const [c] = await db
       .select()
       .from(casesTable)
@@ -370,20 +379,35 @@ router.post(
       res.status(404).json({ error: "Not found" });
       return;
     }
+    let body = parsed.data.body;
+    if (!body || body.trim() === "") {
+      const [rx] = await db
+        .select()
+        .from(prescriptionsTable)
+        .where(eq(prescriptionsTable.caseId, id));
+      const [d] = await db
+        .select()
+        .from(dentistClientsTable)
+        .where(eq(dentistClientsTable.id, c.dentistClientId));
+      body =
+        rx?.clarificationDraft ??
+        (await draftClarification({
+          dentistName: d?.dentistName ?? "Doctor",
+          patientInitials: c.patientInitials,
+          missingFields: rx?.missingFields ?? [],
+          ambiguities: rx?.ambiguities ?? [],
+        }));
+    }
     await db.insert(caseMessagesTable).values({
       caseId: id,
-      senderUserId: req.authedUser!.id,
+      senderUserId: userId,
       senderRole: req.authedUser!.role,
-      body: parsed.data.body,
+      body,
       isClarificationRequest: true,
     });
     await db
       .update(prescriptionsTable)
-      .set({
-        clarificationDraft: parsed.data.body,
-        clarificationSentAt: new Date(),
-        aiStatus: "needs_clarification",
-      })
+      .set({ clarificationSentAt: new Date(), aiStatus: "needs_clarification" })
       .where(eq(prescriptionsTable.caseId, id));
     const [updated] = await db
       .update(casesTable)
@@ -394,7 +418,7 @@ router.post(
       caseId: id,
       fromStage: c.stage,
       toStage: "awaiting_clarification",
-      byUserId: req.authedUser!.id,
+      byUserId: userId,
       notes: "Clarification sent to dentist",
     });
     res.json(caseOut(updated));
@@ -405,8 +429,10 @@ router.post(
   "/cases/:id/outcome",
   requireAuth,
   async (req, res): Promise<void> => {
-    const id = parseId(req.params.id);
-    if (id == null) {
+    const id = Number(
+      Array.isArray(req.params.id) ? req.params.id[0] : req.params.id,
+    );
+    if (!Number.isFinite(id)) {
       res.status(400).json({ error: "Invalid id" });
       return;
     }
@@ -416,6 +442,7 @@ router.post(
       return;
     }
     const labId = req.authedUser!.labId;
+    const userId = req.authedUser!.id;
     const [c] = await db
       .select()
       .from(casesTable)
@@ -431,14 +458,14 @@ router.post(
       res.status(404).json({ error: "Not found" });
       return;
     }
-    const [o] = await db
+    const [outcome] = await db
       .insert(caseOutcomesTable)
       .values({
         caseId: id,
         outcome: parsed.data.outcome,
-        photoUrl: parsed.data.photoUrl ?? null,
         notes: parsed.data.notes ?? null,
-        reportedByUserId: req.authedUser!.id,
+        photoUrl: parsed.data.photoUrl ?? null,
+        reportedByUserId: userId,
       })
       .returning();
     await db
@@ -449,10 +476,10 @@ router.post(
       caseId: id,
       fromStage: c.stage,
       toStage: "outcome_recorded",
-      byUserId: req.authedUser!.id,
+      byUserId: userId,
       notes: `Outcome: ${parsed.data.outcome}`,
     });
-    res.status(201).json(outcomeOut(o, req.authedUser!.name));
+    res.status(201).json(outcomeOut(outcome, req.authedUser!.name));
   },
 );
 
@@ -460,8 +487,10 @@ router.post(
   "/cases/:id/remake",
   requireLabStaff,
   async (req, res): Promise<void> => {
-    const id = parseId(req.params.id);
-    if (id == null) {
+    const id = Number(
+      Array.isArray(req.params.id) ? req.params.id[0] : req.params.id,
+    );
+    if (!Number.isFinite(id)) {
       res.status(400).json({ error: "Invalid id" });
       return;
     }
@@ -471,6 +500,7 @@ router.post(
       return;
     }
     const labId = req.authedUser!.labId;
+    const userId = req.authedUser!.id;
     const [parent] = await db
       .select()
       .from(casesTable)
@@ -479,24 +509,22 @@ router.post(
       res.status(404).json({ error: "Not found" });
       return;
     }
-    const newNum = await nextCaseNumber(labId);
-    const due = new Date();
-    due.setDate(due.getDate() + 5);
+    const caseNumber = await nextCaseNumber(labId);
     const [remake] = await db
       .insert(casesTable)
       .values({
         labId,
-        caseNumber: newNum,
+        caseNumber,
         dentistClientId: parent.dentistClientId,
         productId: parent.productId,
         patientInitials: parent.patientInitials,
+        dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
         stage: "new",
-        dueDate: due,
         isRemake: true,
         parentCaseId: parent.id,
         remakeReasonCode: parsed.data.reasonCode,
-        priority: "rush",
-        notes: parsed.data.notes ?? `Remake of ${parent.caseNumber}`,
+        notes: parsed.data.notes ?? null,
+        priority: "rescue",
       })
       .returning();
     // Copy tooth records
@@ -504,25 +532,40 @@ router.post(
       .select()
       .from(toothRecordsTable)
       .where(eq(toothRecordsTable.caseId, parent.id));
-    for (const t of teeth) {
-      await db.insert(toothRecordsTable).values({
-        caseId: remake.id,
-        toothNumberFdi: t.toothNumberFdi,
-        restorationType: t.restorationType,
-        shadeSystem: t.shadeSystem,
-        shadeCode: t.shadeCode,
-        marginDesign: t.marginDesign,
-      });
+    if (teeth.length) {
+      await db.insert(toothRecordsTable).values(
+        teeth.map((t) => ({
+          caseId: remake.id,
+          toothNumberFdi: t.toothNumberFdi,
+          restorationType: t.restorationType,
+          shadeSystem: t.shadeSystem,
+          shadeCode: t.shadeCode,
+          marginDesign: t.marginDesign,
+        })),
+      );
     }
     await db.insert(stageEventsTable).values({
       caseId: remake.id,
       fromStage: null,
       toStage: "new",
-      byUserId: req.authedUser!.id,
-      notes: `Remake created from ${parent.caseNumber} (${parsed.data.reasonCode})`,
+      byUserId: userId,
+      notes: `Remake of ${parent.caseNumber} (${parsed.data.reasonCode})`,
+    });
+    await db
+      .update(casesTable)
+      .set({ stage: "remake" })
+      .where(eq(casesTable.id, parent.id));
+    await db.insert(stageEventsTable).values({
+      caseId: parent.id,
+      fromStage: parent.stage,
+      toStage: "remake",
+      byUserId: userId,
+      notes: `Remake created as ${remake.caseNumber}`,
     });
     res.status(201).json(caseOut(remake));
   },
 );
+
+void caseFilesTable;
 
 export default router;

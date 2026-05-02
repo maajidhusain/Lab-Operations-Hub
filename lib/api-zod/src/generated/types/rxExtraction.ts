@@ -8,26 +8,22 @@
 import type { RxExtractedTooth } from "./rxExtractedTooth";
 
 export interface RxExtraction {
-  /** @nullable */
-  practiceName?: string | null;
-  /** @nullable */
-  dentistName?: string | null;
+  confidence: number;
   /** @nullable */
   patientInitials?: string | null;
   /** @nullable */
-  patientDob?: string | null;
+  dentistName?: string | null;
   /** @nullable */
-  productGuess?: string | null;
+  dueDate?: string | null;
   /** @nullable */
-  productId?: number | null;
+  shadeSystem?: string | null;
   /** @nullable */
-  dueDate?: Date | null;
+  shadeCode?: string | null;
+  /** @nullable */
+  specialInstructions?: string | null;
   teeth: RxExtractedTooth[];
-  rawText: string;
-  overallConfidence: number;
   missingFields: string[];
   ambiguities: string[];
   /** @nullable */
-  suggestedClarification?: string | null;
-  modelVersion: string;
+  suggestedClarificationDraft?: string | null;
 }

@@ -1,0 +1,241 @@
+import { Router, type IRouter } from "express";
+import { and, desc, eq, inArray, isNull, ne, notInArray } from "drizzle-orm";
+import {
+  db,
+  casesTable,
+  caseOutcomesTable,
+  caseMessagesTable,
+  prescriptionsTable,
+  toothRecordsTable,
+  caseFilesTable,
+  stageEventsTable,
+  dentistClientsTable,
+} from "@workspace/db";
+import { SubmitPortalCaseBody } from "@workspace/api-zod";
+import { requireDentist } from "../lib/auth";
+import { buildListItems, nextCaseNumber } from "../lib/case-helpers";
+
+const router: IRouter = Router();
+
+const OPEN_STAGES = [
+  "new",
+  "awaiting_clarification",
+  "design_cad",
+  "in_production",
+  "qc",
+  "shipped",
+];
+
+router.get("/portal/dashboard", requireDentist, async (req, res): Promise<void> => {
+  const dentistClientId = req.authedUser!.dentistClientId!;
+  const labId = req.authedUser!.labId;
+
+  const [dentist] = await db
+    .select()
+    .from(dentistClientsTable)
+    .where(eq(dentistClientsTable.id, dentistClientId));
+
+  const allCases = await db
+    .select()
+    .from(casesTable)
+    .where(
+      and(
+        eq(casesTable.labId, labId),
+        eq(casesTable.dentistClientId, dentistClientId),
+      ),
+    )
+    .orderBy(desc(casesTable.submittedAt));
+
+  const openCases = allCases.filter((c) => OPEN_STAGES.includes(c.stage));
+
+  // Pending clarifications: cases in awaiting_clarification stage
+  const pendingClarifs = allCases.filter(
+    (c) => c.stage === "awaiting_clarification",
+  );
+
+  // Ready for outcome: shipped/delivered without outcome
+  const shippedIds = allCases
+    .filter((c) => c.stage === "shipped" || c.stage === "delivered")
+    .map((c) => c.id);
+  const existingOutcomes = shippedIds.length
+    ? await db
+        .select({ caseId: caseOutcomesTable.caseId })
+        .from(caseOutcomesTable)
+        .where(inArray(caseOutcomesTable.caseId, shippedIds))
+    : [];
+  const outcomeSet = new Set(existingOutcomes.map((o) => o.caseId));
+  const readyForOutcome = allCases.filter(
+    (c) =>
+      (c.stage === "shipped" || c.stage === "delivered") &&
+      !outcomeSet.has(c.id),
+  );
+
+  // Stats
+  const totalCases = allCases.length;
+  const outcomes = await db
+    .select()
+    .from(caseOutcomesTable)
+    .where(
+      shippedIds.length
+        ? inArray(
+            caseOutcomesTable.caseId,
+            allCases.map((c) => c.id),
+          )
+        : eq(caseOutcomesTable.caseId, -1),
+    );
+  const outcomeCount = outcomes.length;
+  const firstPassCount = outcomes.filter(
+    (o) => o.outcome === "seated_well" || o.outcome === "minor_adjustment",
+  ).length;
+  const remakeCount = allCases.filter((c) => c.isRemake).length;
+
+  const [openItems, clarifItems, readyItems] = await Promise.all([
+    buildListItems(openCases, labId),
+    buildListItems(pendingClarifs, labId),
+    buildListItems(readyForOutcome, labId),
+  ]);
+
+  res.json({
+    dentistName: dentist?.dentistName ?? "Doctor",
+    practiceName: dentist?.practiceName ?? "Practice",
+    openCases: openItems,
+    pendingClarifications: clarifItems,
+    readyForOutcome: readyItems,
+    lifetimeStats: {
+      totalCases,
+      firstPassFitRate: outcomeCount
+        ? Number((firstPassCount / outcomeCount).toFixed(3))
+        : 0,
+      remakeRate: totalCases
+        ? Number((remakeCount / totalCases).toFixed(3))
+        : 0,
+    },
+  });
+});
+
+router.get("/portal/cases", requireDentist, async (req, res): Promise<void> => {
+  const dentistClientId = req.authedUser!.dentistClientId!;
+  const labId = req.authedUser!.labId;
+  const rows = await db
+    .select()
+    .from(casesTable)
+    .where(
+      and(
+        eq(casesTable.labId, labId),
+        eq(casesTable.dentistClientId, dentistClientId),
+      ),
+    )
+    .orderBy(desc(casesTable.submittedAt));
+  res.json(await buildListItems(rows, labId));
+});
+
+router.post(
+  "/portal/cases",
+  requireDentist,
+  async (req, res): Promise<void> => {
+    const parsed = SubmitPortalCaseBody.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.message });
+      return;
+    }
+    const dentistClientId = req.authedUser!.dentistClientId!;
+    const labId = req.authedUser!.labId;
+    const userId = req.authedUser!.id;
+    const caseNumber = await nextCaseNumber(labId);
+    const stage =
+      parsed.data.prescription &&
+      parsed.data.prescription.confidence < 0.7
+        ? "awaiting_clarification"
+        : "new";
+    const [created] = await db
+      .insert(casesTable)
+      .values({
+        labId,
+        caseNumber,
+        dentistClientId,
+        productId: parsed.data.productId,
+        patientInitials: parsed.data.patientInitials,
+        dueDate: new Date(parsed.data.dueDate),
+        stage,
+        priority: "standard",
+        notes: parsed.data.specialInstructions ?? null,
+      })
+      .returning();
+    if (parsed.data.teeth?.length) {
+      await db.insert(toothRecordsTable).values(
+        parsed.data.teeth.map((t) => ({
+          caseId: created.id,
+          toothNumberFdi: t.toothNumberFdi,
+          restorationType: t.restorationType,
+          shadeSystem: parsed.data.shadeSystem ?? "Vita Classical",
+          shadeCode: parsed.data.shadeCode ?? "A2",
+          marginDesign: t.marginDesign ?? null,
+        })),
+      );
+    }
+    if (parsed.data.rxImageDataUrl || parsed.data.rxRawText) {
+      await db.insert(caseFilesTable).values({
+        caseId: created.id,
+        fileType: "rx_photo",
+        filename: "rx-upload.jpg",
+        url: parsed.data.rxImageDataUrl ?? "",
+        source: "portal",
+        uploadedByUserId: userId,
+      });
+    }
+    if (parsed.data.dentistCadUrl) {
+      await db.insert(caseFilesTable).values({
+        caseId: created.id,
+        fileType: "dentist_cad",
+        filename: "dentist-cad.stl",
+        url: parsed.data.dentistCadUrl,
+        source: "portal",
+        uploadedByUserId: userId,
+      });
+    }
+    if (parsed.data.prescription) {
+      await db.insert(prescriptionsTable).values({
+        caseId: created.id,
+        rawText: parsed.data.rxRawText ?? null,
+        rawImageUrl: parsed.data.rxImageDataUrl ?? null,
+        aiStatus:
+          parsed.data.prescription.confidence < 0.7
+            ? "needs_clarification"
+            : "extracted",
+        aiConfidence: String(parsed.data.prescription.confidence),
+        missingFields: parsed.data.prescription.missingFields ?? [],
+        ambiguities: parsed.data.prescription.ambiguities ?? [],
+        clarificationDraft: parsed.data.prescription.clarificationDraft ?? null,
+      });
+    }
+    await db.insert(stageEventsTable).values({
+      caseId: created.id,
+      fromStage: null,
+      toStage: stage,
+      byUserId: userId,
+      notes: "Submitted via dentist portal",
+    });
+    res.status(201).json({
+      id: created.id,
+      caseNumber: created.caseNumber,
+      dentistClientId: created.dentistClientId,
+      productId: created.productId,
+      patientInitials: created.patientInitials,
+      stage: created.stage,
+      assignedTechnicianId: created.assignedTechnicianId,
+      dueDate: created.dueDate.toISOString(),
+      submittedAt: created.submittedAt.toISOString(),
+      isRemake: created.isRemake,
+      parentCaseId: created.parentCaseId,
+      priority: created.priority,
+      notes: created.notes,
+    });
+  },
+);
+
+void isNull;
+void ne;
+void notInArray;
+void caseMessagesTable;
+
+export default router;

@@ -7,5 +7,8 @@
  */
 
 export interface ExtractRxBody {
-  imageUrl: string;
+  /** @nullable */
+  imageDataUrl?: string | null;
+  /** @nullable */
+  rawText?: string | null;
 }

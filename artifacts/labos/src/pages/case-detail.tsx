@@ -1,0 +1,333 @@
+import { useGetCase, useListCaseMessages, useSendCaseMessage, useAdvanceCase, useAssignCase, useSendClarification, useCreateRemake, useListUsers, useGetMe, getGetCaseQueryKey, getListCaseMessagesQueryKey, getGetCaseQueryOptions } from "@workspace/api-client-react";
+import { Link, useLocation } from "wouter";
+import { useEffect, useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useQueryClient } from "@tanstack/react-query";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import { Send, FileText, Activity, MessageSquare, Plus, AlertCircle } from "lucide-react";
+
+export function CaseDetail({ id }: { id: number }) {
+  const { data: me, isLoading: isMeLoading } = useGetMe();
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!isMeLoading) {
+      if (!me) setLocation("/login");
+      else if (me.role === "dentist") setLocation("/portal");
+    }
+  }, [me, isMeLoading, setLocation]);
+
+  const { data: detail, isLoading } = useGetCase(id, { query: { queryKey: getGetCaseQueryKey(id), enabled: !!id && (!me || me.role !== 'dentist') }});
+  const { data: messages = [] } = useListCaseMessages(id, { query: { queryKey: getListCaseMessagesQueryKey(id), enabled: !!id && (!me || me.role !== 'dentist') }});
+  const { data: users } = useListUsers();
+
+  const assignCase = useAssignCase();
+  const advanceCase = useAdvanceCase();
+
+  if (isMeLoading || isLoading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-8 w-48 mb-2" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  if (!me || me.role === "dentist" || !detail) return null;
+
+  const handleAssign = (userId: string) => {
+    assignCase.mutate(
+      { id, data: { assignedTechnicianId: parseInt(userId) } },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getGetCaseQueryKey(id) });
+          toast({ title: "Assigned successfully" });
+        }
+      }
+    );
+  };
+
+  const handleAdvance = (stage: string) => {
+    advanceCase.mutate(
+      { id, data: { toStage: stage } },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getGetCaseQueryKey(id) });
+          toast({ title: "Stage advanced" });
+        }
+      }
+    );
+  };
+
+  const stages = ['new', 'awaiting_clarification', 'design_cad', 'in_production', 'qc', 'shipped', 'delivered', 'outcome_recorded', 'remake', 'cancelled'];
+
+  return (
+    <div className="space-y-6 animate-in fade-in duration-500">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-bold tracking-tight">{detail.case.caseNumber}</h1>
+            <Badge variant="outline" className="text-sm uppercase">{detail.case.stage.replace('_', ' ')}</Badge>
+            {detail.case.isRemake && <Badge variant="destructive" className="text-sm">Remake</Badge>}
+          </div>
+          <p className="text-muted-foreground mt-1">Patient: {detail.case.patientInitials} • Due: {new Date(detail.case.dueDate).toLocaleDateString()}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Select value={detail.case.stage} onValueChange={handleAdvance} disabled={advanceCase.isPending}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="Stage" />
+            </SelectTrigger>
+            <SelectContent>
+              {stages.map(s => <SelectItem key={s} value={s}>{s.replace('_', ' ')}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          
+          <Select value={detail.case.assignedTechnicianId?.toString() || ""} onValueChange={handleAssign} disabled={assignCase.isPending}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="Unassigned" />
+            </SelectTrigger>
+            <SelectContent>
+              {users?.map(u => <SelectItem key={u.id} value={u.id.toString()}>{u.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Prescription & Requirements</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="text-muted-foreground">Product:</span>
+                  <p className="font-medium">{detail.product.name}</p>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Dentist:</span>
+                  <p className="font-medium">{detail.dentist.dentistName} ({detail.dentist.practiceName})</p>
+                </div>
+                {detail.case.priority && (
+                  <div>
+                    <span className="text-muted-foreground">Priority:</span>
+                    <p className="font-medium capitalize">{detail.case.priority}</p>
+                  </div>
+                )}
+                {detail.case.notes && (
+                  <div className="col-span-2">
+                    <span className="text-muted-foreground">Notes:</span>
+                    <p className="font-medium whitespace-pre-wrap">{detail.case.notes}</p>
+                  </div>
+                )}
+              </div>
+
+              {detail.prescription && (
+                <div className="mt-6 p-4 bg-muted/50 rounded-lg border space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-medium flex items-center gap-2">
+                      <FileText className="h-4 w-4" /> AI Extracted Details
+                    </h4>
+                    <Badge variant={detail.prescription.aiConfidence > 0.8 ? "secondary" : "destructive"}>
+                      {(detail.prescription.aiConfidence * 100).toFixed(0)}% Confidence
+                    </Badge>
+                  </div>
+                  {detail.prescription.missingFields.length > 0 && (
+                    <div className="text-sm text-destructive flex items-start gap-2">
+                      <AlertCircle className="h-4 w-4 mt-0.5" />
+                      <div>
+                        <strong>Missing Fields:</strong>
+                        <ul className="list-disc list-inside pl-4">
+                          {detail.prescription.missingFields.map((f, i) => <li key={i}>{f}</li>)}
+                        </ul>
+                      </div>
+                    </div>
+                  )}
+                  {detail.prescription.ambiguities.length > 0 && (
+                    <div className="text-sm text-amber-600 flex items-start gap-2">
+                      <AlertCircle className="h-4 w-4 mt-0.5" />
+                      <div>
+                        <strong>Ambiguities:</strong>
+                        <ul className="list-disc list-inside pl-4">
+                          {detail.prescription.ambiguities.map((f, i) => <li key={i}>{f}</li>)}
+                        </ul>
+                      </div>
+                    </div>
+                  )}
+                  {detail.prescription.rawText && (
+                    <div className="text-sm">
+                      <span className="text-muted-foreground">Raw Text:</span>
+                      <p className="whitespace-pre-wrap mt-1 p-2 bg-background border rounded font-mono text-xs">{detail.prescription.rawText}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Tabs defaultValue="teeth" className="w-full">
+            <TabsList>
+              <TabsTrigger value="teeth">Tooth Chart</TabsTrigger>
+              <TabsTrigger value="files">Files ({detail.files.length})</TabsTrigger>
+              <TabsTrigger value="history">History</TabsTrigger>
+            </TabsList>
+            <TabsContent value="teeth" className="p-4 border rounded-md mt-2 bg-card">
+              <div className="text-center py-8 text-muted-foreground">
+                {detail.toothRecords.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-8 max-w-2xl mx-auto">
+                    <div>
+                      <h4 className="mb-2 font-medium">Upper</h4>
+                      <div className="flex flex-wrap gap-2 justify-center">
+                        {[18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28].map(num => {
+                          const hasRecord = detail.toothRecords.find((t) => t.toothNumberFdi === num);
+                          return (
+                            <div key={num} className={`w-8 h-8 rounded flex items-center justify-center text-xs border ${hasRecord ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/30 border-border text-muted-foreground'}`}>
+                              {num}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div>
+                      <h4 className="mb-2 font-medium">Lower</h4>
+                      <div className="flex flex-wrap gap-2 justify-center">
+                        {[48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38].map(num => {
+                          const hasRecord = detail.toothRecords.find((t) => t.toothNumberFdi === num);
+                          return (
+                            <div key={num} className={`w-8 h-8 rounded flex items-center justify-center text-xs border ${hasRecord ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/30 border-border text-muted-foreground'}`}>
+                              {num}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                ) : "No teeth specified"}
+              </div>
+            </TabsContent>
+            <TabsContent value="files" className="p-4 border rounded-md mt-2 bg-card space-y-2">
+              {detail.files.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">No files uploaded.</div>
+              ) : (
+                detail.files.map(f => (
+                  <div key={f.id} className="flex items-center justify-between p-3 border rounded hover:bg-muted/50">
+                    <div className="flex items-center gap-3">
+                      <FileText className="h-5 w-5 text-muted-foreground" />
+                      <div>
+                        <a href={f.url} target="_blank" rel="noreferrer" className="font-medium hover:underline">{f.filename}</a>
+                        <p className="text-xs text-muted-foreground">{f.fileType.replace('_', ' ')} • {new Date(f.uploadedAt).toLocaleDateString()}</p>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </TabsContent>
+            <TabsContent value="history" className="p-4 border rounded-md mt-2 bg-card">
+              <div className="space-y-4">
+                {detail.stageHistory.map((e, i) => (
+                  <div key={e.id} className="flex gap-4 items-start relative pb-4">
+                    {i !== detail.stageHistory.length - 1 && <div className="absolute top-6 left-2 bottom-0 w-px bg-border" />}
+                    <div className="w-4 h-4 mt-1 rounded-full bg-primary/20 border-2 border-primary shrink-0 z-10" />
+                    <div>
+                      <p className="text-sm"><span className="font-medium">{e.byUserName}</span> changed stage to <Badge variant="outline" className="text-[10px] uppercase">{e.toStage.replace('_', ' ')}</Badge></p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{new Date(e.at).toLocaleString()}</p>
+                      {e.notes && <p className="text-sm mt-1 bg-muted/50 p-2 rounded">{e.notes}</p>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        <div className="space-y-6">
+          <Card className="h-[600px] flex flex-col">
+            <CardHeader className="pb-4">
+              <CardTitle className="flex items-center gap-2">
+                <MessageSquare className="h-5 w-5" />
+                Messages
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex-1 flex flex-col overflow-hidden p-0">
+              <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                {messages.length === 0 ? (
+                  <div className="text-center text-muted-foreground py-8">No messages yet.</div>
+                ) : (
+                  messages.map((m) => (
+                    <div key={m.id} className={`flex flex-col max-w-[85%] ${m.senderRole === 'dentist' ? 'self-start items-start' : 'self-end items-end ml-auto'}`}>
+                      <span className="text-[10px] text-muted-foreground mb-1 px-1">{m.senderName} • {new Date(m.at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                      <div className={`p-3 rounded-lg text-sm ${m.senderRole === 'dentist' ? 'bg-muted' : m.isClarificationRequest ? 'bg-amber-100 text-amber-900' : 'bg-primary text-primary-foreground'}`}>
+                        {m.body}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+              <div className="p-4 border-t bg-muted/20">
+                <MessageInput caseId={id} />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MessageInput({ caseId }: { caseId: number }) {
+  const [body, setBody] = useState("");
+  const [isClarification, setIsClarification] = useState(false);
+  const sendMessage = useSendCaseMessage();
+  const sendClarification = useSendClarification();
+  const queryClient = useQueryClient();
+
+  const handleSend = () => {
+    if (!body.trim()) return;
+    
+    if (isClarification) {
+      sendClarification.mutate({ id: caseId, data: { body } }, {
+        onSuccess: () => {
+          setBody("");
+          setIsClarification(false);
+          queryClient.invalidateQueries({ queryKey: getGetCaseQueryKey(caseId) });
+        }
+      });
+    } else {
+      sendMessage.mutate({ id: caseId, data: { body, isClarificationRequest: false } }, {
+        onSuccess: () => {
+          setBody("");
+          queryClient.invalidateQueries({ queryKey: getGetCaseQueryKey(caseId) });
+        }
+      });
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <Textarea 
+        placeholder="Type a message..." 
+        value={body} 
+        onChange={e => setBody(e.target.value)}
+        className="resize-none h-20"
+      />
+      <div className="flex items-center justify-between">
+        <label className="flex items-center gap-2 text-sm cursor-pointer">
+          <input type="checkbox" checked={isClarification} onChange={e => setIsClarification(e.target.checked)} className="rounded border-gray-300" />
+          Mark as Clarification Request
+        </label>
+        <Button onClick={handleSend} disabled={sendMessage.isPending || sendClarification.isPending || !body.trim()} size="sm">
+          <Send className="h-4 w-4 mr-2" /> Send
+        </Button>
+      </div>
+    </div>
+  );
+}

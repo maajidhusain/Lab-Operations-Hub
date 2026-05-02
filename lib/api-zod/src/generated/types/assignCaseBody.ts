@@ -7,5 +7,5 @@
  */
 
 export interface AssignCaseBody {
-  technicianId: number;
+  assignedTechnicianId: number;
 }

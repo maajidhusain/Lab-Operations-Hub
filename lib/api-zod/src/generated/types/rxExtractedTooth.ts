@@ -9,9 +9,8 @@
 export interface RxExtractedTooth {
   toothNumberFdi: number;
   restorationType: string;
-  shadeSystem: string;
-  shadeCode: string;
   /** @nullable */
-  marginDesign?: string | null;
-  confidence: number;
+  productSuggestion?: string | null;
+  /** @nullable */
+  notes?: string | null;
 }

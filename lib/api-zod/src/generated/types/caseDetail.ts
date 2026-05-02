@@ -7,7 +7,6 @@
  */
 import type { Case } from "./case";
 import type { CaseFile } from "./caseFile";
-import type { CaseMessage } from "./caseMessage";
 import type { CaseOutcome } from "./caseOutcome";
 import type { DentistClient } from "./dentistClient";
 import type { Prescription } from "./prescription";
@@ -20,11 +19,12 @@ export interface CaseDetail {
   case: Case;
   product: Product;
   dentist: DentistClient;
-  assignedTechnician?: User;
-  teeth: ToothRecord[];
+  technician?: User;
+  toothRecords: ToothRecord[];
   files: CaseFile[];
   prescription?: Prescription;
-  events: StageEvent[];
+  stageHistory: StageEvent[];
   outcome?: CaseOutcome;
-  messages: CaseMessage[];
+  /** @nullable */
+  parentCaseId?: number | null;
 }

@@ -773,9 +773,9 @@ components:
         id: { type: integer }
         caseNumber: { type: string }
         stage: { type: string }
-        priority: { type: string }
+        priority: { type: ["string", "null"] }
         dueDate: { type: string, format: date-time }
-        submittedAt: { type: string, format: date-time }
+        submittedAt: { type: ["string", "null"], format: date-time }
         patientInitials: { type: string }
         isRemake: { type: boolean }
         productName: { type: string }
@@ -783,21 +783,20 @@ components:
         practiceName: { type: string }
         assignedTechnicianName: { type: ["string", "null"] }
         dentistPreferences: { type: ["string", "null"] }
-        hasUnreadMessages: { type: boolean }
+        hasUnreadMessages: { type: ["boolean", "null"] }
+        hasPendingClarification: { type: boolean }
       required:
         [
           id,
           caseNumber,
           stage,
-          priority,
           dueDate,
-          submittedAt,
           patientInitials,
           isRemake,
           productName,
           dentistName,
           practiceName,
-          hasUnreadMessages,
+          hasPendingClarification,
         ]
 
     CaseDetail:
@@ -806,22 +805,20 @@ components:
         case: { $ref: "#/components/schemas/Case" }
         product: { $ref: "#/components/schemas/Product" }
         dentist: { $ref: "#/components/schemas/DentistClient" }
-        assignedTechnician: { $ref: "#/components/schemas/User" }
-        teeth:
+        technician: { $ref: "#/components/schemas/User" }
+        toothRecords:
           type: array
           items: { $ref: "#/components/schemas/ToothRecord" }
         files:
           type: array
           items: { $ref: "#/components/schemas/CaseFile" }
         prescription: { $ref: "#/components/schemas/Prescription" }
-        events:
+        stageHistory:
           type: array
           items: { $ref: "#/components/schemas/StageEvent" }
         outcome: { $ref: "#/components/schemas/CaseOutcome" }
-        messages:
-          type: array
-          items: { $ref: "#/components/schemas/CaseMessage" }
-      required: [case, product, dentist, teeth, files, events, messages]
+        parentCaseId: { type: ["integer", "null"] }
+      required: [case, product, dentist, toothRecords, files, stageHistory]
 
     ToothInput:
       type: object
@@ -866,8 +863,8 @@ components:
     AssignCaseBody:
       type: object
       properties:
-        technicianId: { type: integer }
-      required: [technicianId]
+        assignedTechnicianId: { type: integer }
+      required: [assignedTechnicianId]
 
     SendCaseMessageBody:
       type: object
@@ -902,45 +899,40 @@ components:
     ExtractRxBody:
       type: object
       properties:
-        imageUrl: { type: string }
-      required: [imageUrl]
+        imageDataUrl: { type: ["string", "null"] }
+        rawText: { type: ["string", "null"] }
 
     RxExtractedTooth:
       type: object
       properties:
         toothNumberFdi: { type: integer }
         restorationType: { type: string }
-        shadeSystem: { type: string }
-        shadeCode: { type: string }
-        marginDesign: { type: ["string", "null"] }
-        confidence: { type: number }
-      required: [toothNumberFdi, restorationType, shadeSystem, shadeCode, confidence]
+        productSuggestion: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+      required: [toothNumberFdi, restorationType]
 
     RxExtraction:
       type: object
       properties:
-        practiceName: { type: ["string", "null"] }
-        dentistName: { type: ["string", "null"] }
+        confidence: { type: number }
         patientInitials: { type: ["string", "null"] }
-        patientDob: { type: ["string", "null"] }
-        productGuess: { type: ["string", "null"] }
-        productId: { type: ["integer", "null"] }
-        dueDate: { type: ["string", "null"], format: date-time }
+        dentistName: { type: ["string", "null"] }
+        dueDate: { type: ["string", "null"] }
+        shadeSystem: { type: ["string", "null"] }
+        shadeCode: { type: ["string", "null"] }
+        specialInstructions: { type: ["string", "null"] }
         teeth:
           type: array
           items: { $ref: "#/components/schemas/RxExtractedTooth" }
-        rawText: { type: string }
-        overallConfidence: { type: number }
         missingFields:
           type: array
           items: { type: string }
         ambiguities:
           type: array
           items: { type: string }
-        suggestedClarification: { type: ["string", "null"] }
-        modelVersion: { type: string }
+        suggestedClarificationDraft: { type: ["string", "null"] }
       required:
-        [teeth, rawText, overallConfidence, missingFields, ambiguities, modelVersion]
+        [confidence, teeth, missingFields, ambiguities]
 
     SubmitPortalCaseBody:
       type: object
@@ -949,19 +941,42 @@ components:
         patientInitials: { type: string }
         patientDob: { type: ["string", "null"], format: date }
         dueDate: { type: string, format: date-time }
-        priority: { type: string }
+        priority: { type: ["string", "null"] }
         notes: { type: ["string", "null"] }
+        shadeSystem: { type: ["string", "null"] }
+        shadeCode: { type: ["string", "null"] }
+        specialInstructions: { type: ["string", "null"] }
         teeth:
           type: array
-          items: { $ref: "#/components/schemas/ToothInput" }
-        rxImageUrl: { type: ["string", "null"] }
-        rxExtraction: { $ref: "#/components/schemas/RxExtraction" }
-        cadFileUrl: { type: ["string", "null"] }
-      required: [productId, patientInitials, dueDate, priority, teeth]
+          items:
+            type: object
+            properties:
+              toothNumberFdi: { type: integer }
+              restorationType: { type: string }
+              marginDesign: { type: ["string", "null"] }
+            required: [toothNumberFdi, restorationType]
+        rxImageDataUrl: { type: ["string", "null"] }
+        rxRawText: { type: ["string", "null"] }
+        prescription:
+          type: object
+          properties:
+            confidence: { type: number }
+            missingFields:
+              type: array
+              items: { type: string }
+            ambiguities:
+              type: array
+              items: { type: string }
+            clarificationDraft: { type: ["string", "null"] }
+          required: [confidence, missingFields, ambiguities]
+        dentistCadUrl: { type: ["string", "null"] }
+      required: [productId, patientInitials, dueDate, teeth]
 
     PortalDashboard:
       type: object
       properties:
+        dentistName: { type: string }
+        practiceName: { type: string }
         openCases: { type: integer }
         clarificationsPending: { type: integer }
         readyToReview: { type: integer }
@@ -971,7 +986,24 @@ components:
         recentCases:
           type: array
           items: { $ref: "#/components/schemas/CaseListItem" }
-      required: [openCases, clarificationsPending, readyToReview, fitPromptCases, recentCases]
+        lifetimeStats:
+          type: object
+          properties:
+            totalCases: { type: integer }
+            firstPassFitRate: { type: number }
+            remakeRate: { type: number }
+          required: [totalCases, firstPassFitRate, remakeRate]
+      required:
+        [
+          dentistName,
+          practiceName,
+          openCases,
+          clarificationsPending,
+          readyToReview,
+          fitPromptCases,
+          recentCases,
+          lifetimeStats,
+        ]
 
     InvoiceLineItem:
       type: object

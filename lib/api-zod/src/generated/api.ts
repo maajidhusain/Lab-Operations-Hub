@@ -192,9 +192,9 @@ export const ListCasesResponseItem = zod.object({
   id: zod.number(),
   caseNumber: zod.string(),
   stage: zod.string(),
-  priority: zod.string(),
+  priority: zod.string().nullish(),
   dueDate: zod.coerce.date(),
-  submittedAt: zod.coerce.date(),
+  submittedAt: zod.coerce.date().nullish(),
   patientInitials: zod.string(),
   isRemake: zod.boolean(),
   productName: zod.string(),
@@ -202,7 +202,8 @@ export const ListCasesResponseItem = zod.object({
   practiceName: zod.string(),
   assignedTechnicianName: zod.string().nullish(),
   dentistPreferences: zod.string().nullish(),
-  hasUnreadMessages: zod.boolean(),
+  hasUnreadMessages: zod.boolean().nullish(),
+  hasPendingClarification: zod.boolean(),
 });
 export const ListCasesResponse = zod.array(ListCasesResponseItem);
 
@@ -275,7 +276,7 @@ export const GetCaseResponse = zod.object({
     pmsExternalId: zod.string().nullish(),
     avatarUrl: zod.string().nullish(),
   }),
-  assignedTechnician: zod
+  technician: zod
     .object({
       id: zod.number(),
       email: zod.string(),
@@ -285,7 +286,7 @@ export const GetCaseResponse = zod.object({
       avatarUrl: zod.string().nullish(),
     })
     .optional(),
-  teeth: zod.array(
+  toothRecords: zod.array(
     zod.object({
       id: zod.number(),
       toothNumberFdi: zod.number(),
@@ -326,7 +327,7 @@ export const GetCaseResponse = zod.object({
       modelVersion: zod.string(),
     })
     .optional(),
-  events: zod.array(
+  stageHistory: zod.array(
     zod.object({
       id: zod.number(),
       fromStage: zod.string().nullish(),
@@ -352,17 +353,7 @@ export const GetCaseResponse = zod.object({
       reportedByName: zod.string(),
     })
     .optional(),
-  messages: zod.array(
-    zod.object({
-      id: zod.number(),
-      caseId: zod.number(),
-      senderName: zod.string(),
-      senderRole: zod.string(),
-      body: zod.string(),
-      isClarificationRequest: zod.boolean(),
-      at: zod.coerce.date(),
-    }),
-  ),
+  parentCaseId: zod.number().nullish(),
 });
 
 /**
@@ -439,7 +430,7 @@ export const AssignCaseParams = zod.object({
 });
 
 export const AssignCaseBody = zod.object({
-  technicianId: zod.number(),
+  assignedTechnicianId: zod.number(),
 });
 
 export const AssignCaseResponse = zod.object({
@@ -557,39 +548,37 @@ export const CreateRemakeBody = zod.object({
  * @summary Extract structured Rx fields from a paper Rx photo using Claude vision
  */
 export const ExtractRxBody = zod.object({
-  imageUrl: zod.string(),
+  imageDataUrl: zod.string().nullish(),
+  rawText: zod.string().nullish(),
 });
 
 export const ExtractRxResponse = zod.object({
-  practiceName: zod.string().nullish(),
-  dentistName: zod.string().nullish(),
+  confidence: zod.number(),
   patientInitials: zod.string().nullish(),
-  patientDob: zod.string().nullish(),
-  productGuess: zod.string().nullish(),
-  productId: zod.number().nullish(),
-  dueDate: zod.coerce.date().nullish(),
+  dentistName: zod.string().nullish(),
+  dueDate: zod.string().nullish(),
+  shadeSystem: zod.string().nullish(),
+  shadeCode: zod.string().nullish(),
+  specialInstructions: zod.string().nullish(),
   teeth: zod.array(
     zod.object({
       toothNumberFdi: zod.number(),
       restorationType: zod.string(),
-      shadeSystem: zod.string(),
-      shadeCode: zod.string(),
-      marginDesign: zod.string().nullish(),
-      confidence: zod.number(),
+      productSuggestion: zod.string().nullish(),
+      notes: zod.string().nullish(),
     }),
   ),
-  rawText: zod.string(),
-  overallConfidence: zod.number(),
   missingFields: zod.array(zod.string()),
   ambiguities: zod.array(zod.string()),
-  suggestedClarification: zod.string().nullish(),
-  modelVersion: zod.string(),
+  suggestedClarificationDraft: zod.string().nullish(),
 });
 
 /**
  * @summary Dentist portal dashboard (open cases, fit-prompt banner, clarifications)
  */
 export const GetPortalDashboardResponse = zod.object({
+  dentistName: zod.string(),
+  practiceName: zod.string(),
   openCases: zod.number(),
   clarificationsPending: zod.number(),
   readyToReview: zod.number(),
@@ -598,9 +587,9 @@ export const GetPortalDashboardResponse = zod.object({
       id: zod.number(),
       caseNumber: zod.string(),
       stage: zod.string(),
-      priority: zod.string(),
+      priority: zod.string().nullish(),
       dueDate: zod.coerce.date(),
-      submittedAt: zod.coerce.date(),
+      submittedAt: zod.coerce.date().nullish(),
       patientInitials: zod.string(),
       isRemake: zod.boolean(),
       productName: zod.string(),
@@ -608,7 +597,8 @@ export const GetPortalDashboardResponse = zod.object({
       practiceName: zod.string(),
       assignedTechnicianName: zod.string().nullish(),
       dentistPreferences: zod.string().nullish(),
-      hasUnreadMessages: zod.boolean(),
+      hasUnreadMessages: zod.boolean().nullish(),
+      hasPendingClarification: zod.boolean(),
     }),
   ),
   recentCases: zod.array(
@@ -616,9 +606,9 @@ export const GetPortalDashboardResponse = zod.object({
       id: zod.number(),
       caseNumber: zod.string(),
       stage: zod.string(),
-      priority: zod.string(),
+      priority: zod.string().nullish(),
       dueDate: zod.coerce.date(),
-      submittedAt: zod.coerce.date(),
+      submittedAt: zod.coerce.date().nullish(),
       patientInitials: zod.string(),
       isRemake: zod.boolean(),
       productName: zod.string(),
@@ -626,9 +616,15 @@ export const GetPortalDashboardResponse = zod.object({
       practiceName: zod.string(),
       assignedTechnicianName: zod.string().nullish(),
       dentistPreferences: zod.string().nullish(),
-      hasUnreadMessages: zod.boolean(),
+      hasUnreadMessages: zod.boolean().nullish(),
+      hasPendingClarification: zod.boolean(),
     }),
   ),
+  lifetimeStats: zod.object({
+    totalCases: zod.number(),
+    firstPassFitRate: zod.number(),
+    remakeRate: zod.number(),
+  }),
 });
 
 /**
@@ -638,9 +634,9 @@ export const ListPortalCasesResponseItem = zod.object({
   id: zod.number(),
   caseNumber: zod.string(),
   stage: zod.string(),
-  priority: zod.string(),
+  priority: zod.string().nullish(),
   dueDate: zod.coerce.date(),
-  submittedAt: zod.coerce.date(),
+  submittedAt: zod.coerce.date().nullish(),
   patientInitials: zod.string(),
   isRemake: zod.boolean(),
   productName: zod.string(),
@@ -648,7 +644,8 @@ export const ListPortalCasesResponseItem = zod.object({
   practiceName: zod.string(),
   assignedTechnicianName: zod.string().nullish(),
   dentistPreferences: zod.string().nullish(),
-  hasUnreadMessages: zod.boolean(),
+  hasUnreadMessages: zod.boolean().nullish(),
+  hasPendingClarification: zod.boolean(),
 });
 export const ListPortalCasesResponse = zod.array(ListPortalCasesResponseItem);
 
@@ -660,46 +657,29 @@ export const SubmitPortalCaseBody = zod.object({
   patientInitials: zod.string(),
   patientDob: zod.coerce.date().nullish(),
   dueDate: zod.coerce.date(),
-  priority: zod.string(),
+  priority: zod.string().nullish(),
   notes: zod.string().nullish(),
+  shadeSystem: zod.string().nullish(),
+  shadeCode: zod.string().nullish(),
+  specialInstructions: zod.string().nullish(),
   teeth: zod.array(
     zod.object({
       toothNumberFdi: zod.number(),
       restorationType: zod.string(),
-      shadeSystem: zod.string(),
-      shadeCode: zod.string(),
       marginDesign: zod.string().nullish(),
     }),
   ),
-  rxImageUrl: zod.string().nullish(),
-  rxExtraction: zod
+  rxImageDataUrl: zod.string().nullish(),
+  rxRawText: zod.string().nullish(),
+  prescription: zod
     .object({
-      practiceName: zod.string().nullish(),
-      dentistName: zod.string().nullish(),
-      patientInitials: zod.string().nullish(),
-      patientDob: zod.string().nullish(),
-      productGuess: zod.string().nullish(),
-      productId: zod.number().nullish(),
-      dueDate: zod.coerce.date().nullish(),
-      teeth: zod.array(
-        zod.object({
-          toothNumberFdi: zod.number(),
-          restorationType: zod.string(),
-          shadeSystem: zod.string(),
-          shadeCode: zod.string(),
-          marginDesign: zod.string().nullish(),
-          confidence: zod.number(),
-        }),
-      ),
-      rawText: zod.string(),
-      overallConfidence: zod.number(),
+      confidence: zod.number(),
       missingFields: zod.array(zod.string()),
       ambiguities: zod.array(zod.string()),
-      suggestedClarification: zod.string().nullish(),
-      modelVersion: zod.string(),
+      clarificationDraft: zod.string().nullish(),
     })
     .optional(),
-  cadFileUrl: zod.string().nullish(),
+  dentistCadUrl: zod.string().nullish(),
 });
 
 /**
@@ -838,9 +818,9 @@ export const GetAdminDashboardResponse = zod.object({
       id: zod.number(),
       caseNumber: zod.string(),
       stage: zod.string(),
-      priority: zod.string(),
+      priority: zod.string().nullish(),
       dueDate: zod.coerce.date(),
-      submittedAt: zod.coerce.date(),
+      submittedAt: zod.coerce.date().nullish(),
       patientInitials: zod.string(),
       isRemake: zod.boolean(),
       productName: zod.string(),
@@ -848,7 +828,8 @@ export const GetAdminDashboardResponse = zod.object({
       practiceName: zod.string(),
       assignedTechnicianName: zod.string().nullish(),
       dentistPreferences: zod.string().nullish(),
-      hasUnreadMessages: zod.boolean(),
+      hasUnreadMessages: zod.boolean().nullish(),
+      hasPendingClarification: zod.boolean(),
     }),
   ),
   dueSoon: zod.array(
@@ -856,9 +837,9 @@ export const GetAdminDashboardResponse = zod.object({
       id: zod.number(),
       caseNumber: zod.string(),
       stage: zod.string(),
-      priority: zod.string(),
+      priority: zod.string().nullish(),
       dueDate: zod.coerce.date(),
-      submittedAt: zod.coerce.date(),
+      submittedAt: zod.coerce.date().nullish(),
       patientInitials: zod.string(),
       isRemake: zod.boolean(),
       productName: zod.string(),
@@ -866,7 +847,8 @@ export const GetAdminDashboardResponse = zod.object({
       practiceName: zod.string(),
       assignedTechnicianName: zod.string().nullish(),
       dentistPreferences: zod.string().nullish(),
-      hasUnreadMessages: zod.boolean(),
+      hasUnreadMessages: zod.boolean().nullish(),
+      hasPendingClarification: zod.boolean(),
     }),
   ),
   recentActivity: zod.array(

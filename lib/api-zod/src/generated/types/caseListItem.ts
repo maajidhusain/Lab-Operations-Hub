@@ -10,9 +10,11 @@ export interface CaseListItem {
   id: number;
   caseNumber: string;
   stage: string;
-  priority: string;
+  /** @nullable */
+  priority?: string | null;
   dueDate: Date;
-  submittedAt: Date;
+  /** @nullable */
+  submittedAt?: Date | null;
   patientInitials: string;
   isRemake: boolean;
   productName: string;
@@ -22,5 +24,7 @@ export interface CaseListItem {
   assignedTechnicianName?: string | null;
   /** @nullable */
   dentistPreferences?: string | null;
-  hasUnreadMessages: boolean;
+  /** @nullable */
+  hasUnreadMessages?: boolean | null;
+  hasPendingClarification: boolean;
 }

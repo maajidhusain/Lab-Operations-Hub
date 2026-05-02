@@ -47,7 +47,7 @@ export function PortalLogin() {
       onError: (error) => {
         toast({
           title: "Login failed",
-          description: error.error || "Please check your credentials and try again.",
+          description: (error as any)?.message || "Please check your credentials and try again.",
           variant: "destructive",
         });
       },

@@ -6,11 +6,15 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CaseListItem } from "./caseListItem";
+import type { PortalDashboardLifetimeStats } from "./portalDashboardLifetimeStats";
 
 export interface PortalDashboard {
+  dentistName: string;
+  practiceName: string;
   openCases: number;
   clarificationsPending: number;
   readyToReview: number;
   fitPromptCases: CaseListItem[];
   recentCases: CaseListItem[];
+  lifetimeStats: PortalDashboardLifetimeStats;
 }
