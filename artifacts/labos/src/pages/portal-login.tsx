@@ -75,17 +75,25 @@ export function PortalLogin() {
   const dentistAccounts = demoAccounts?.filter(a => a.role === 'dentist') || [];
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md space-y-8">
+    <div
+      className="relative min-h-screen w-full bg-cover bg-center bg-no-repeat bg-fixed flex items-start justify-center pt-16 md:pt-24 pb-10 px-4"
+      style={{ backgroundImage: "url('/landing-bg.jpg')" }}
+    >
+      <div className="absolute inset-0 bg-gradient-to-b from-white/40 via-white/10 to-white/0 pointer-events-none" />
+      <div className="relative w-full max-w-md space-y-6">
         <div className="text-center">
-          <div className="mx-auto w-12 h-12 bg-secondary text-secondary-foreground rounded-xl flex items-center justify-center font-bold text-xl mb-4">
+          <div className="inline-flex items-center gap-2 mb-4 px-3 py-1 rounded-full bg-white/70 backdrop-blur-sm border border-primary/20 text-xs font-semibold text-primary tracking-wide uppercase shadow-sm">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+            Precision Dental Lab
+          </div>
+          <div className="mx-auto w-14 h-14 bg-white/85 backdrop-blur-md text-primary rounded-2xl flex items-center justify-center font-extrabold text-2xl mb-4 shadow-lg shadow-primary/10 border border-primary/20">
             L
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">Dentist Portal</h1>
-          <p className="text-muted-foreground text-sm mt-2">Sign in to manage your cases</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-foreground drop-shadow-sm">Dentist Portal</h1>
+          <p className="text-foreground/70 text-sm mt-2">Sign in to manage your cases</p>
         </div>
 
-        <Card className="border-0 shadow-2xl shadow-black/5">
+        <Card className="border border-white/60 shadow-2xl shadow-primary/15 bg-white/90 backdrop-blur-md">
           <CardContent className="pt-6">
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">

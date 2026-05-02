@@ -54,6 +54,8 @@ export function PortalLayout({ children }: PortalLayoutProps) {
     return null;
   }
 
+  const isSubmit = location === "/portal/submit";
+
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full bg-background">
@@ -131,9 +133,13 @@ export function PortalLayout({ children }: PortalLayoutProps) {
             </Button>
             <span className="font-semibold text-sm">LabOS Portal</span>
           </div>
-          <div className="flex-1 p-6 md:p-8 max-w-5xl mx-auto w-full">
-            {children}
-          </div>
+          {isSubmit ? (
+            <div className="flex-1">{children}</div>
+          ) : (
+            <div className="flex-1 p-6 md:p-8 max-w-5xl mx-auto w-full">
+              {children}
+            </div>
+          )}
         </main>
       </div>
     </SidebarProvider>

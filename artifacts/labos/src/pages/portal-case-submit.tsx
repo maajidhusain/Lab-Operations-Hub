@@ -182,23 +182,36 @@ export function PortalCaseSubmit() {
   if (isMeLoading || !me || me.role !== "dentist") return null;
 
   return (
-    <div className="max-w-4xl mx-auto py-8 animate-in fade-in duration-500">
-      <div className="mb-8 text-center">
-        <h1 className="text-4xl font-extrabold tracking-tight mb-3">Submit a New Case</h1>
-        <p className="text-xl text-muted-foreground">Upload your prescription and let our AI do the data entry.</p>
-      </div>
+    <div
+      className="min-h-screen w-full bg-cover bg-center bg-no-repeat bg-fixed"
+      style={{ backgroundImage: "url('/landing-bg.jpg')" }}
+    >
+      <div className="min-h-screen w-full bg-gradient-to-b from-white/40 via-white/10 to-white/0">
+        <div className="max-w-4xl mx-auto pt-10 pb-16 px-4 md:px-6 animate-in fade-in duration-500">
+          <div className="mb-8 text-center">
+            <div className="inline-flex items-center gap-2 mb-4 px-3 py-1 rounded-full bg-white/70 backdrop-blur-sm border border-primary/20 text-xs font-semibold text-primary tracking-wide uppercase shadow-sm">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+              Precision Dental Lab — Dentist Portal
+            </div>
+            <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight mb-3 text-foreground drop-shadow-sm">
+              Submit a New Case
+            </h1>
+            <p className="text-lg md:text-xl text-foreground/70 max-w-2xl mx-auto">
+              Upload your prescription and let our AI do the data entry.
+            </p>
+          </div>
 
-      <div className="flex justify-center mb-8 relative">
-        <div className="absolute top-1/2 left-0 w-full h-0.5 bg-muted/50 -z-10 -translate-y-1/2" />
-        <div className="flex justify-between w-full max-w-sm">
-          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg border-4 transition-colors duration-500 bg-background ${step >= 1 ? 'border-primary text-primary' : 'border-muted text-muted-foreground'}`}>1</div>
-          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg border-4 transition-colors duration-500 bg-background ${step >= 2 ? 'border-primary text-primary' : 'border-muted text-muted-foreground'}`}>2</div>
-          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg border-4 transition-colors duration-500 bg-background ${step >= 3 ? 'border-primary text-primary' : 'border-muted text-muted-foreground'}`}>3</div>
-        </div>
-      </div>
+          <div className="flex justify-center mb-8 relative">
+            <div className="absolute top-1/2 left-0 w-full h-0.5 bg-primary/15 -z-10 -translate-y-1/2" />
+            <div className="flex justify-between w-full max-w-sm">
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg border-4 transition-colors duration-500 shadow-sm ${step >= 1 ? 'border-primary text-primary bg-white' : 'border-primary/20 text-muted-foreground bg-white/70'}`}>1</div>
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg border-4 transition-colors duration-500 shadow-sm ${step >= 2 ? 'border-primary text-primary bg-white' : 'border-primary/20 text-muted-foreground bg-white/70'}`}>2</div>
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg border-4 transition-colors duration-500 shadow-sm ${step >= 3 ? 'border-primary text-primary bg-white' : 'border-primary/20 text-muted-foreground bg-white/70'}`}>3</div>
+            </div>
+          </div>
 
       {step === 1 && (
-        <Card className="border-2 border-primary/10 shadow-lg animate-in slide-in-from-bottom-8 duration-500 fade-in">
+        <Card className="border border-white/60 shadow-xl shadow-primary/10 bg-white/85 backdrop-blur-md animate-in slide-in-from-bottom-8 duration-500 fade-in">
           <CardHeader className="text-center pb-2">
             <CardTitle className="text-2xl">Upload Prescription</CardTitle>
             <CardDescription className="text-base">Take a photo of your paper Rx, or paste your clinical notes.</CardDescription>
@@ -262,7 +275,7 @@ export function PortalCaseSubmit() {
       )}
 
       {step === 2 && (
-        <Card className="border-0 shadow-none bg-transparent animate-in zoom-in-95 duration-500">
+        <Card className="border-0 shadow-none bg-white/60 backdrop-blur-sm rounded-2xl animate-in zoom-in-95 duration-500">
           <CardContent className="flex flex-col items-center justify-center py-20">
             <div className="relative w-24 h-24 mb-8">
               <div className="absolute inset-0 border-4 border-primary/20 rounded-full animate-[spin_3s_linear_infinite]" />
@@ -286,7 +299,7 @@ export function PortalCaseSubmit() {
       {step === 3 && (
         <div className="space-y-8 animate-in slide-in-from-bottom-8 duration-700 fade-in">
           {extractionResult && (
-            <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6 relative overflow-hidden">
+            <div className="bg-white/85 backdrop-blur-md border border-primary/20 shadow-lg shadow-primary/10 rounded-2xl p-6 relative overflow-hidden">
               <div className="absolute top-0 right-0 p-4 opacity-10 pointer-events-none">
                 <Wand2 className="w-32 h-32" />
               </div>
@@ -344,7 +357,7 @@ export function PortalCaseSubmit() {
             </div>
           )}
 
-          <Card className="border-2 shadow-lg">
+          <Card className="border border-white/60 shadow-xl shadow-primary/10 bg-white/90 backdrop-blur-md">
             <CardHeader>
               <CardTitle>Review & Confirm</CardTitle>
               <CardDescription>Please verify the extracted details and fill in any missing information before submitting.</CardDescription>
@@ -485,6 +498,8 @@ export function PortalCaseSubmit() {
           </Card>
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 }

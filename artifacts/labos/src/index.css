@@ -75,53 +75,53 @@
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
 
-  /* Slate background with a hint of warmth */
-  --background: 210 20% 98%;
-  --foreground: 215 28% 17%;
+  /* Pale powder-blue — matches landing podium scene */
+  --background: 210 38% 97%;
+  --foreground: 215 38% 18%;
 
-  --border: 214 32% 91%;
-  --input: 214 32% 91%;
-  --ring: 215 25% 27%;
+  --border: 210 32% 88%;
+  --input: 210 32% 88%;
+  --ring: 210 70% 58%;
 
   --card: 0 0% 100%;
-  --card-foreground: 215 28% 17%;
-  --card-border: 214 32% 91%;
+  --card-foreground: 215 38% 18%;
+  --card-border: 210 32% 88%;
 
   --sidebar: 0 0% 100%;
-  --sidebar-foreground: 215 28% 17%;
-  --sidebar-border: 214 32% 91%;
-  --sidebar-primary: 215 25% 27%;
-  --sidebar-primary-foreground: 210 40% 98%;
-  --sidebar-accent: 210 20% 96%;
-  --sidebar-accent-foreground: 215 28% 17%;
-  --sidebar-ring: 215 25% 27%;
+  --sidebar-foreground: 215 38% 18%;
+  --sidebar-border: 210 32% 88%;
+  --sidebar-primary: 210 70% 52%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 210 35% 95%;
+  --sidebar-accent-foreground: 215 38% 18%;
+  --sidebar-ring: 210 70% 58%;
 
   --popover: 0 0% 100%;
-  --popover-foreground: 215 28% 17%;
-  --popover-border: 214 32% 91%;
+  --popover-foreground: 215 38% 18%;
+  --popover-border: 210 32% 88%;
 
-  /* Dark slate blue - clinical precision */
-  --primary: 215 25% 27%;
-  --primary-foreground: 210 40% 98%;
+  /* Powder blue — tooth outline color from landing image */
+  --primary: 210 70% 52%;
+  --primary-foreground: 0 0% 100%;
 
-  /* Warm amber/sand - artisan craft warmth */
-  --secondary: 35 92% 65%;
-  --secondary-foreground: 215 28% 17%;
+  /* Soft sky-blue chip */
+  --secondary: 205 60% 88%;
+  --secondary-foreground: 215 50% 25%;
 
-  --muted: 210 20% 94%;
-  --muted-foreground: 215 16% 47%;
+  --muted: 210 30% 94%;
+  --muted-foreground: 215 18% 45%;
 
-  --accent: 210 20% 96%;
-  --accent-foreground: 215 28% 17%;
+  --accent: 200 70% 90%;
+  --accent-foreground: 215 50% 25%;
 
-  --destructive: 0 84% 60%;
+  --destructive: 0 78% 58%;
   --destructive-foreground: 0 0% 100%;
 
-  --chart-1: 215 25% 27%;
-  --chart-2: 35 92% 65%;
-  --chart-3: 160 60% 45%;
-  --chart-4: 280 65% 60%;
-  --chart-5: 340 75% 55%;
+  --chart-1: 210 70% 52%;
+  --chart-2: 195 65% 60%;
+  --chart-3: 220 55% 65%;
+  --chart-4: 175 50% 55%;
+  --chart-5: 35 85% 65%;
 
   --app-font-sans: 'Inter', sans-serif;
   --app-font-serif: Georgia, serif;
