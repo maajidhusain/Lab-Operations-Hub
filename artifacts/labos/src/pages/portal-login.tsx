@@ -76,18 +76,22 @@ export function PortalLogin() {
 
   return (
     <div
-      className="relative min-h-screen w-full bg-cover bg-center bg-no-repeat bg-fixed flex items-start justify-center pt-16 md:pt-24 pb-10 px-4"
+      className="relative min-h-screen w-full bg-cover bg-center bg-no-repeat bg-fixed flex flex-col"
       style={{ backgroundImage: "url('/landing-bg.jpg')" }}
     >
       <div className="absolute inset-0 bg-gradient-to-b from-white/40 via-white/10 to-white/0 pointer-events-none" />
-      <div className="relative w-full max-w-md space-y-6">
-        <div className="text-center">
-          <h1 className="text-6xl font-black tracking-tighter text-primary drop-shadow-sm leading-none">
-            Lab<span className="text-foreground">OS</span>
-          </h1>
-          <p className="text-foreground/70 text-sm mt-3">Sign in to manage your cases</p>
-        </div>
 
+      <header className="relative z-10 w-full border-b border-white/40 bg-white/70 backdrop-blur-md shadow-sm">
+        <div className="max-w-6xl mx-auto flex items-center justify-between px-6 py-4">
+          <h1 className="text-2xl font-black tracking-tighter leading-none">
+            <span className="text-primary">Lab</span><span className="text-foreground">OS</span>
+          </h1>
+          <span className="text-xs uppercase tracking-wide font-semibold text-muted-foreground">Dentist Portal</span>
+        </div>
+      </header>
+
+      <div className="relative flex-1 flex items-center justify-center px-4 py-10">
+       <div className="w-full max-w-md">
         <Card className="border border-white/60 shadow-2xl shadow-primary/15 bg-white/90 backdrop-blur-md">
           <CardContent className="pt-6">
             <Form {...form}>
@@ -157,6 +161,37 @@ export function PortalLogin() {
             )}
           </CardContent>
         </Card>
+       </div>
+      </div>
+
+      <LabosTicker />
+    </div>
+  );
+}
+
+const TICKER_METRICS: { value: string; label: string }[] = [
+  { value: "12,400+", label: "cases tracked monthly" },
+  { value: "98.4%", label: "on-time delivery rate" },
+  { value: "47%", label: "fewer remakes" },
+  { value: "3.2×", label: "faster case turnaround" },
+  { value: "$1.8M", label: "in faster invoicing per lab" },
+  { value: "18 hrs", label: "saved per technician / week" },
+  { value: "120+", label: "labs running on LabOS" },
+  { value: "24/7", label: "rx-ingest from any practice" },
+];
+
+function LabosTicker() {
+  const items = [...TICKER_METRICS, ...TICKER_METRICS];
+  return (
+    <div className="relative z-10 w-full border-t border-white/40 bg-foreground/95 text-background backdrop-blur-md overflow-hidden">
+      <div className="flex animate-marquee whitespace-nowrap py-3">
+        {items.map((m, i) => (
+          <div key={i} className="flex items-center gap-2 px-6 shrink-0">
+            <span className="text-primary font-black text-sm tracking-tight">{m.value}</span>
+            <span className="text-background/80 text-xs uppercase tracking-wider">{m.label}</span>
+            <span className="text-background/30 ml-4">•</span>
+          </div>
+        ))}
       </div>
     </div>
   );
