@@ -82,9 +82,6 @@ export function PortalLogin() {
       <div className="absolute inset-0 bg-gradient-to-b from-white/40 via-white/10 to-white/0 pointer-events-none" />
       <div className="relative w-full max-w-md space-y-6">
         <div className="text-center">
-          <div className="mx-auto w-14 h-14 bg-white/85 backdrop-blur-md text-primary rounded-2xl flex items-center justify-center font-extrabold text-2xl mb-4 shadow-lg shadow-primary/10 border border-primary/20">
-            L
-          </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-foreground drop-shadow-sm">Dentist Portal</h1>
           <p className="text-foreground/70 text-sm mt-2">Sign in to manage your cases</p>
         </div>
