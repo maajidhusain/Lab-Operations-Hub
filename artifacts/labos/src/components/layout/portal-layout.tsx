@@ -20,7 +20,7 @@ import {
   PlusCircle,
   LogOut,
 } from "lucide-react";
-import { useGetMe, useLogout } from "@workspace/api-client-react";
+import { useGetMe, useLogout, getGetMeQueryKey } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 
 interface PortalLayoutProps {
@@ -29,7 +29,9 @@ interface PortalLayoutProps {
 
 export function PortalLayout({ children }: PortalLayoutProps) {
   const [location, setLocation] = useLocation();
-  const { data: user, isLoading } = useGetMe({ query: { retry: false } });
+  const { data: user, isLoading } = useGetMe({
+    query: { queryKey: getGetMeQueryKey(), retry: false },
+  });
   const logout = useLogout({
     mutation: {
       onSuccess: () => {
@@ -47,7 +49,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
     }
   }, [needsLogin, location, setLocation]);
 
-  if (isLoading || needsLogin) {
+  if (isLoading || needsLogin || !user) {
     return (
       <div className="min-h-screen w-full flex items-center justify-center bg-background">
         <div className="animate-pulse flex flex-col items-center gap-4">

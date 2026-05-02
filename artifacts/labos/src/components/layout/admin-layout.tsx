@@ -23,7 +23,7 @@ import {
   UserCircle,
   Settings as SettingsIcon,
 } from "lucide-react";
-import { useGetMe, useLogout } from "@workspace/api-client-react";
+import { useGetMe, useLogout, getGetMeQueryKey } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 
 interface AdminLayoutProps {
@@ -32,7 +32,9 @@ interface AdminLayoutProps {
 
 export function AdminLayout({ children }: AdminLayoutProps) {
   const [location, setLocation] = useLocation();
-  const { data: user, isLoading } = useGetMe({ query: { retry: false } });
+  const { data: user, isLoading } = useGetMe({
+    query: { queryKey: getGetMeQueryKey(), retry: false },
+  });
   const logout = useLogout({
     mutation: {
       onSuccess: () => {
@@ -54,7 +56,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     }
   }, [needsLogin, setLocation]);
 
-  if (isLoading || needsLogin) {
+  if (isLoading || needsLogin || !user) {
     return (
       <div className="min-h-screen w-full flex items-center justify-center bg-background">
         <div className="animate-pulse flex flex-col items-center gap-4">
