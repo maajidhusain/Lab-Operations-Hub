@@ -1,8 +1,9 @@
 import { Router, type IRouter } from "express";
-import { desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import {
   db,
   casesTable,
+  dentistClientsTable,
   invoicesTable,
   caseOutcomesTable,
   stageEventsTable,
@@ -109,6 +110,50 @@ router.get("/dashboard", requireLabStaff, async (req, res): Promise<void> => {
     buildListItems(dueSoonCases, labId),
   ]);
 
+  // Flagged practices (90-day remake rate >= 1.5× lab avg, min 5 cases)
+  const cutoff90 = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+  const cases90 = allCases.filter((c) => c.submittedAt >= cutoff90);
+  const labRemakes90 = cases90.filter((c) => c.isRemake).length;
+  const labRate90 = cases90.length > 0 ? labRemakes90 / cases90.length : 0;
+
+  const FLAG_MULTIPLIER = 1.5;
+  const FLAG_MIN_CASES = 5;
+  const dentists = await db
+    .select()
+    .from(dentistClientsTable)
+    .where(eq(dentistClientsTable.labId, labId));
+
+  const flaggedPractices: Array<{
+    dentistClientId: number;
+    practiceName: string;
+    dentistName: string;
+    practiceRate: number;
+    labRate: number;
+    remakeCount: number;
+    totalCases: number;
+  }> = [];
+
+  if (labRate90 > 0) {
+    for (const d of dentists) {
+      const pCases = cases90.filter((c) => c.dentistClientId === d.id);
+      if (pCases.length < FLAG_MIN_CASES) continue;
+      const pRemakes = pCases.filter((c) => c.isRemake).length;
+      const pRate = pRemakes / pCases.length;
+      if (pRate >= FLAG_MULTIPLIER * labRate90) {
+        flaggedPractices.push({
+          dentistClientId: d.id,
+          practiceName: d.practiceName,
+          dentistName: d.dentistName,
+          practiceRate: Number(pRate.toFixed(3)),
+          labRate: Number(labRate90.toFixed(3)),
+          remakeCount: pRemakes,
+          totalCases: pCases.length,
+        });
+      }
+    }
+    flaggedPractices.sort((a, b) => b.practiceRate - a.practiceRate);
+  }
+
   res.json({
     labName: lab?.name ?? "Lab",
     labLogoUrl: lab?.logoUrl ?? null,
@@ -130,6 +175,7 @@ router.get("/dashboard", requireLabStaff, async (req, res): Promise<void> => {
     recentActivity: recent.map((s) =>
       stageEventOut(s, actorMap.get(s.byUserId) ?? "—"),
     ),
+    flaggedPractices,
   });
 });
 

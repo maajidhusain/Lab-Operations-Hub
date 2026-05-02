@@ -207,6 +207,13 @@ router.post(
       res.status(404).json({ error: "Not found" });
       return;
     }
+    if (parsed.data.toStage === "remake") {
+      res.status(400).json({
+        error:
+          "Cannot advance directly to remake stage. Use POST /cases/:id/remake with a reason code.",
+      });
+      return;
+    }
     const update: Record<string, unknown> = { stage: parsed.data.toStage };
     if (parsed.data.toStage === "shipped") update.shippedAt = new Date();
     const [updated] = await db
@@ -607,6 +614,7 @@ router.post(
         isRemake: true,
         parentCaseId: parent.id,
         remakeReasonCode: parsed.data.reasonCode,
+        remakeReasonNote: parsed.data.reasonNote ?? null,
         notes: parsed.data.notes ?? null,
         priority: "rescue",
       })

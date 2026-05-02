@@ -43,6 +43,7 @@ type SeedCase = {
   isRemake?: boolean;
   parentCaseNumber?: string;
   remakeReason?: string;
+  remakeReasonNote?: string | null;
   priority?: string;
   notes?: string | null;
   teeth: SeedTooth[];
@@ -691,6 +692,66 @@ function buildCases(): SeedCase[] {
       teeth: [{ fdi: 16, type: "PFM Crown", shade: "A3.5" }],
       outcome: { outcome: "seated_well", daysAgo: 28 },
     },
+    // 25e. Patel — parent case for shade_mismatch remake
+    {
+      caseNumber: "PDL-2026-1060",
+      dentistKey: "patel",
+      productKey: "emax-crown",
+      patient: "T.V.",
+      stage: "invoiced",
+      techKey: "priya",
+      due: -18,
+      submittedDaysAgo: 27,
+      shippedDaysAgo: 20,
+      teeth: [{ fdi: 11, type: "e.max Crown", shade: "A1" }],
+    },
+    // 25f. Patel — shade_mismatch remake (within 90d)
+    {
+      caseNumber: "PDL-2026-1061",
+      dentistKey: "patel",
+      productKey: "emax-crown",
+      patient: "T.V.",
+      stage: "in_production",
+      techKey: "priya",
+      due: 3,
+      submittedDaysAgo: 22,
+      isRemake: true,
+      parentCaseNumber: "PDL-2026-1060",
+      remakeReason: "shade_mismatch",
+      remakeReasonNote: "Shade appears two tones darker than requested A1; please re-characterise",
+      priority: "rescue",
+      teeth: [{ fdi: 11, type: "e.max Crown", shade: "A1" }],
+    },
+    // 25g. Patel — parent case for bite_issue remake
+    {
+      caseNumber: "PDL-2026-1062",
+      dentistKey: "patel",
+      productKey: "zirconia-crown",
+      patient: "R.B.",
+      stage: "invoiced",
+      techKey: "diego",
+      due: -24,
+      submittedDaysAgo: 34,
+      shippedDaysAgo: 26,
+      teeth: [{ fdi: 46, type: "Zirconia Crown", shade: "A3" }],
+    },
+    // 25h. Patel — bite_issue remake (within 90d)
+    {
+      caseNumber: "PDL-2026-1063",
+      dentistKey: "patel",
+      productKey: "zirconia-crown",
+      patient: "R.B.",
+      stage: "received",
+      techKey: null,
+      due: 5,
+      submittedDaysAgo: 28,
+      isRemake: true,
+      parentCaseNumber: "PDL-2026-1062",
+      remakeReason: "bite_issue",
+      remakeReasonNote: "Heavy in centric occlusion; patient cannot fully close",
+      priority: "rescue",
+      teeth: [{ fdi: 46, type: "Zirconia Crown", shade: "A3" }],
+    },
     // 26. Okafor — overdue
     {
       caseNumber: "PDL-2026-1035",
@@ -897,6 +958,7 @@ export async function runSeed(): Promise<string> {
           ? caseByNumber.get(sc.parentCaseNumber) ?? null
           : null,
         remakeReasonCode: sc.remakeReason ?? null,
+        remakeReasonNote: sc.remakeReasonNote ?? null,
         priority: sc.priority ?? "standard",
         notes: sc.notes ?? null,
       })

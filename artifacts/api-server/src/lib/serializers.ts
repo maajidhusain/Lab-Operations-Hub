@@ -140,6 +140,8 @@ export function caseOut(c: Case) {
     submittedAt: c.submittedAt.toISOString(),
     isRemake: c.isRemake,
     parentCaseId: c.parentCaseId,
+    remakeReasonCode: c.remakeReasonCode ?? null,
+    remakeReasonNote: c.remakeReasonNote ?? null,
     priority: c.priority,
     notes: c.notes,
   };

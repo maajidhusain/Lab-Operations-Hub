@@ -815,6 +815,21 @@ components:
         at: { type: string, format: date-time }
       required: [id, caseId, senderName, senderRole, body, isClarificationRequest, at]
 
+    RemakeReasonCode:
+      type: string
+      enum:
+        - poor_impression
+        - bite_issue
+        - shade_mismatch
+        - fit_proximal
+        - fit_occlusal
+        - fracture_breakage
+        - patient_preference
+        - lab_error
+        - open_margin
+        - open_contact
+        - other
+
     Case:
       type: object
       properties:
@@ -831,7 +846,11 @@ components:
         shippedAt: { type: ["string", "null"], format: date-time }
         isRemake: { type: boolean }
         parentCaseId: { type: ["integer", "null"] }
-        remakeReasonCode: { type: ["string", "null"] }
+        remakeReasonCode:
+          oneOf:
+            - $ref: "#/components/schemas/RemakeReasonCode"
+            - type: "null"
+        remakeReasonNote: { type: ["string", "null"] }
         priority: { type: string }
         scannerCaseId: { type: ["string", "null"] }
         notes: { type: ["string", "null"] }
@@ -974,7 +993,8 @@ components:
     CreateRemakeBody:
       type: object
       properties:
-        reasonCode: { type: string }
+        reasonCode: { $ref: "#/components/schemas/RemakeReasonCode" }
+        reasonNote: { type: ["string", "null"] }
         notes: { type: ["string", "null"] }
       required: [reasonCode]
 
@@ -1165,6 +1185,27 @@ components:
         count: { type: integer }
       required: [stage, count]
 
+    FlaggedPractice:
+      type: object
+      properties:
+        dentistClientId: { type: integer }
+        practiceName: { type: string }
+        dentistName: { type: string }
+        practiceRate: { type: number }
+        labRate: { type: number }
+        remakeCount: { type: integer }
+        totalCases: { type: integer }
+      required:
+        [
+          dentistClientId,
+          practiceName,
+          dentistName,
+          practiceRate,
+          labRate,
+          remakeCount,
+          totalCases,
+        ]
+
     AdminDashboard:
       type: object
       properties:
@@ -1190,6 +1231,9 @@ components:
         recentActivity:
           type: array
           items: { $ref: "#/components/schemas/StageEvent" }
+        flaggedPractices:
+          type: array
+          items: { $ref: "#/components/schemas/FlaggedPractice" }
       required:
         [
           labName,
@@ -1205,6 +1249,7 @@ components:
           clarificationCases,
           dueSoon,
           recentActivity,
+          flaggedPractices,
         ]
 
     DentistRevenuePoint:
@@ -1237,6 +1282,40 @@ components:
         at: { type: string, format: date-time }
       required: [id, type, caseId, caseNumber, patientInitials, actorName, summary, at]
 
+    RemakeReasonBreakdownItem:
+      type: object
+      properties:
+        reasonCode: { type: string }
+        label: { type: string }
+        count: { type: integer }
+        pct: { type: integer }
+      required: [reasonCode, label, count, pct]
+
+    Remake90Day:
+      type: object
+      properties:
+        practiceCases: { type: integer }
+        practiceRemakes: { type: integer }
+        practiceRate: { type: number }
+        labCases: { type: integer }
+        labRemakes: { type: integer }
+        labRate: { type: number }
+        isFlagged: { type: boolean }
+        reasonBreakdown:
+          type: array
+          items: { $ref: "#/components/schemas/RemakeReasonBreakdownItem" }
+      required:
+        [
+          practiceCases,
+          practiceRemakes,
+          practiceRate,
+          labCases,
+          labRemakes,
+          labRate,
+          isFlagged,
+          reasonBreakdown,
+        ]
+
     DentistDashboard:
       type: object
       properties:
@@ -1265,6 +1344,7 @@ components:
         recentActivity:
           type: array
           items: { $ref: "#/components/schemas/DentistActivityItem" }
+        remake90Day: { $ref: "#/components/schemas/Remake90Day" }
       required:
         [
           practiceName,
@@ -1284,6 +1364,7 @@ components:
           averageTurnaroundDays,
           technicians,
           recentActivity,
+          remake90Day,
         ]
 
     ReseedResult:

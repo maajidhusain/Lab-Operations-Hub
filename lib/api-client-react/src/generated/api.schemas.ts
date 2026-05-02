@@ -286,6 +286,8 @@ export interface Case {
   parentCaseId?: number | null;
   /** @nullable */
   remakeReasonCode?: string | null;
+  /** @nullable */
+  remakeReasonNote?: string | null;
   priority: string;
   /** @nullable */
   scannerCaseId?: string | null;
@@ -401,8 +403,27 @@ export interface RecordOutcomeBody {
   notes?: string | null;
 }
 
+export type RemakeReasonCode =
+  (typeof RemakeReasonCode)[keyof typeof RemakeReasonCode];
+
+export const RemakeReasonCode = {
+  poor_impression: "poor_impression",
+  bite_issue: "bite_issue",
+  shade_mismatch: "shade_mismatch",
+  fit_proximal: "fit_proximal",
+  fit_occlusal: "fit_occlusal",
+  fracture_breakage: "fracture_breakage",
+  patient_preference: "patient_preference",
+  lab_error: "lab_error",
+  open_margin: "open_margin",
+  open_contact: "open_contact",
+  other: "other",
+} as const;
+
 export interface CreateRemakeBody {
-  reasonCode: string;
+  reasonCode: RemakeReasonCode;
+  /** @nullable */
+  reasonNote?: string | null;
   /** @nullable */
   notes?: string | null;
 }
@@ -576,6 +597,16 @@ export interface StageCount {
   count: number;
 }
 
+export interface FlaggedPractice {
+  dentistClientId: number;
+  practiceName: string;
+  dentistName: string;
+  practiceRate: number;
+  labRate: number;
+  remakeCount: number;
+  totalCases: number;
+}
+
 export interface AdminDashboard {
   labName: string;
   /** @nullable */
@@ -592,6 +623,7 @@ export interface AdminDashboard {
   clarificationCases: CaseListItem[];
   dueSoon: CaseListItem[];
   recentActivity: StageEvent[];
+  flaggedPractices: FlaggedPractice[];
 }
 
 export interface DentistRevenuePoint {
@@ -627,6 +659,24 @@ export interface DentistActivityItem {
   at: string;
 }
 
+export interface RemakeReasonBreakdownItem {
+  reasonCode: string;
+  label: string;
+  count: number;
+  pct: number;
+}
+
+export interface Remake90Day {
+  practiceCases: number;
+  practiceRemakes: number;
+  practiceRate: number;
+  labCases: number;
+  labRemakes: number;
+  labRate: number;
+  isFlagged: boolean;
+  reasonBreakdown: RemakeReasonBreakdownItem[];
+}
+
 export interface DentistDashboard {
   practiceName: string;
   dentistName: string;
@@ -645,6 +695,7 @@ export interface DentistDashboard {
   averageTurnaroundDays: number;
   technicians: DentistTechnicianStat[];
   recentActivity: DentistActivityItem[];
+  remake90Day: Remake90Day;
 }
 
 export interface ReseedResult {

@@ -25,6 +25,7 @@ export const casesTable = pgTable("cases", {
   isRemake: boolean("is_remake").notNull().default(false),
   parentCaseId: integer("parent_case_id"),
   remakeReasonCode: text("remake_reason_code"),
+  remakeReasonNote: text("remake_reason_note"),
   priority: text("priority").notNull().default("standard"), // standard | rush | rescue
   scannerCaseId: text("scanner_case_id"),
   notes: text("notes"),

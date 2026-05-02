@@ -66,6 +66,8 @@ import {
   Activity,
   Users,
   TrendingUp,
+  TrendingDown,
+  Flag,
   Download,
 } from "lucide-react";
 import { exportDentistDashboardPdf } from "@/lib/dentist-dashboard-pdf";
@@ -740,6 +742,87 @@ function DashboardView({
           />
         </div>
       </div>
+
+      {/* 90-Day Remake Scorecard */}
+      <Card className={dashboard.remake90Day.isFlagged ? "border-destructive/60" : ""}>
+        <CardHeader className="pb-2">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base flex items-center gap-2">
+              {dashboard.remake90Day.isFlagged ? (
+                <Flag className="h-4 w-4 text-destructive" />
+              ) : (
+                <TrendingDown className="h-4 w-4 text-muted-foreground" />
+              )}
+              Remake Scorecard — Last 90 Days
+            </CardTitle>
+            {dashboard.remake90Day.isFlagged && (
+              <Badge variant="destructive" className="text-xs">Elevated Rate</Badge>
+            )}
+          </div>
+          <CardDescription>
+            Practice remake rate vs. lab-wide average. Flagged when rate ≥ 1.5× lab avg with 5+ cases.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+            <div className="rounded-md border p-3 space-y-1">
+              <p className="text-xs text-muted-foreground uppercase tracking-wide">Practice Rate</p>
+              <p className={`text-2xl font-bold ${dashboard.remake90Day.isFlagged ? "text-destructive" : ""}`}>
+                {(dashboard.remake90Day.practiceRate * 100).toFixed(1)}%
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {dashboard.remake90Day.practiceRemakes} / {dashboard.remake90Day.practiceCases} cases
+              </p>
+            </div>
+            <div className="rounded-md border p-3 space-y-1">
+              <p className="text-xs text-muted-foreground uppercase tracking-wide">Lab Avg Rate</p>
+              <p className="text-2xl font-bold text-muted-foreground">
+                {(dashboard.remake90Day.labRate * 100).toFixed(1)}%
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {dashboard.remake90Day.labRemakes} / {dashboard.remake90Day.labCases} cases
+              </p>
+            </div>
+            <div className="rounded-md border p-3 space-y-1 sm:col-span-2">
+              <p className="text-xs text-muted-foreground uppercase tracking-wide">Relative Risk</p>
+              {dashboard.remake90Day.labRate > 0 ? (
+                <>
+                  <p className={`text-2xl font-bold ${dashboard.remake90Day.isFlagged ? "text-destructive" : "text-foreground"}`}>
+                    {(dashboard.remake90Day.practiceRate / dashboard.remake90Day.labRate).toFixed(2)}×
+                  </p>
+                  <p className="text-xs text-muted-foreground">vs. lab average</p>
+                </>
+              ) : (
+                <p className="text-2xl font-bold text-muted-foreground">—</p>
+              )}
+            </div>
+          </div>
+          {dashboard.remake90Day.reasonBreakdown.length > 0 && (
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Reason Breakdown</p>
+              <div className="space-y-1.5">
+                {dashboard.remake90Day.reasonBreakdown.map((r) => (
+                  <div key={r.reasonCode} className="flex items-center gap-3 text-sm">
+                    <div className="w-28 shrink-0 text-muted-foreground truncate">{r.label}</div>
+                    <div className="flex-1 bg-muted rounded-full h-2 overflow-hidden">
+                      <div
+                        className="h-2 rounded-full bg-destructive/70"
+                        style={{ width: `${r.pct}%` }}
+                      />
+                    </div>
+                    <div className="w-14 text-right text-xs text-muted-foreground shrink-0">
+                      {r.count} ({r.pct}%)
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {dashboard.remake90Day.practiceCases === 0 && (
+            <p className="text-sm text-muted-foreground text-center py-2">No cases submitted in the last 90 days.</p>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-2">

@@ -269,6 +269,23 @@ export const GetDentistDashboardResponse = zod.object({
       at: zod.coerce.date(),
     }),
   ),
+  remake90Day: zod.object({
+    practiceCases: zod.number(),
+    practiceRemakes: zod.number(),
+    practiceRate: zod.number(),
+    labCases: zod.number(),
+    labRemakes: zod.number(),
+    labRate: zod.number(),
+    isFlagged: zod.boolean(),
+    reasonBreakdown: zod.array(
+      zod.object({
+        reasonCode: zod.string(),
+        label: zod.string(),
+        count: zod.number(),
+        pct: zod.number(),
+      }),
+    ),
+  }),
 });
 
 /**
@@ -357,6 +374,7 @@ export const GetCaseResponse = zod.object({
     isRemake: zod.boolean(),
     parentCaseId: zod.number().nullish(),
     remakeReasonCode: zod.string().nullish(),
+    remakeReasonNote: zod.string().nullish(),
     priority: zod.string(),
     scannerCaseId: zod.string().nullish(),
     notes: zod.string().nullish(),
@@ -492,6 +510,7 @@ export const UpdateCaseResponse = zod.object({
   isRemake: zod.boolean(),
   parentCaseId: zod.number().nullish(),
   remakeReasonCode: zod.string().nullish(),
+  remakeReasonNote: zod.string().nullish(),
   priority: zod.string(),
   scannerCaseId: zod.string().nullish(),
   notes: zod.string().nullish(),
@@ -524,6 +543,7 @@ export const AdvanceCaseResponse = zod.object({
   isRemake: zod.boolean(),
   parentCaseId: zod.number().nullish(),
   remakeReasonCode: zod.string().nullish(),
+  remakeReasonNote: zod.string().nullish(),
   priority: zod.string(),
   scannerCaseId: zod.string().nullish(),
   notes: zod.string().nullish(),
@@ -555,6 +575,7 @@ export const AssignCaseResponse = zod.object({
   isRemake: zod.boolean(),
   parentCaseId: zod.number().nullish(),
   remakeReasonCode: zod.string().nullish(),
+  remakeReasonNote: zod.string().nullish(),
   priority: zod.string(),
   scannerCaseId: zod.string().nullish(),
   notes: zod.string().nullish(),
@@ -616,6 +637,7 @@ export const SendClarificationResponse = zod.object({
   isRemake: zod.boolean(),
   parentCaseId: zod.number().nullish(),
   remakeReasonCode: zod.string().nullish(),
+  remakeReasonNote: zod.string().nullish(),
   priority: zod.string(),
   scannerCaseId: zod.string().nullish(),
   notes: zod.string().nullish(),
@@ -646,8 +668,23 @@ export const CreateRemakeParams = zod.object({
   id: zod.coerce.number(),
 });
 
+export const REMAKE_REASON_CODES = [
+  "poor_impression",
+  "bite_issue",
+  "shade_mismatch",
+  "fit_proximal",
+  "fit_occlusal",
+  "fracture_breakage",
+  "patient_preference",
+  "lab_error",
+  "open_margin",
+  "open_contact",
+  "other",
+] as const;
+
 export const CreateRemakeBody = zod.object({
-  reasonCode: zod.string(),
+  reasonCode: zod.enum(REMAKE_REASON_CODES),
+  reasonNote: zod.string().nullish(),
   notes: zod.string().nullish(),
 });
 
@@ -970,6 +1007,17 @@ export const GetAdminDashboardResponse = zod.object({
       byUserName: zod.string(),
       at: zod.coerce.date(),
       notes: zod.string().nullish(),
+    }),
+  ),
+  flaggedPractices: zod.array(
+    zod.object({
+      dentistClientId: zod.number(),
+      practiceName: zod.string(),
+      dentistName: zod.string(),
+      practiceRate: zod.number(),
+      labRate: zod.number(),
+      remakeCount: zod.number(),
+      totalCases: zod.number(),
     }),
   ),
 });

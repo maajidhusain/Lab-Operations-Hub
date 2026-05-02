@@ -26,6 +26,8 @@ export interface Case {
   parentCaseId?: number | null;
   /** @nullable */
   remakeReasonCode?: string | null;
+  /** @nullable */
+  remakeReasonNote?: string | null;
   priority: string;
   /** @nullable */
   scannerCaseId?: string | null;

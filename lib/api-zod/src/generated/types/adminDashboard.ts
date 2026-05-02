@@ -9,6 +9,16 @@ import type { CaseListItem } from "./caseListItem";
 import type { StageCount } from "./stageCount";
 import type { StageEvent } from "./stageEvent";
 
+export interface FlaggedPractice {
+  dentistClientId: number;
+  practiceName: string;
+  dentistName: string;
+  practiceRate: number;
+  labRate: number;
+  remakeCount: number;
+  totalCases: number;
+}
+
 export interface AdminDashboard {
   labName: string;
   /** @nullable */
@@ -25,4 +35,5 @@ export interface AdminDashboard {
   clarificationCases: CaseListItem[];
   dueSoon: CaseListItem[];
   recentActivity: StageEvent[];
+  flaggedPractices: FlaggedPractice[];
 }

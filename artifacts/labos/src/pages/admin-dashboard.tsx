@@ -20,6 +20,7 @@ import {
   ChevronRight,
   Clock,
   DollarSign,
+  Flag,
   MessageSquare,
   RefreshCw,
 } from "lucide-react";
@@ -231,6 +232,67 @@ export function AdminDashboard() {
           testId="kpi-revenue"
         />
       </div>
+
+      {/* Flagged practices */}
+      {dashboard.flaggedPractices.length > 0 && (
+        <section>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold uppercase tracking-wider flex items-center text-destructive">
+              <Flag className="w-4 h-4 mr-2" /> Elevated Remake Rate
+            </h2>
+            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-mono">
+              {dashboard.flaggedPractices.length} {dashboard.flaggedPractices.length === 1 ? "practice" : "practices"} flagged
+            </span>
+          </div>
+          <div className="bg-card border border-destructive/30 rounded-sm overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-destructive/5 border-b border-destructive/20 text-[11px] text-muted-foreground uppercase tracking-wider">
+                  <tr>
+                    <th className="px-4 py-2.5 font-semibold">Practice</th>
+                    <th className="px-4 py-2.5 font-semibold text-right">90d Rate</th>
+                    <th className="px-4 py-2.5 font-semibold text-right">Lab Avg</th>
+                    <th className="px-4 py-2.5 font-semibold text-right">Multiplier</th>
+                    <th className="px-4 py-2.5 font-semibold text-right">Remakes / Cases</th>
+                    <th className="px-4 py-2.5 font-semibold text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {dashboard.flaggedPractices.map((p) => (
+                    <tr key={p.dentistClientId} className="hover:bg-muted/40 transition-colors">
+                      <td className="px-4 py-3">
+                        <div className="font-medium">{p.practiceName}</div>
+                        <div className="text-[11px] text-muted-foreground">{p.dentistName}</div>
+                      </td>
+                      <td className="px-4 py-3 text-right font-semibold text-destructive">
+                        {(p.practiceRate * 100).toFixed(1)}%
+                      </td>
+                      <td className="px-4 py-3 text-right text-muted-foreground">
+                        {(p.labRate * 100).toFixed(1)}%
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Badge variant="destructive" className="text-[10px] font-mono">
+                          {(p.practiceRate / p.labRate).toFixed(1)}×
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-xs">
+                        {p.remakeCount} / {p.totalCases}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" asChild>
+                          <Link href={`/dentists/${p.dentistClientId}`}>
+                            View scorecard →
+                          </Link>
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Needs attention */}
       <section>

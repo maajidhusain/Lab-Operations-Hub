@@ -1,4 +1,4 @@
-import { useGetCase, useListCaseMessages, useSendCaseMessage, useAdvanceCase, useAssignCase, useSendClarification, useCreateRemake, useListUsers, useGetMe, getGetCaseQueryKey, getListCaseMessagesQueryKey, getGetCaseQueryOptions } from "@workspace/api-client-react";
+import { useGetCase, useListCaseMessages, useSendCaseMessage, useAdvanceCase, useAssignCase, useSendClarification, useCreateRemake, useListUsers, useGetMe, getGetCaseQueryKey, getListCaseMessagesQueryKey, getGetCaseQueryOptions, RemakeReasonCode } from "@workspace/api-client-react";
 import { Link, useLocation } from "wouter";
 import { useEffect, useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -9,8 +9,34 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useQueryClient } from "@tanstack/react-query";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Send, FileText, Activity, MessageSquare, Plus, AlertCircle } from "lucide-react";
+import { Send, FileText, Activity, MessageSquare, Plus, AlertCircle, RefreshCw } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+
+const REMAKE_REASONS = [
+  { code: "poor_impression", label: "Poor Impression / Scan" },
+  { code: "bite_issue", label: "Bite Issue" },
+  { code: "shade_mismatch", label: "Shade Mismatch" },
+  { code: "fit_proximal", label: "Fit \u2013 Proximal" },
+  { code: "fit_occlusal", label: "Fit \u2013 Occlusal" },
+  { code: "fracture_breakage", label: "Fracture / Breakage" },
+  { code: "patient_preference", label: "Patient Preference" },
+  { code: "lab_error", label: "Lab Error" },
+  { code: "open_margin", label: "Open Margin" },
+  { code: "open_contact", label: "Open Contact" },
+  { code: "other", label: "Other" },
+];
+
+const REMAKE_REASON_LABEL: Record<string, string> = Object.fromEntries(
+  REMAKE_REASONS.map((r) => [r.code, r.label]),
+);
 
 export function CaseDetail({ id }: { id: number }) {
   const { data: me, isLoading: isMeLoading } = useGetMe();
@@ -41,6 +67,11 @@ export function CaseDetail({ id }: { id: number }) {
 
   const assignCase = useAssignCase();
   const advanceCase = useAdvanceCase();
+  const createRemake = useCreateRemake();
+
+  const [remakeModalOpen, setRemakeModalOpen] = useState(false);
+  const [remakeReasonCode, setRemakeReasonCode] = useState<RemakeReasonCode | "">("");
+  const [remakeReasonNote, setRemakeReasonNote] = useState("");
 
   const initializedRef = useRef(false);
   const lastSeenMessageIdRef = useRef<number | null>(null);
@@ -101,7 +132,30 @@ export function CaseDetail({ id }: { id: number }) {
     );
   };
 
-  const stages = ['received', 'awaiting_clarification', 'in_production', 'qa', 'shipped', 'invoiced', 'remake', 'cancelled'];
+  const handleCreateRemake = () => {
+    if (!remakeReasonCode) {
+      toast({ title: "Please select a reason", variant: "destructive" });
+      return;
+    }
+    createRemake.mutate(
+      { id, data: { reasonCode: remakeReasonCode as RemakeReasonCode, reasonNote: remakeReasonNote.trim() || null } },
+      {
+        onSuccess: (newCase) => {
+          setRemakeModalOpen(false);
+          setRemakeReasonCode("");
+          setRemakeReasonNote("");
+          toast({ title: "Remake case created", description: `Case ${newCase.caseNumber} opened as rescue priority.` });
+          queryClient.invalidateQueries({ queryKey: getGetCaseQueryKey(id) });
+        },
+        onError: (err) => {
+          toast({ title: "Failed to create remake", description: err instanceof Error ? err.message : "Please try again.", variant: "destructive" });
+        },
+      }
+    );
+  };
+
+  const stages = ['received', 'awaiting_clarification', 'in_production', 'qa', 'shipped', 'invoiced', 'cancelled'];
+  const canCreateRemake = !detail.case.isRemake && !["remake", "cancelled"].includes(detail.case.stage);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
@@ -113,8 +167,31 @@ export function CaseDetail({ id }: { id: number }) {
             {detail.case.isRemake && <Badge variant="destructive" className="text-xs md:text-sm">Remake</Badge>}
           </div>
           <p className="text-sm md:text-base text-muted-foreground mt-1">Patient: {detail.case.patientInitials} • Due: {new Date(detail.case.dueDate).toLocaleDateString()}</p>
+          {detail.case.isRemake && (
+            <p className="text-xs text-muted-foreground mt-1">
+              Remake reason:{" "}
+              {detail.case.remakeReasonCode ? (
+                <>
+                  <span className="font-medium text-foreground">{REMAKE_REASON_LABEL[detail.case.remakeReasonCode] ?? detail.case.remakeReasonCode}</span>
+                  {detail.case.remakeReasonNote && <> — {detail.case.remakeReasonNote}</>}
+                </>
+              ) : (
+                <span className="italic">Reason not recorded.</span>
+              )}
+            </p>
+          )}
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+          {canCreateRemake && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto border-destructive/50 text-destructive hover:bg-destructive/10"
+              onClick={() => setRemakeModalOpen(true)}
+            >
+              <RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Create Remake
+            </Button>
+          )}
           <Select value={detail.case.stage} onValueChange={handleAdvance} disabled={advanceCase.isPending}>
             <SelectTrigger className="w-full sm:w-[180px]">
               <SelectValue placeholder="Stage" />
@@ -341,6 +418,51 @@ export function CaseDetail({ id }: { id: number }) {
           </Card>
         </div>
       </div>
+
+      {/* Remake modal */}
+      <Dialog open={remakeModalOpen} onOpenChange={setRemakeModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create Remake Case</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="remake-reason">Reason <span className="text-destructive">*</span></Label>
+              <Select value={remakeReasonCode} onValueChange={(v) => setRemakeReasonCode(v as RemakeReasonCode)}>
+                <SelectTrigger id="remake-reason">
+                  <SelectValue placeholder="Select a reason code..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {REMAKE_REASONS.map((r) => (
+                    <SelectItem key={r.code} value={r.code}>{r.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="remake-note">Note <span className="text-muted-foreground text-xs">(optional)</span></Label>
+              <Textarea
+                id="remake-note"
+                placeholder="Describe the issue in more detail..."
+                value={remakeReasonNote}
+                onChange={(e) => setRemakeReasonNote(e.target.value)}
+                className="resize-none h-24"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">A new case will be created at rescue priority, copying teeth and product from this case.</p>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setRemakeModalOpen(false)}>Cancel</Button>
+            <Button
+              variant="destructive"
+              onClick={handleCreateRemake}
+              disabled={createRemake.isPending || !remakeReasonCode}
+            >
+              {createRemake.isPending ? "Creating..." : "Create Remake"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

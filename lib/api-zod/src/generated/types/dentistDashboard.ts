@@ -10,6 +10,24 @@ import type { DentistRevenuePoint } from "./dentistRevenuePoint";
 import type { DentistTechnicianStat } from "./dentistTechnicianStat";
 import type { StageCount } from "./stageCount";
 
+export interface RemakeReasonBreakdownItem {
+  reasonCode: string;
+  label: string;
+  count: number;
+  pct: number;
+}
+
+export interface Remake90Day {
+  practiceCases: number;
+  practiceRemakes: number;
+  practiceRate: number;
+  labCases: number;
+  labRemakes: number;
+  labRate: number;
+  isFlagged: boolean;
+  reasonBreakdown: RemakeReasonBreakdownItem[];
+}
+
 export interface DentistDashboard {
   practiceName: string;
   dentistName: string;
@@ -28,4 +46,5 @@ export interface DentistDashboard {
   averageTurnaroundDays: number;
   technicians: DentistTechnicianStat[];
   recentActivity: DentistActivityItem[];
+  remake90Day: Remake90Day;
 }

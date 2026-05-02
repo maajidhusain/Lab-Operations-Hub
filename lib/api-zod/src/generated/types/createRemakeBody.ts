@@ -9,5 +9,7 @@
 export interface CreateRemakeBody {
   reasonCode: string;
   /** @nullable */
+  reasonNote?: string | null;
+  /** @nullable */
   notes?: string | null;
 }

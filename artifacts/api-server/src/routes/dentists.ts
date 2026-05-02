@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import {
   db,
@@ -11,6 +11,20 @@ import {
   stageEventsTable,
   usersTable,
 } from "@workspace/db";
+
+const REMAKE_REASON_LABELS: Record<string, string> = {
+  poor_impression: "Poor Impression / Scan",
+  bite_issue: "Bite Issue",
+  shade_mismatch: "Shade Mismatch",
+  fit_proximal: "Fit \u2013 Proximal",
+  fit_occlusal: "Fit \u2013 Occlusal",
+  fracture_breakage: "Fracture / Breakage",
+  patient_preference: "Patient Preference",
+  lab_error: "Lab Error",
+  open_margin: "Open Margin",
+  open_contact: "Open Contact",
+  other: "Other",
+};
 import { CreateDentistBody, UpdateDentistBody } from "@workspace/api-zod";
 import { requireLabStaff } from "../lib/auth";
 import { dentistOut } from "../lib/serializers";
@@ -512,6 +526,67 @@ router.get(
       .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
       .slice(0, 12);
 
+    // 90-day remake scorecard
+    const cutoff90 = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+    const practice90Cases = cases.filter((c) => c.submittedAt >= cutoff90);
+    const practice90Remakes = practice90Cases.filter((c) => c.isRemake);
+    const practiceRate =
+      practice90Cases.length > 0
+        ? practice90Remakes.length / practice90Cases.length
+        : 0;
+
+    // Lab-wide 90-day stats
+    const allLab90Cases = await db
+      .select({
+        id: casesTable.id,
+        isRemake: casesTable.isRemake,
+        remakeReasonCode: casesTable.remakeReasonCode,
+      })
+      .from(casesTable)
+      .where(
+        and(
+          eq(casesTable.labId, labId),
+          gte(casesTable.submittedAt, cutoff90),
+        ),
+      );
+    const labRemakeCount = allLab90Cases.filter((c) => c.isRemake).length;
+    const labRate =
+      allLab90Cases.length > 0 ? labRemakeCount / allLab90Cases.length : 0;
+
+    const FLAG_MULTIPLIER = 1.5;
+    const FLAG_MIN_CASES = 5;
+    const isFlagged =
+      practice90Cases.length >= FLAG_MIN_CASES &&
+      labRate > 0 &&
+      practiceRate >= FLAG_MULTIPLIER * labRate;
+
+    // Reason breakdown for this practice's 90-day remakes
+    const reasonCountMap = new Map<string, number>();
+    for (const c of practice90Remakes) {
+      const code = c.remakeReasonCode ?? "other";
+      reasonCountMap.set(code, (reasonCountMap.get(code) ?? 0) + 1);
+    }
+    const totalRemakes = practice90Remakes.length;
+    const reasonBreakdown = [...reasonCountMap.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([reasonCode, count]) => ({
+        reasonCode,
+        label: REMAKE_REASON_LABELS[reasonCode] ?? reasonCode,
+        count,
+        pct: totalRemakes > 0 ? Math.round((count / totalRemakes) * 100) : 0,
+      }));
+
+    const remake90Day = {
+      practiceCases: practice90Cases.length,
+      practiceRemakes: totalRemakes,
+      practiceRate: Number(practiceRate.toFixed(3)),
+      labCases: allLab90Cases.length,
+      labRemakes: labRemakeCount,
+      labRate: Number(labRate.toFixed(3)),
+      isFlagged,
+      reasonBreakdown,
+    };
+
     res.json({
       practiceName: dentist.practiceName,
       dentistName: dentist.dentistName,
@@ -530,6 +605,7 @@ router.get(
       averageTurnaroundDays: Number(averageTurnaroundDays.toFixed(1)),
       technicians,
       recentActivity,
+      remake90Day,
     });
   },
 );
