@@ -62,7 +62,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
         <Sidebar>
           <SidebarHeader className="border-b px-6 py-4">
             <Link href="/portal" className="flex items-center gap-2 font-semibold text-lg">
-              <div className="w-6 h-6 rounded-md bg-secondary text-secondary-foreground flex items-center justify-center text-xs font-bold">
+              <div className="w-6 h-6 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">
                 L
               </div>
               <span>LabOS Portal</span>

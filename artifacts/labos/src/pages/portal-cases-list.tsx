@@ -47,7 +47,7 @@ export function PortalCasesList() {
           <h1 className="text-3xl font-bold tracking-tight">My Cases</h1>
           <p className="text-muted-foreground mt-1">Track your active and completed lab cases.</p>
         </div>
-        <Button asChild className="bg-secondary text-secondary-foreground hover:bg-secondary/90 font-medium">
+        <Button asChild className="font-medium">
           <Link href="/portal/submit">
             <Plus className="mr-2 h-4 w-4" /> Submit New Case
           </Link>
@@ -102,7 +102,7 @@ export function PortalCasesList() {
                   <TableCell colSpan={6} className="text-center h-32 text-muted-foreground">
                     <div className="flex flex-col items-center justify-center space-y-2">
                       <p>No cases found.</p>
-                      <Button variant="link" asChild className="text-secondary">
+                      <Button variant="link" asChild>
                         <Link href="/portal/submit">Submit your first case</Link>
                       </Button>
                     </div>

@@ -51,7 +51,7 @@ export function PortalDashboard() {
           <h1 className="text-3xl font-bold tracking-tight">Welcome, Dr. {me.name.split(' ').pop()}</h1>
           <p className="text-muted-foreground mt-1">Here is your lab activity overview.</p>
         </div>
-        <Button size="lg" className="bg-secondary text-secondary-foreground hover:bg-secondary/90 font-medium" asChild>
+        <Button size="lg" className="font-medium" asChild>
           <Link href="/portal/submit">
             <Plus className="mr-2 h-5 w-5" /> Submit New Case
           </Link>
@@ -168,7 +168,7 @@ export function PortalDashboard() {
               {dashboard.recentCases.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
                   <p>You haven't submitted any cases yet.</p>
-                  <Button variant="link" asChild className="mt-2 text-secondary">
+                  <Button variant="link" asChild className="mt-2">
                     <Link href="/portal/submit">Submit your first case</Link>
                   </Button>
                 </div>

@@ -39,6 +39,8 @@
   --color-destructive-foreground: hsl(var(--destructive-foreground));
   --color-destructive-border: var(--destructive-border);
 
+  --color-link: hsl(var(--link));
+
   --color-chart-1: hsl(var(--chart-1));
   --color-chart-2: hsl(var(--chart-2));
   --color-chart-3: hsl(var(--chart-3));
@@ -60,73 +62,76 @@
   --font-serif: var(--app-font-serif);
   --font-mono: var(--app-font-mono);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 6px);
 }
 
 :root {
-  --button-outline: rgba(0,0,0, .10);
-  --badge-outline: rgba(0,0,0, .05);
+  --button-outline: rgba(0,0,0, .14);
+  --badge-outline: rgba(0,0,0, .08);
 
   --opaque-button-border-intensity: -8;
 
   --elevate-1: rgba(0,0,0, .03);
-  --elevate-2: rgba(0,0,0, .08);
+  --elevate-2: rgba(0,0,0, .07);
 
-  /* Pale powder-blue — matches landing podium scene */
-  --background: 210 38% 97%;
-  --foreground: 215 38% 18%;
+  /* Optum-inspired enterprise palette */
+  --background: 0 0% 95%;          /* #F3F3F3 */
+  --foreground: 48 5% 23%;         /* #3D3C38 warm dark gray */
 
-  --border: 210 32% 88%;
-  --input: 210 32% 88%;
-  --ring: 210 70% 58%;
+  --border: 0 0% 88%;
+  --input: 0 0% 88%;
+  --ring: 200 87% 28%;             /* link teal #095F87 */
 
   --card: 0 0% 100%;
-  --card-foreground: 215 38% 18%;
-  --card-border: 210 32% 88%;
+  --card-foreground: 48 5% 23%;
+  --card-border: 0 0% 88%;
 
   --sidebar: 0 0% 100%;
-  --sidebar-foreground: 215 38% 18%;
-  --sidebar-border: 210 32% 88%;
-  --sidebar-primary: 210 70% 52%;
+  --sidebar-foreground: 48 5% 23%;
+  --sidebar-border: 0 0% 88%;
+  --sidebar-primary: 0 100% 38%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 210 35% 95%;
-  --sidebar-accent-foreground: 215 38% 18%;
-  --sidebar-ring: 210 70% 58%;
+  --sidebar-accent: 186 78% 92%;
+  --sidebar-accent-foreground: 48 6% 18%;
+  --sidebar-ring: 200 87% 28%;
 
   --popover: 0 0% 100%;
-  --popover-foreground: 215 38% 18%;
-  --popover-border: 210 32% 88%;
+  --popover-foreground: 48 5% 23%;
+  --popover-border: 0 0% 88%;
 
-  /* Powder blue — tooth outline color from landing image */
-  --primary: 210 70% 52%;
+  /* Optum red */
+  --primary: 0 100% 38%;           /* #C40000 */
   --primary-foreground: 0 0% 100%;
 
-  /* Soft sky-blue chip */
-  --secondary: 205 60% 88%;
-  --secondary-foreground: 215 50% 25%;
+  /* Neutral white surface — paired with the white-pill secondary button */
+  --secondary: 0 0% 100%;
+  --secondary-foreground: 48 6% 18%;
 
-  --muted: 210 30% 94%;
-  --muted-foreground: 215 18% 45%;
+  --muted: 0 0% 92%;
+  --muted-foreground: 48 4% 38%;
 
-  --accent: 200 70% 90%;
-  --accent-foreground: 215 50% 25%;
+  /* Pale cyan accent — used by the primary CTA button */
+  --accent: 186 78% 92%;           /* #D9F6FA */
+  --accent-foreground: 48 6% 14%;
 
-  --destructive: 0 78% 58%;
+  --destructive: 0 72% 44%;
   --destructive-foreground: 0 0% 100%;
 
-  --chart-1: 210 70% 52%;
-  --chart-2: 195 65% 60%;
-  --chart-3: 220 55% 65%;
-  --chart-4: 175 50% 55%;
-  --chart-5: 35 85% 65%;
+  --link: 200 87% 28%;             /* #095F87 */
 
-  --app-font-sans: 'Inter', sans-serif;
+  --chart-1: 0 100% 38%;           /* red */
+  --chart-2: 200 87% 28%;          /* teal */
+  --chart-3: 186 65% 55%;          /* cyan */
+  --chart-4: 35 85% 55%;           /* amber */
+  --chart-5: 48 6% 35%;            /* warm gray */
+
+  --app-font-sans: 'Helvetica Neue', Helvetica, Arial, 'Inter', system-ui, sans-serif;
   --app-font-serif: Georgia, serif;
   --app-font-mono: Menlo, monospace;
-  --radius: 0.5rem;
+  --radius: 0.25rem;
 
   --sidebar-primary-border: hsl(from hsl(var(--sidebar-primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
   --sidebar-accent-border: hsl(from hsl(var(--sidebar-accent)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
@@ -138,56 +143,58 @@
 }
 
 .dark {
-  --button-outline: rgba(255,255,255, .10);
-  --badge-outline: rgba(255,255,255, .05);
+  --button-outline: rgba(255,255,255, .12);
+  --badge-outline: rgba(255,255,255, .06);
   --opaque-button-border-intensity: 9;
   --elevate-1: rgba(255,255,255, .04);
   --elevate-2: rgba(255,255,255, .09);
 
-  --background: 220 15% 10%;
-  --foreground: 210 20% 98%;
+  --background: 48 5% 9%;
+  --foreground: 0 0% 96%;
 
-  --border: 215 20% 18%;
-  --input: 215 20% 18%;
-  --ring: 215 25% 65%;
+  --border: 48 5% 18%;
+  --input: 48 5% 18%;
+  --ring: 186 70% 65%;
 
-  --card: 220 15% 12%;
-  --card-foreground: 210 20% 98%;
-  --card-border: 215 20% 18%;
+  --card: 48 5% 12%;
+  --card-foreground: 0 0% 96%;
+  --card-border: 48 5% 18%;
 
-  --sidebar: 220 15% 12%;
-  --sidebar-foreground: 210 20% 98%;
-  --sidebar-border: 215 20% 18%;
-  --sidebar-primary: 215 25% 65%;
-  --sidebar-primary-foreground: 220 15% 10%;
-  --sidebar-accent: 215 20% 18%;
-  --sidebar-accent-foreground: 210 20% 98%;
-  --sidebar-ring: 215 25% 65%;
+  --sidebar: 48 5% 11%;
+  --sidebar-foreground: 0 0% 96%;
+  --sidebar-border: 48 5% 18%;
+  --sidebar-primary: 0 80% 55%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 48 5% 18%;
+  --sidebar-accent-foreground: 0 0% 96%;
+  --sidebar-ring: 186 70% 65%;
 
-  --popover: 220 15% 12%;
-  --popover-foreground: 210 20% 98%;
-  --popover-border: 215 20% 18%;
+  --popover: 48 5% 12%;
+  --popover-foreground: 0 0% 96%;
+  --popover-border: 48 5% 18%;
 
-  --primary: 215 25% 65%;
-  --primary-foreground: 220 15% 10%;
+  --primary: 0 80% 55%;            /* lifted red for dark surfaces */
+  --primary-foreground: 0 0% 100%;
 
-  --secondary: 35 92% 65%;
-  --secondary-foreground: 220 15% 10%;
+  --secondary: 48 5% 16%;
+  --secondary-foreground: 0 0% 96%;
 
-  --muted: 215 20% 18%;
-  --muted-foreground: 215 15% 65%;
+  --muted: 48 5% 16%;
+  --muted-foreground: 48 4% 65%;
 
-  --accent: 215 20% 18%;
-  --accent-foreground: 210 20% 98%;
+  --accent: 186 60% 22%;           /* deep cyan, used sparingly */
+  --accent-foreground: 186 78% 92%;
 
-  --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 210 20% 98%;
+  --destructive: 0 62% 48%;
+  --destructive-foreground: 0 0% 100%;
 
-  --chart-1: 215 25% 65%;
-  --chart-2: 35 92% 65%;
-  --chart-3: 160 60% 45%;
-  --chart-4: 280 65% 60%;
-  --chart-5: 340 75% 55%;
+  --link: 186 70% 65%;             /* lifted teal/cyan in dark mode */
+
+  --chart-1: 0 80% 60%;
+  --chart-2: 186 70% 65%;
+  --chart-3: 200 65% 60%;
+  --chart-4: 35 85% 60%;
+  --chart-5: 0 0% 78%;
 }
 
 @layer base {
@@ -196,5 +203,17 @@
   }
   body {
     @apply font-sans antialiased bg-background text-foreground;
+    font-feature-settings: "kern", "liga", "calt";
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  a {
+    color: hsl(var(--link));
+  }
+  /* Don't override button or wouter Link instances styled by tokens/classes */
+  a:where([class*="text-"], [class*="bg-"], [data-no-link-color]) {
+    color: inherit;
   }
 }
