@@ -1,0 +1,149 @@
+{
+  "colorScheme": "light",
+  "fonts": [
+    {
+      "family": "Enterprise Sans",
+      "role": "body"
+    },
+    {
+      "family": "Enterprise Sans Bold",
+      "role": "heading"
+    },
+    {
+      "family": "Enterprise Sans Medium",
+      "role": "unknown"
+    },
+    {
+      "family": "Optum Sans UES",
+      "role": "unknown"
+    },
+    {
+      "family": "Arial",
+      "role": "body"
+    }
+  ],
+  "colors": {
+    "primary": "#C40000",
+    "accent": "#D9F6FA",
+    "background": "#F3F3F3",
+    "textPrimary": "#3D3C38",
+    "link": "#095F87"
+  },
+  "typography": {
+    "fontFamilies": {
+      "primary": "Enterprise Sans",
+      "heading": "Enterprise Sans Bold"
+    },
+    "fontStacks": {
+      "heading": [
+        "Enterprise Sans",
+        "Helvetica",
+        "Arial",
+        "sans-serif"
+      ],
+      "body": [
+        "Enterprise Sans",
+        "Helvetica",
+        "Arial",
+        "sans-serif"
+      ],
+      "paragraph": [
+        "Enterprise Sans",
+        "Helvetica",
+        "Arial",
+        "sans-serif"
+      ]
+    },
+    "fontSizes": {
+      "h1": "46px",
+      "h2": "32px",
+      "body": "16px"
+    }
+  },
+  "spacing": {
+    "baseUnit": 4,
+    "borderRadius": "4px"
+  },
+  "components": {
+    "buttonPrimary": {
+      "background": "#D9F6FA",
+      "textColor": "#000000",
+      "borderRadius": "0px",
+      "borderRadiusCorners": {
+        "topLeft": "0px",
+        "topRight": "0px",
+        "bottomRight": "0px",
+        "bottomLeft": "0px"
+      },
+      "shadow": "none"
+    },
+    "buttonSecondary": {
+      "background": "#FFFFFF",
+      "textColor": "#3D3C38",
+      "borderColor": "#3D3C38",
+      "borderRadius": "999px",
+      "borderRadiusCorners": {
+        "topLeft": "999px",
+        "topRight": "999px",
+        "bottomRight": "999px",
+        "bottomLeft": "999px"
+      },
+      "shadow": "none"
+    }
+  },
+  "images": {
+    "favicon": "https://business.optum.com/content/dam/optum5/skins/icons/favicon.ico",
+    "ogImage": "File saved at: attached_assets/ogImage.jpg",
+    "logoHref": "/en.html?utm_sfgocampaignid=701VV00000iimcJYAQ",
+    "logoAlt": "File saved at: attached_assets/logoAlt.html"
+  },
+  "__llm_logo_reasoning": {
+    "selectedIndex": 0,
+    "reasoning": "Selected #0 because it is visible, located in the header, and matches the brand inferred from the URL and page context (Optum).",
+    "confidence": 0.95,
+    "source": "llm"
+  },
+  "__llm_button_reasoning": {
+    "primary": {
+      "index": 2,
+      "text": "Contact us\n            \n            \n                \n                    \n                        \n",
+      "reasoning": "Button #2 has a vibrant blue background (#D9F6FA) which aligns with the accent color, making it stand out as a primary call-to-action. The text 'Contact us' is action-oriented, suitable for a primary CTA."
+    },
+    "secondary": {
+      "index": 8,
+      "text": "Download now",
+      "reasoning": "Button #8 has a white background (#FFFFFF), which contrasts with the primary button's blue background. The text 'Download now' suggests a secondary action, making it suitable as a secondary CTA."
+    },
+    "confidence": 0.9
+  },
+  "personality": {
+    "tone": "professional",
+    "energy": "medium",
+    "targetAudience": "business professionals"
+  },
+  "designSystem": {
+    "framework": "custom",
+    "componentLibrary": ""
+  },
+  "confidence": {
+    "buttons": 0.9,
+    "colors": 0.9,
+    "overall": 0.9
+  },
+  "__llm_metadata": {
+    "logoSelection": {
+      "llmCalled": true,
+      "llmSucceeded": true,
+      "finalSource": "llm",
+      "rawLogoSelection": {
+        "selectedLogoIndex": 0,
+        "selectedLogoReasoning": "Selected #0 because it is visible, located in the header, and matches the brand inferred from the URL and page context (Optum).",
+        "confidence": 0.95
+      }
+    },
+    "buttonClassification": {
+      "llmCalled": true,
+      "llmSucceeded": true
+    }
+  }
+}
