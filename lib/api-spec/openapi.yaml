@@ -300,6 +300,53 @@ paths:
               schema:
                 type: array
                 items: { $ref: "#/components/schemas/Product" }
+    post:
+      operationId: createProduct
+      tags: [products]
+      summary: Create a new product (lab staff)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateProductBody" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+  /products/{id}:
+    patch:
+      operationId: updateProduct
+      tags: [products]
+      summary: Update an existing product (lab staff)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateProductBody" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+    delete:
+      operationId: deleteProduct
+      tags: [products]
+      summary: Delete a product (lab staff). Fails if product is in use by any case.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "204":
+          description: Deleted
+        "409":
+          description: Product is in use and cannot be deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
 
   /cases:
     get:
@@ -795,6 +842,25 @@ components:
         defaultTurnaroundDays: { type: integer }
         basePrice: { type: number }
       required: [id, name, category, material, defaultTurnaroundDays, basePrice]
+
+    CreateProductBody:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        category: { type: string, minLength: 1 }
+        material: { type: string, minLength: 1 }
+        defaultTurnaroundDays: { type: integer, minimum: 1, maximum: 90 }
+        basePrice: { type: number, minimum: 0 }
+      required: [name, category, material, defaultTurnaroundDays, basePrice]
+
+    UpdateProductBody:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        category: { type: string, minLength: 1 }
+        material: { type: string, minLength: 1 }
+        defaultTurnaroundDays: { type: integer, minimum: 1, maximum: 90 }
+        basePrice: { type: number, minimum: 0 }
 
     ToothRecord:
       type: object

@@ -6,7 +6,6 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CaseIntakeMethod } from "./caseIntakeMethod";
-
 import type { RemakeReasonCode } from "./remakeReasonCode";
 
 export interface Case {

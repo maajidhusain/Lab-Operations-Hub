@@ -175,6 +175,38 @@ export interface Product {
   basePrice: number;
 }
 
+export interface CreateProductBody {
+  /** @minLength 1 */
+  name: string;
+  /** @minLength 1 */
+  category: string;
+  /** @minLength 1 */
+  material: string;
+  /**
+   * @minimum 1
+   * @maximum 90
+   */
+  defaultTurnaroundDays: number;
+  /** @minimum 0 */
+  basePrice: number;
+}
+
+export interface UpdateProductBody {
+  /** @minLength 1 */
+  name?: string;
+  /** @minLength 1 */
+  category?: string;
+  /** @minLength 1 */
+  material?: string;
+  /**
+   * @minimum 1
+   * @maximum 90
+   */
+  defaultTurnaroundDays?: number;
+  /** @minimum 0 */
+  basePrice?: number;
+}
+
 export interface ToothRecord {
   id: number;
   toothNumberFdi: number;

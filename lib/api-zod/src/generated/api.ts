@@ -381,6 +381,64 @@ export const ListProductsResponseItem = zod.object({
 export const ListProductsResponse = zod.array(ListProductsResponseItem);
 
 /**
+ * @summary Create a new product (lab staff)
+ */
+
+export const createProductBodyDefaultTurnaroundDaysMax = 90;
+
+export const createProductBodyBasePriceMin = 0;
+
+export const CreateProductBody = zod.object({
+  name: zod.string().min(1),
+  category: zod.string().min(1),
+  material: zod.string().min(1),
+  defaultTurnaroundDays: zod
+    .number()
+    .min(1)
+    .max(createProductBodyDefaultTurnaroundDaysMax),
+  basePrice: zod.number().min(createProductBodyBasePriceMin),
+});
+
+/**
+ * @summary Update an existing product (lab staff)
+ */
+export const UpdateProductParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const updateProductBodyDefaultTurnaroundDaysMax = 90;
+
+export const updateProductBodyBasePriceMin = 0;
+
+export const UpdateProductBody = zod.object({
+  name: zod.string().min(1).optional(),
+  category: zod.string().min(1).optional(),
+  material: zod.string().min(1).optional(),
+  defaultTurnaroundDays: zod
+    .number()
+    .min(1)
+    .max(updateProductBodyDefaultTurnaroundDaysMax)
+    .optional(),
+  basePrice: zod.number().min(updateProductBodyBasePriceMin).optional(),
+});
+
+export const UpdateProductResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  category: zod.string(),
+  material: zod.string(),
+  defaultTurnaroundDays: zod.number(),
+  basePrice: zod.number(),
+});
+
+/**
+ * @summary Delete a product (lab staff). Fails if product is in use by any case.
+ */
+export const DeleteProductParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
  * @summary List cases (filterable by stage, dentist, technician)
  */
 export const ListCasesQueryParams = zod.object({

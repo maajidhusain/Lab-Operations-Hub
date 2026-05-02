@@ -20,6 +20,7 @@ import { InvoicesList } from "@/pages/invoices-list";
 import { InvoiceDetail } from "@/pages/invoice-detail";
 import { TeamList } from "@/pages/team-list";
 import { Settings } from "@/pages/settings";
+import { Products } from "@/pages/products";
 import { PortalDashboard } from "@/pages/portal-dashboard";
 import { PortalCaseSubmit } from "@/pages/portal-case-submit";
 import { PortalCasesList } from "@/pages/portal-cases-list";
@@ -144,6 +145,13 @@ function Router() {
         <AdminLayout>
           <RequireRole allow={["lab_admin"]}>
             <TeamList />
+          </RequireRole>
+        </AdminLayout>
+      </Route>
+      <Route path="/products">
+        <AdminLayout>
+          <RequireRole allow={["lab_admin", "technician"]}>
+            <Products />
           </RequireRole>
         </AdminLayout>
       </Route>

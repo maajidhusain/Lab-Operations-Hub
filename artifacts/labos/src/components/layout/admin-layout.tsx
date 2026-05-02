@@ -22,6 +22,7 @@ import {
   LogOut,
   UserCircle,
   Settings as SettingsIcon,
+  Package,
 } from "lucide-react";
 import { useGetMe, useLogout, getGetMeQueryKey } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -112,6 +113,14 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                       <Link href="/invoices">
                         <Receipt />
                         <span>Invoices</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild isActive={location.startsWith("/products")}>
+                      <Link href="/products">
+                        <Package />
+                        <span>Products</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
