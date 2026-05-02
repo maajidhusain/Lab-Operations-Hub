@@ -106,17 +106,17 @@ export function CaseDetail({ id }: { id: number }) {
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-bold tracking-tight">{detail.case.caseNumber}</h1>
-            <Badge variant="outline" className="text-sm uppercase">{detail.case.stage.replace('_', ' ')}</Badge>
-            {detail.case.isRemake && <Badge variant="destructive" className="text-sm">Remake</Badge>}
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 md:gap-3 flex-wrap">
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight">{detail.case.caseNumber}</h1>
+            <Badge variant="outline" className="text-xs md:text-sm uppercase">{detail.case.stage.replace('_', ' ')}</Badge>
+            {detail.case.isRemake && <Badge variant="destructive" className="text-xs md:text-sm">Remake</Badge>}
           </div>
-          <p className="text-muted-foreground mt-1">Patient: {detail.case.patientInitials} • Due: {new Date(detail.case.dueDate).toLocaleDateString()}</p>
+          <p className="text-sm md:text-base text-muted-foreground mt-1">Patient: {detail.case.patientInitials} • Due: {new Date(detail.case.dueDate).toLocaleDateString()}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
           <Select value={detail.case.stage} onValueChange={handleAdvance} disabled={advanceCase.isPending}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-full sm:w-[180px]">
               <SelectValue placeholder="Stage" />
             </SelectTrigger>
             <SelectContent>
@@ -125,7 +125,7 @@ export function CaseDetail({ id }: { id: number }) {
           </Select>
           
           <Select value={detail.case.assignedTechnicianId?.toString() || ""} onValueChange={handleAssign} disabled={assignCase.isPending}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-full sm:w-[180px]">
               <SelectValue placeholder="Unassigned" />
             </SelectTrigger>
             <SelectContent>
@@ -142,7 +142,7 @@ export function CaseDetail({ id }: { id: number }) {
               <CardTitle>Prescription & Requirements</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                 <div>
                   <span className="text-muted-foreground">Product:</span>
                   <p className="font-medium">{detail.product.name}</p>
@@ -158,7 +158,7 @@ export function CaseDetail({ id }: { id: number }) {
                   </div>
                 )}
                 {detail.case.notes && (
-                  <div className="col-span-2">
+                  <div className="sm:col-span-2">
                     <span className="text-muted-foreground">Notes:</span>
                     <p className="font-medium whitespace-pre-wrap">{detail.case.notes}</p>
                   </div>
@@ -223,7 +223,7 @@ export function CaseDetail({ id }: { id: number }) {
             <TabsContent value="teeth" className="p-4 border rounded-md mt-2 bg-card">
               <div className="text-center py-8 text-muted-foreground">
                 {detail.toothRecords.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-8 max-w-2xl mx-auto">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 max-w-2xl mx-auto">
                     <div>
                       <h4 className="mb-2 font-medium">Upper</h4>
                       <div className="flex flex-wrap gap-2 justify-center">
@@ -312,7 +312,7 @@ export function CaseDetail({ id }: { id: number }) {
                     : 1.75
             }
           />
-          <Card className="h-[600px] flex flex-col">
+          <Card className="h-[500px] md:h-[600px] flex flex-col">
             <CardHeader className="pb-4">
               <CardTitle className="flex items-center gap-2">
                 <MessageSquare className="h-5 w-5" />

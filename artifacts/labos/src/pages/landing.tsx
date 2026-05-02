@@ -89,30 +89,35 @@ export function Landing() {
     <div className="min-h-screen w-full flex flex-col bg-background text-foreground overflow-x-hidden">
       {/* Sticky header */}
       <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
-        <div className="max-w-6xl mx-auto flex items-center justify-between px-4 md:px-6 py-3">
+        <div className="max-w-6xl mx-auto flex items-center justify-between px-3 md:px-6 py-3 gap-2">
           <Link
             href="/"
-            className="text-2xl font-black tracking-tighter leading-none"
+            className="text-xl md:text-2xl font-black tracking-tighter leading-none shrink-0"
             data-testid="link-landing-home"
           >
             <span className="text-primary">Lab</span>
             <span className="text-foreground">OS</span>
           </Link>
-          <div className="flex items-center gap-2 md:gap-3">
+          <div className="flex items-center gap-1 md:gap-3">
             <Button
               asChild
               variant="ghost"
-              className="font-medium"
+              size="sm"
+              className="font-medium px-2 md:px-4 md:h-10"
               data-testid="button-header-signin"
             >
               <Link href="/login">Sign in</Link>
             </Button>
             <Button
               asChild
-              className="font-semibold bg-primary text-primary-foreground border border-primary-border"
+              size="sm"
+              className="font-semibold bg-primary text-primary-foreground border border-primary-border px-3 md:px-4 md:h-10"
               data-testid="button-header-create-account"
             >
-              <Link href="/onboarding">Create account</Link>
+              <Link href="/onboarding">
+                <span className="hidden sm:inline">Create account</span>
+                <span className="sm:hidden">Sign up</span>
+              </Link>
             </Button>
           </div>
         </div>
@@ -120,31 +125,31 @@ export function Landing() {
 
       {/* Hero */}
       <section
-        className="relative w-full flex items-center justify-center bg-cover bg-center bg-no-repeat py-20 md:py-28"
+        className="relative w-full flex items-center justify-center bg-cover bg-center bg-no-repeat py-12 md:py-28"
         style={{ backgroundImage: "url('/landing-bg.jpg')" }}
       >
         <div className="absolute inset-0 bg-gradient-to-b from-white/85 via-white/70 to-background" />
-        <div className="relative max-w-4xl mx-auto px-6 text-center space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full bg-accent/80 border border-accent-border px-3 py-1 text-xs font-medium text-accent-foreground">
-            <Sparkles className="h-3.5 w-3.5" />
-            AI-native operating system for independent dental labs
+        <div className="relative max-w-4xl mx-auto px-4 md:px-6 text-center space-y-5 md:space-y-6">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-accent/80 border border-accent-border px-3 py-1 text-[11px] md:text-xs font-medium text-accent-foreground">
+            <Sparkles className="h-3 w-3 md:h-3.5 md:w-3.5 shrink-0" />
+            <span>AI-native OS for independent dental labs</span>
           </div>
-          <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-[1.05]">
+          <h1 className="text-3xl sm:text-4xl md:text-6xl font-black tracking-tight leading-[1.05]">
             The first software your{" "}
             <span className="text-primary">dental lab</span>
             <br className="hidden md:block" />
-            will actually love.
+            {" "}will actually love.
           </h1>
-          <p className="text-base md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
+          <p className="text-sm md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
             LabOS catches incomplete prescriptions before they hit your bench, gives
             dentists their own portal so the phone stops ringing, and turns tribal
             knowledge into a workflow that survives any technician leaving.
           </p>
-          <div className="flex flex-col sm:flex-row gap-3 justify-center pt-3">
+          <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 justify-center pt-1 md:pt-3">
             <Button
               asChild
               size="lg"
-              className="font-semibold bg-primary text-primary-foreground border border-primary-border min-h-12 px-8 text-base"
+              className="font-semibold bg-primary text-primary-foreground border border-primary-border min-h-12 px-6 md:px-8 text-base w-full sm:w-auto"
               data-testid="button-hero-onboard"
             >
               <Link href="/onboarding">Onboard your lab</Link>
@@ -153,7 +158,7 @@ export function Landing() {
               asChild
               size="lg"
               variant="outline"
-              className="font-medium min-h-12 px-6 text-base"
+              className="font-medium min-h-12 px-5 md:px-6 text-base w-full sm:w-auto"
               data-testid="button-hero-signin"
             >
               <Link href="/login">Already a customer? Sign in</Link>
@@ -163,14 +168,14 @@ export function Landing() {
       </section>
 
       {/* Scroll-animated dashboard preview */}
-      <section className="relative -mt-8 md:-mt-16">
+      <section className="relative -mt-6 md:-mt-16">
         <ContainerScroll
           titleComponent={
-            <div className="space-y-3 px-4">
-              <p className="text-xs md:text-sm uppercase tracking-[0.2em] text-muted-foreground font-semibold">
+            <div className="space-y-2 md:space-y-3 px-4">
+              <p className="text-[10px] md:text-sm uppercase tracking-[0.2em] text-muted-foreground font-semibold">
                 Built for the bench, not the boardroom
               </p>
-              <h2 className="text-3xl md:text-5xl font-bold tracking-tight">
+              <h2 className="text-xl sm:text-3xl md:text-5xl font-bold tracking-tight leading-tight">
                 One screen for every case, every dentist, every clarification.
               </h2>
             </div>
@@ -181,8 +186,8 @@ export function Landing() {
       </section>
 
       {/* Testimonials */}
-      <section className="w-full bg-muted/30 border-y py-16 md:py-24">
-        <div className="max-w-6xl mx-auto px-4 md:px-6 space-y-10">
+      <section className="w-full bg-muted/30 border-y py-12 md:py-24">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 space-y-8 md:space-y-10">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
             <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground font-semibold">
               In their own words
@@ -224,8 +229,8 @@ export function Landing() {
       </section>
 
       {/* Why LabOS / value props */}
-      <section className="w-full py-16 md:py-24">
-        <div className="max-w-6xl mx-auto px-4 md:px-6 space-y-10">
+      <section className="w-full py-12 md:py-24">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 space-y-8 md:space-y-10">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
             <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground font-semibold">
               Why LabOS

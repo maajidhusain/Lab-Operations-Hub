@@ -33,13 +33,13 @@ export function AdminDashboard() {
   if (!dashboard) return null;
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex items-end justify-between">
+    <div className="space-y-6 md:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Overview</h1>
-          <p className="text-muted-foreground mt-1">Here is what is happening at {dashboard.labName} today.</p>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Overview</h1>
+          <p className="text-sm md:text-base text-muted-foreground mt-1">Here is what is happening at {dashboard.labName} today.</p>
         </div>
-        <Button asChild>
+        <Button asChild className="w-full sm:w-auto">
           <Link href="/cases/new">New Case</Link>
         </Button>
       </div>
@@ -101,8 +101,8 @@ export function AdminDashboard() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="col-span-2 space-y-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
+        <div className="lg:col-span-2 space-y-6 md:space-y-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
@@ -150,7 +150,7 @@ export function AdminDashboard() {
           </Card>
         </div>
 
-        <div className="space-y-8">
+        <div className="space-y-6 md:space-y-8">
           <Card>
             <CardHeader>
               <CardTitle>Recent Activity</CardTitle>

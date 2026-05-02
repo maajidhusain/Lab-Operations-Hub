@@ -27,16 +27,16 @@ export const ContainerScroll = ({
   }, []);
 
   const scaleDimensions = (): [number, number] => {
-    return isMobile ? [0.85, 0.95] : [1.02, 1];
+    return isMobile ? [0.7, 1] : [0.85, 1.08];
   };
 
-  const rotate = useTransform(scrollYProgress, [0, 0.5], [15, 0]);
-  const scale = useTransform(scrollYProgress, [0, 0.5], scaleDimensions());
-  const translate = useTransform(scrollYProgress, [0, 0.5], [0, -60]);
+  const rotate = useTransform(scrollYProgress, [0.05, 0.55], [35, 0]);
+  const scale = useTransform(scrollYProgress, [0.05, 0.55], scaleDimensions());
+  const translate = useTransform(scrollYProgress, [0.05, 0.55], [0, -80]);
 
   return (
     <div
-      className="h-[40rem] md:h-[55rem] flex items-center justify-center relative p-2 md:p-10"
+      className="h-[42rem] md:h-[60rem] flex items-center justify-center relative p-2 md:p-10"
       ref={containerRef}
     >
       <div
@@ -86,7 +86,7 @@ export const Card = ({
         scale,
         willChange: "transform",
       }}
-      className="max-w-6xl -mt-12 mx-auto h-[28rem] md:h-[40rem] w-full border-4 border-[#3D3C38] p-2 md:p-4 bg-[#222222] rounded-[24px] shadow-[0_30px_60px_-15px_rgba(0,0,0,0.35)]"
+      className="max-w-6xl -mt-8 md:-mt-12 mx-auto h-[24rem] md:h-[42rem] w-full border-2 md:border-4 border-[#3D3C38] p-1.5 md:p-4 bg-[#222222] rounded-[18px] md:rounded-[24px] shadow-[0_30px_60px_-15px_rgba(0,0,0,0.35)]"
     >
       <div className="h-full w-full overflow-hidden rounded-xl bg-background md:rounded-xl">
         {children}

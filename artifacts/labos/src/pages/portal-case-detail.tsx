@@ -68,7 +68,7 @@ export function PortalCaseDetail({ id }: { id: number }) {
               <CardTitle>Case Details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                 <div>
                   <span className="text-muted-foreground">Product:</span>
                   <p className="font-medium">{detail.product.name}</p>
@@ -95,7 +95,7 @@ export function PortalCaseDetail({ id }: { id: number }) {
             <TabsContent value="teeth" className="p-4 border rounded-md mt-2 bg-card">
               <div className="text-center py-8 text-muted-foreground">
                 {detail.toothRecords.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-8 max-w-2xl mx-auto">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 max-w-2xl mx-auto">
                     <div>
                       <h4 className="mb-2 font-medium">Upper</h4>
                       <div className="flex flex-wrap gap-2 justify-center">

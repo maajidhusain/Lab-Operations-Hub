@@ -183,7 +183,7 @@ export function PortalCaseSubmit() {
 
   return (
     <div
-      className="min-h-screen w-full bg-cover bg-center bg-no-repeat bg-fixed"
+      className="min-h-screen w-full bg-cover bg-center bg-no-repeat md:bg-fixed"
       style={{ backgroundImage: "url('/landing-bg.jpg')" }}
     >
       <div className="min-h-screen w-full bg-gradient-to-b from-white/40 via-white/10 to-white/0">

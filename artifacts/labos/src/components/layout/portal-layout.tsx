@@ -12,13 +12,13 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarFooter,
+  SidebarTrigger,
 } from "@/components/ui/sidebar";
 import {
   LayoutDashboard,
   Folders,
   PlusCircle,
   LogOut,
-  Menu,
 } from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -130,16 +130,14 @@ export function PortalLayout({ children }: PortalLayoutProps) {
         </Sidebar>
 
         <main className="flex-1 min-w-0 flex flex-col">
-          <div className="h-14 border-b flex items-center px-4 md:hidden bg-background sticky top-0 z-10">
-            <Button variant="ghost" size="icon" className="mr-2">
-              <Menu className="h-5 w-5" />
-            </Button>
+          <div className="h-14 border-b flex items-center px-3 md:hidden bg-background sticky top-0 z-10">
+            <SidebarTrigger className="mr-2 h-9 w-9" />
             <span className="font-semibold text-sm">LabOS Portal</span>
           </div>
           {isSubmit ? (
             <div className="flex-1">{children}</div>
           ) : (
-            <div className="flex-1 p-6 md:p-8 max-w-5xl mx-auto w-full">
+            <div className="flex-1 p-4 md:p-8 max-w-5xl mx-auto w-full">
               {children}
             </div>
           )}

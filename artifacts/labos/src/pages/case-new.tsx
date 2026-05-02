@@ -80,13 +80,13 @@ export function CaseNew() {
 
   return (
     <div className="space-y-6 max-w-2xl mx-auto animate-in fade-in duration-500">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
+      <div className="flex items-center gap-3 md:gap-4">
+        <Button variant="ghost" size="icon" asChild className="shrink-0">
           <Link href="/cases"><ArrowLeft className="h-4 w-4" /></Link>
         </Button>
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">New Case</h1>
-          <p className="text-muted-foreground mt-1">Manually create a case on behalf of a dentist.</p>
+        <div className="min-w-0">
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">New Case</h1>
+          <p className="text-sm md:text-base text-muted-foreground mt-1">Manually create a case on behalf of a dentist.</p>
         </div>
       </div>
 
@@ -94,7 +94,7 @@ export function CaseNew() {
         <CardContent className="pt-6">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="dentistClientId"
@@ -173,7 +173,7 @@ export function CaseNew() {
                   control={form.control}
                   name="priority"
                   render={({ field }) => (
-                    <FormItem className="col-span-2">
+                    <FormItem className="sm:col-span-2">
                       <FormLabel>Priority</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
@@ -196,7 +196,7 @@ export function CaseNew() {
                   control={form.control}
                   name="notes"
                   render={({ field }) => (
-                    <FormItem className="col-span-2">
+                    <FormItem className="sm:col-span-2">
                       <FormLabel>Lab Notes (Optional)</FormLabel>
                       <FormControl>
                         <Textarea placeholder="Internal notes..." className="resize-none" {...field} />
@@ -207,11 +207,11 @@ export function CaseNew() {
                 />
               </div>
 
-              <div className="flex justify-end gap-4">
-                <Button variant="outline" asChild>
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 sm:gap-4">
+                <Button variant="outline" asChild className="w-full sm:w-auto">
                   <Link href="/cases">Cancel</Link>
                 </Button>
-                <Button type="submit" disabled={createCase.isPending}>
+                <Button type="submit" disabled={createCase.isPending} className="w-full sm:w-auto">
                   {createCase.isPending ? "Creating..." : "Create Case"}
                 </Button>
               </div>

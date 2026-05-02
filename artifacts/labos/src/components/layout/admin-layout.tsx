@@ -12,6 +12,7 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarFooter,
+  SidebarTrigger,
 } from "@/components/ui/sidebar";
 import {
   LayoutDashboard,
@@ -20,7 +21,6 @@ import {
   Receipt,
   LogOut,
   UserCircle,
-  Menu,
   Settings as SettingsIcon,
 } from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
@@ -164,13 +164,11 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         </Sidebar>
 
         <main className="flex-1 min-w-0 flex flex-col">
-          <div className="h-14 border-b flex items-center px-4 md:hidden bg-background sticky top-0 z-10">
-            <Button variant="ghost" size="icon" className="mr-2">
-              <Menu className="h-5 w-5" />
-            </Button>
+          <div className="h-14 border-b flex items-center px-3 md:hidden bg-background sticky top-0 z-10">
+            <SidebarTrigger className="mr-2 h-9 w-9" />
             <span className="font-semibold text-sm">LabOS</span>
           </div>
-          <div className="flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full">
+          <div className="flex-1 p-4 md:p-8 max-w-7xl mx-auto w-full">
             {children}
           </div>
         </main>
