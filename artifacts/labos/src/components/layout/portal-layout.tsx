@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import {
   Sidebar,
@@ -29,7 +29,7 @@ interface PortalLayoutProps {
 
 export function PortalLayout({ children }: PortalLayoutProps) {
   const [location, setLocation] = useLocation();
-  const { data: user, isLoading } = useGetMe();
+  const { data: user, isLoading } = useGetMe({ query: { retry: false } });
   const logout = useLogout({
     mutation: {
       onSuccess: () => {
@@ -38,7 +38,16 @@ export function PortalLayout({ children }: PortalLayoutProps) {
     },
   });
 
-  if (isLoading) {
+  const needsLogin = !isLoading && (!user || user.role !== "dentist");
+
+  useEffect(() => {
+    if (needsLogin) {
+      const returnTo = encodeURIComponent(location || "/portal");
+      setLocation(`/portal/login?returnTo=${returnTo}`);
+    }
+  }, [needsLogin, location, setLocation]);
+
+  if (isLoading || needsLogin) {
     return (
       <div className="min-h-screen w-full flex items-center justify-center bg-background">
         <div className="animate-pulse flex flex-col items-center gap-4">
@@ -46,12 +55,6 @@ export function PortalLayout({ children }: PortalLayoutProps) {
         </div>
       </div>
     );
-  }
-
-  if (!user || user.role !== "dentist") {
-    const returnTo = encodeURIComponent(location || "/portal");
-    setLocation(`/portal/login?returnTo=${returnTo}`);
-    return null;
   }
 
   const isSubmit = location === "/portal/submit";

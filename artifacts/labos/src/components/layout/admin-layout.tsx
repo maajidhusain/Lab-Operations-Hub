@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import {
   Sidebar,
@@ -32,7 +32,7 @@ interface AdminLayoutProps {
 
 export function AdminLayout({ children }: AdminLayoutProps) {
   const [location, setLocation] = useLocation();
-  const { data: user, isLoading } = useGetMe();
+  const { data: user, isLoading } = useGetMe({ query: { retry: false } });
   const logout = useLogout({
     mutation: {
       onSuccess: () => {
@@ -46,7 +46,15 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     return location.startsWith(path);
   };
 
-  if (isLoading) {
+  const needsLogin = !isLoading && (!user || user.role === "dentist");
+
+  useEffect(() => {
+    if (needsLogin) {
+      setLocation("/login");
+    }
+  }, [needsLogin, setLocation]);
+
+  if (isLoading || needsLogin) {
     return (
       <div className="min-h-screen w-full flex items-center justify-center bg-background">
         <div className="animate-pulse flex flex-col items-center gap-4">
@@ -54,11 +62,6 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         </div>
       </div>
     );
-  }
-
-  if (!user || user.role === "dentist") {
-    setLocation("/login");
-    return null;
   }
 
   return (
