@@ -167,6 +167,62 @@ export const UpdateDentistResponse = zod.object({
 });
 
 /**
+ * @summary Per-practice dashboard metrics (sales, cases, quality, technicians, activity)
+ */
+export const GetDentistDashboardParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetDentistDashboardResponse = zod.object({
+  practiceName: zod.string(),
+  dentistName: zod.string(),
+  revenueThisMonth: zod.number(),
+  revenueSeries: zod.array(
+    zod.object({
+      month: zod.string(),
+      revenue: zod.number(),
+    }),
+  ),
+  outstandingAr: zod.number(),
+  averageInvoiceValue: zod.number(),
+  invoiceCount: zod.number(),
+  openCases: zod.number(),
+  dueToday: zod.number(),
+  overdue: zod.number(),
+  totalCasesLifetime: zod.number(),
+  caseStageCounts: zod.array(
+    zod.object({
+      stage: zod.string(),
+      count: zod.number(),
+    }),
+  ),
+  firstPassFitRate: zod.number(),
+  remakeRate: zod.number(),
+  averageTurnaroundDays: zod.number(),
+  technicians: zod.array(
+    zod.object({
+      technicianId: zod.number(),
+      technicianName: zod.string(),
+      caseCount: zod.number(),
+      firstPassFitRate: zod.number(),
+    }),
+  ),
+  recentActivity: zod.array(
+    zod.object({
+      id: zod.string(),
+      type: zod.enum(["stage_event", "message"]),
+      caseId: zod.number(),
+      caseNumber: zod.string(),
+      patientInitials: zod.string(),
+      actorName: zod.string(),
+      summary: zod.string(),
+      toStage: zod.string().nullish(),
+      at: zod.coerce.date(),
+    }),
+  ),
+});
+
+/**
  * @summary List product catalog
  */
 export const ListProductsResponseItem = zod.object({

@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import {
   db,
@@ -7,6 +7,8 @@ import {
   casesTable,
   invoicesTable,
   caseOutcomesTable,
+  caseMessagesTable,
+  stageEventsTable,
   usersTable,
 } from "@workspace/db";
 import { CreateDentistBody, UpdateDentistBody } from "@workspace/api-zod";
@@ -207,6 +209,291 @@ router.post("/dentists", requireLabStaff, async (req, res): Promise<void> => {
   }
   res.status(201).json(dentistOut(d));
 });
+
+const ALL_STAGES = [
+  "received",
+  "awaiting_clarification",
+  "in_production",
+  "qa",
+  "shipped",
+  "invoiced",
+];
+
+router.get(
+  "/dentists/:id/dashboard",
+  requireLabStaff,
+  async (req, res): Promise<void> => {
+    const id = Number(
+      Array.isArray(req.params.id) ? req.params.id[0] : req.params.id,
+    );
+    if (!Number.isFinite(id)) {
+      res.status(400).json({ error: "Invalid id" });
+      return;
+    }
+    const labId = req.authedUser!.labId;
+    const [dentist] = await db
+      .select()
+      .from(dentistClientsTable)
+      .where(
+        and(
+          eq(dentistClientsTable.id, id),
+          eq(dentistClientsTable.labId, labId),
+        ),
+      );
+    if (!dentist) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+
+    const cases = await db
+      .select()
+      .from(casesTable)
+      .where(
+        and(
+          eq(casesTable.labId, labId),
+          eq(casesTable.dentistClientId, id),
+        ),
+      );
+    const caseIds = cases.map((c) => c.id);
+
+    const invoices = await db
+      .select()
+      .from(invoicesTable)
+      .where(
+        and(
+          eq(invoicesTable.labId, labId),
+          eq(invoicesTable.dentistClientId, id),
+        ),
+      );
+
+    const outcomes = caseIds.length
+      ? await db
+          .select()
+          .from(caseOutcomesTable)
+          .where(inArray(caseOutcomesTable.caseId, caseIds))
+      : [];
+
+    const stageEvents = caseIds.length
+      ? await db
+          .select()
+          .from(stageEventsTable)
+          .where(inArray(stageEventsTable.caseId, caseIds))
+          .orderBy(desc(stageEventsTable.at))
+          .limit(20)
+      : [];
+
+    const messages = caseIds.length
+      ? await db
+          .select()
+          .from(caseMessagesTable)
+          .where(inArray(caseMessagesTable.caseId, caseIds))
+          .orderBy(desc(caseMessagesTable.at))
+          .limit(20)
+      : [];
+
+    const now = new Date();
+    const startOfToday = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+    );
+    const endOfToday = new Date(startOfToday.getTime() + 24 * 60 * 60 * 1000);
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    const open = cases.filter((c) => OPEN_STAGES.includes(c.stage));
+    const dueToday = open.filter(
+      (c) => c.dueDate >= startOfToday && c.dueDate < endOfToday,
+    ).length;
+    const overdue = open.filter((c) => c.dueDate < startOfToday).length;
+
+    const stageCountsMap = new Map<string, number>();
+    for (const c of cases) {
+      stageCountsMap.set(c.stage, (stageCountsMap.get(c.stage) ?? 0) + 1);
+    }
+    const caseStageCounts = ALL_STAGES.map((stage) => ({
+      stage,
+      count: stageCountsMap.get(stage) ?? 0,
+    }));
+
+    // Quality
+    const outcomeCount = outcomes.length;
+    const firstPass = outcomes.filter(
+      (o) => o.outcome === "seated_well" || o.outcome === "minor_adjustment",
+    ).length;
+    const remakeCount = cases.filter((c) => c.isRemake).length;
+    const firstPassFitRate = outcomeCount ? firstPass / outcomeCount : 0;
+    const remakeRate = cases.length ? remakeCount / cases.length : 0;
+
+    // Turnaround time: shipped cases — shippedAt - submittedAt
+    const turnaroundDays = cases
+      .filter((c) => c.shippedAt && c.submittedAt)
+      .map(
+        (c) =>
+          (c.shippedAt!.getTime() - c.submittedAt.getTime()) /
+          (24 * 60 * 60 * 1000),
+      );
+    const averageTurnaroundDays = turnaroundDays.length
+      ? turnaroundDays.reduce((a, b) => a + b, 0) / turnaroundDays.length
+      : 0;
+
+    // Sales
+    const paidInvoices = invoices.filter((i) => i.status === "paid");
+    const revenueThisMonth = paidInvoices
+      .filter((i) => i.paidAt && i.paidAt >= startOfMonth)
+      .reduce((s, i) => s + Number(i.total), 0);
+    const outstandingAr = invoices
+      .filter((i) => i.status === "sent" || i.status === "overdue")
+      .reduce((s, i) => s + Number(i.total), 0);
+    const invoiceCount = invoices.length;
+    const totalInvoiceAmount = invoices.reduce(
+      (s, i) => s + Number(i.total),
+      0,
+    );
+    const averageInvoiceValue = invoiceCount
+      ? totalInvoiceAmount / invoiceCount
+      : 0;
+
+    // 6-month revenue series (paid invoices grouped by paidAt month)
+    const months: { key: string; label: string; start: Date; end: Date }[] = [];
+    for (let i = 5; i >= 0; i--) {
+      const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
+      const label = start.toLocaleString(undefined, {
+        month: "short",
+        year: "2-digit",
+      });
+      months.push({
+        key: `${start.getFullYear()}-${start.getMonth()}`,
+        label,
+        start,
+        end,
+      });
+    }
+    const revenueSeries = months.map((m) => {
+      const revenue = paidInvoices
+        .filter((i) => i.paidAt && i.paidAt >= m.start && i.paidAt < m.end)
+        .reduce((s, i) => s + Number(i.total), 0);
+      return { month: m.label, revenue: Number(revenue.toFixed(2)) };
+    });
+
+    // Per-technician stats (only for this practice's cases)
+    const techMap = new Map<
+      number,
+      { caseCount: number; outcomeCount: number; firstPass: number }
+    >();
+    const outcomeByCase = new Map<number, string>();
+    for (const o of outcomes) outcomeByCase.set(o.caseId, o.outcome);
+    for (const c of cases) {
+      if (c.assignedTechnicianId == null) continue;
+      const t = techMap.get(c.assignedTechnicianId) ?? {
+        caseCount: 0,
+        outcomeCount: 0,
+        firstPass: 0,
+      };
+      t.caseCount++;
+      const o = outcomeByCase.get(c.id);
+      if (o) {
+        t.outcomeCount++;
+        if (o === "seated_well" || o === "minor_adjustment") t.firstPass++;
+      }
+      techMap.set(c.assignedTechnicianId, t);
+    }
+    const techIds = [...techMap.keys()];
+    const techUsers = techIds.length
+      ? await db
+          .select()
+          .from(usersTable)
+          .where(inArray(usersTable.id, techIds))
+      : [];
+    const techNameMap = new Map(techUsers.map((u) => [u.id, u.name]));
+    const technicians = [...techMap.entries()]
+      .map(([techId, s]) => ({
+        technicianId: techId,
+        technicianName: techNameMap.get(techId) ?? "—",
+        caseCount: s.caseCount,
+        firstPassFitRate: s.outcomeCount
+          ? Number((s.firstPass / s.outcomeCount).toFixed(3))
+          : 0,
+      }))
+      .sort((a, b) => b.caseCount - a.caseCount);
+
+    // Recent activity: merge stage events + messages
+    const caseInfoMap = new Map(
+      cases.map((c) => [
+        c.id,
+        { caseNumber: c.caseNumber, patientInitials: c.patientInitials },
+      ]),
+    );
+    const allActorIds = [
+      ...new Set([
+        ...stageEvents.map((s) => s.byUserId),
+        ...messages.map((m) => m.senderUserId),
+      ]),
+    ];
+    const actors = allActorIds.length
+      ? await db
+          .select()
+          .from(usersTable)
+          .where(inArray(usersTable.id, allActorIds))
+      : [];
+    const actorNameMap = new Map(actors.map((a) => [a.id, a.name]));
+
+    const stageActivity = stageEvents.map((s) => {
+      const info = caseInfoMap.get(s.caseId);
+      return {
+        id: `stage-${s.id}`,
+        type: "stage_event" as const,
+        caseId: s.caseId,
+        caseNumber: info?.caseNumber ?? "—",
+        patientInitials: info?.patientInitials ?? "—",
+        actorName: actorNameMap.get(s.byUserId) ?? "—",
+        summary: `Moved case to ${s.toStage.replace(/_/g, " ")}`,
+        toStage: s.toStage,
+        at: s.at.toISOString(),
+      };
+    });
+    const messageActivity = messages.map((m) => {
+      const info = caseInfoMap.get(m.caseId);
+      const preview = m.body.length > 80 ? `${m.body.slice(0, 80)}…` : m.body;
+      return {
+        id: `msg-${m.id}`,
+        type: "message" as const,
+        caseId: m.caseId,
+        caseNumber: info?.caseNumber ?? "—",
+        patientInitials: info?.patientInitials ?? "—",
+        actorName: actorNameMap.get(m.senderUserId) ?? "—",
+        summary: m.isClarificationRequest
+          ? `Clarification: ${preview}`
+          : preview,
+        toStage: null,
+        at: m.at.toISOString(),
+      };
+    });
+    const recentActivity = [...stageActivity, ...messageActivity]
+      .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+      .slice(0, 12);
+
+    res.json({
+      practiceName: dentist.practiceName,
+      dentistName: dentist.dentistName,
+      revenueThisMonth: Number(revenueThisMonth.toFixed(2)),
+      revenueSeries,
+      outstandingAr: Number(outstandingAr.toFixed(2)),
+      averageInvoiceValue: Number(averageInvoiceValue.toFixed(2)),
+      invoiceCount,
+      openCases: open.length,
+      dueToday,
+      overdue,
+      totalCasesLifetime: cases.length,
+      caseStageCounts,
+      firstPassFitRate: Number(firstPassFitRate.toFixed(3)),
+      remakeRate: Number(remakeRate.toFixed(3)),
+      averageTurnaroundDays: Number(averageTurnaroundDays.toFixed(1)),
+      technicians,
+      recentActivity,
+    });
+  },
+);
 
 router.patch("/dentists/:id", requireLabStaff, async (req, res): Promise<void> => {
   const id = Number(

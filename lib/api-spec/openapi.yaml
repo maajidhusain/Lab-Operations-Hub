@@ -176,6 +176,24 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DentistClient" }
+  /dentists/{id}/dashboard:
+    get:
+      operationId: getDentistDashboard
+      tags: [dentists]
+      summary: Per-practice dashboard metrics (sales, cases, quality, technicians, activity)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Dashboard
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DentistDashboard" }
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
 
   /products:
     get:
@@ -1122,6 +1140,85 @@ components:
           stageCounts,
           clarificationCases,
           dueSoon,
+          recentActivity,
+        ]
+
+    DentistRevenuePoint:
+      type: object
+      properties:
+        month: { type: string }
+        revenue: { type: number }
+      required: [month, revenue]
+
+    DentistTechnicianStat:
+      type: object
+      properties:
+        technicianId: { type: integer }
+        technicianName: { type: string }
+        caseCount: { type: integer }
+        firstPassFitRate: { type: number }
+      required: [technicianId, technicianName, caseCount, firstPassFitRate]
+
+    DentistActivityItem:
+      type: object
+      properties:
+        id: { type: string }
+        type: { type: string, enum: [stage_event, message] }
+        caseId: { type: integer }
+        caseNumber: { type: string }
+        patientInitials: { type: string }
+        actorName: { type: string }
+        summary: { type: string }
+        toStage: { type: ["string", "null"] }
+        at: { type: string, format: date-time }
+      required: [id, type, caseId, caseNumber, patientInitials, actorName, summary, at]
+
+    DentistDashboard:
+      type: object
+      properties:
+        practiceName: { type: string }
+        dentistName: { type: string }
+        revenueThisMonth: { type: number }
+        revenueSeries:
+          type: array
+          items: { $ref: "#/components/schemas/DentistRevenuePoint" }
+        outstandingAr: { type: number }
+        averageInvoiceValue: { type: number }
+        invoiceCount: { type: integer }
+        openCases: { type: integer }
+        dueToday: { type: integer }
+        overdue: { type: integer }
+        totalCasesLifetime: { type: integer }
+        caseStageCounts:
+          type: array
+          items: { $ref: "#/components/schemas/StageCount" }
+        firstPassFitRate: { type: number }
+        remakeRate: { type: number }
+        averageTurnaroundDays: { type: number }
+        technicians:
+          type: array
+          items: { $ref: "#/components/schemas/DentistTechnicianStat" }
+        recentActivity:
+          type: array
+          items: { $ref: "#/components/schemas/DentistActivityItem" }
+      required:
+        [
+          practiceName,
+          dentistName,
+          revenueThisMonth,
+          revenueSeries,
+          outstandingAr,
+          averageInvoiceValue,
+          invoiceCount,
+          openCases,
+          dueToday,
+          overdue,
+          totalCasesLifetime,
+          caseStageCounts,
+          firstPassFitRate,
+          remakeRate,
+          averageTurnaroundDays,
+          technicians,
           recentActivity,
         ]
 

@@ -33,6 +33,7 @@ import type {
   DemoAccount,
   DentistClient,
   DentistClientWithStats,
+  DentistDashboard,
   ExtractRxBody,
   HealthStatus,
   InvoiceDetail,
@@ -870,6 +871,93 @@ export const useUpdateDentist = <
 > => {
   return useMutation(getUpdateDentistMutationOptions(options));
 };
+
+/**
+ * @summary Per-practice dashboard metrics (sales, cases, quality, technicians, activity)
+ */
+export const getGetDentistDashboardUrl = (id: number) => {
+  return `/api/dentists/${id}/dashboard`;
+};
+
+export const getDentistDashboard = async (
+  id: number,
+  options?: RequestInit,
+): Promise<DentistDashboard> => {
+  return customFetch<DentistDashboard>(getGetDentistDashboardUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDentistDashboardQueryKey = (id: number) => {
+  return [`/api/dentists/${id}/dashboard`] as const;
+};
+
+export const getGetDentistDashboardQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDentistDashboard>>,
+  TError = ErrorType<ApiError>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDentistDashboard>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDentistDashboardQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getDentistDashboard>>
+  > = ({ signal }) => getDentistDashboard(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDentistDashboard>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetDentistDashboardQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDentistDashboard>>
+>;
+export type GetDentistDashboardQueryError = ErrorType<ApiError>;
+
+/**
+ * @summary Per-practice dashboard metrics (sales, cases, quality, technicians, activity)
+ */
+
+export function useGetDentistDashboard<
+  TData = Awaited<ReturnType<typeof getDentistDashboard>>,
+  TError = ErrorType<ApiError>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDentistDashboard>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDentistDashboardQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary List product catalog

@@ -551,6 +551,59 @@ export interface AdminDashboard {
   recentActivity: StageEvent[];
 }
 
+export interface DentistRevenuePoint {
+  month: string;
+  revenue: number;
+}
+
+export interface DentistTechnicianStat {
+  technicianId: number;
+  technicianName: string;
+  caseCount: number;
+  firstPassFitRate: number;
+}
+
+export type DentistActivityItemType =
+  (typeof DentistActivityItemType)[keyof typeof DentistActivityItemType];
+
+export const DentistActivityItemType = {
+  stage_event: "stage_event",
+  message: "message",
+} as const;
+
+export interface DentistActivityItem {
+  id: string;
+  type: DentistActivityItemType;
+  caseId: number;
+  caseNumber: string;
+  patientInitials: string;
+  actorName: string;
+  summary: string;
+  /** @nullable */
+  toStage?: string | null;
+  at: string;
+}
+
+export interface DentistDashboard {
+  practiceName: string;
+  dentistName: string;
+  revenueThisMonth: number;
+  revenueSeries: DentistRevenuePoint[];
+  outstandingAr: number;
+  averageInvoiceValue: number;
+  invoiceCount: number;
+  openCases: number;
+  dueToday: number;
+  overdue: number;
+  totalCasesLifetime: number;
+  caseStageCounts: StageCount[];
+  firstPassFitRate: number;
+  remakeRate: number;
+  averageTurnaroundDays: number;
+  technicians: DentistTechnicianStat[];
+  recentActivity: DentistActivityItem[];
+}
+
 export interface ReseedResult {
   ok: boolean;
   message: string;
