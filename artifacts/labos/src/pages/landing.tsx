@@ -119,7 +119,7 @@ export function Landing() {
         <div className="max-w-6xl mx-auto flex items-center justify-between px-3 md:px-6 py-3 gap-2">
           <Link
             href="/"
-            className="text-xl md:text-2xl font-black tracking-tighter leading-none shrink-0"
+            className="text-xl md:text-2xl font-logo font-bold tracking-tight leading-none shrink-0"
             data-testid="link-landing-home"
           >
             <span className="text-primary">Lab</span>
@@ -302,7 +302,7 @@ export function Landing() {
       <footer className="w-full border-t bg-foreground text-background">
         <div className="max-w-6xl mx-auto px-4 md:px-6 py-10 flex flex-col md:flex-row items-center justify-between gap-6">
           <div>
-            <p className="text-2xl font-black tracking-tighter leading-none">
+            <p className="text-2xl font-logo font-bold tracking-tight leading-none">
               <span className="text-primary">Lab</span>
               <span className="text-background">OS</span>
             </p>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -75,9 +75,13 @@ export function Login() {
 
       <header className="relative z-10 w-full border-b border-white/40 bg-white/70 backdrop-blur-md shadow-sm">
         <div className="max-w-6xl mx-auto flex items-center justify-between px-6 py-4">
-          <h1 className="text-2xl font-black tracking-tighter leading-none">
+          <Link
+            href="/"
+            className="text-2xl font-logo font-bold tracking-tight leading-none hover:opacity-80 transition-opacity"
+            data-testid="link-login-home"
+          >
             <span className="text-primary">Lab</span><span className="text-foreground">OS</span>
-          </h1>
+          </Link>
           <span className="text-xs uppercase tracking-wide font-semibold text-muted-foreground">Lab Admin</span>
         </div>
       </header>

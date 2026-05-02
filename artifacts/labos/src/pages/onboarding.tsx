@@ -145,7 +145,7 @@ export function Onboarding() {
         <div className="max-w-6xl mx-auto flex items-center justify-between px-6 py-4">
           <Link
             href="/"
-            className="text-2xl font-black tracking-tighter leading-none"
+            className="text-2xl font-logo font-bold tracking-tight leading-none hover:opacity-80 transition-opacity"
             data-testid="link-onboarding-home"
           >
             <span className="text-primary">Lab</span>
