@@ -35,11 +35,20 @@ export function PortalLogin() {
     },
   });
 
+  const params = new URLSearchParams(
+    typeof window !== "undefined" ? window.location.search : "",
+  );
+  const returnTo = params.get("returnTo");
+
   const loginMutation = useLogin({
     mutation: {
       onSuccess: (data) => {
         if (data.role === "dentist") {
-          setLocation("/portal");
+          if (returnTo && returnTo.startsWith("/portal")) {
+            setLocation(returnTo);
+          } else {
+            setLocation("/portal");
+          }
         } else {
           setLocation("/");
         }
@@ -47,7 +56,7 @@ export function PortalLogin() {
       onError: (error) => {
         toast({
           title: "Login failed",
-          description: (error as any)?.message || "Please check your credentials and try again.",
+          description: (error instanceof Error ? error.message : null) || "Please check your credentials and try again.",
           variant: "destructive",
         });
       },

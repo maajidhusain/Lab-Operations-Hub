@@ -49,7 +49,8 @@ export function PortalLayout({ children }: PortalLayoutProps) {
   }
 
   if (!user || user.role !== "dentist") {
-    setLocation("/portal/login");
+    const returnTo = encodeURIComponent(location || "/portal");
+    setLocation(`/portal/login?returnTo=${returnTo}`);
     return null;
   }
 

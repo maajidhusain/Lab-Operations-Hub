@@ -21,6 +21,7 @@ import {
   LogOut,
   UserCircle,
   Menu,
+  Settings as SettingsIcon,
 } from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -122,6 +123,14 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                         <Link href="/team">
                           <UserCircle />
                           <span>Team</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton asChild isActive={location.startsWith("/settings")}>
+                        <Link href="/settings">
+                          <SettingsIcon />
+                          <span>Settings</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>

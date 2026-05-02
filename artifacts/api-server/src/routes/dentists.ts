@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import {
   db,
@@ -119,21 +119,21 @@ router.get("/dentists", requireLabStaff, async (req, res): Promise<void> => {
     .from(dentistClientsTable)
     .where(eq(dentistClientsTable.labId, labId));
   const stats = await statsFor(rows, labId);
-  res.json(
-    rows.map((d) => {
-      const s = stats.get(d.id) ?? emptyStats();
-      return {
-        ...dentistOut(d),
-        totalCases: s.totalCases,
-        openCases: s.openCases,
-        remakeCount: s.remakeCount,
-        remakeRate: Number(s.remakeRate.toFixed(3)),
-        firstPassFitRate: Number(s.firstPassFitRate.toFixed(3)),
-        lifetimeRevenue: Number(s.lifetimeRevenue.toFixed(2)),
-        outstandingBalance: Number(s.outstandingBalance.toFixed(2)),
-      };
-    }),
-  );
+  const result = rows.map((d) => {
+    const s = stats.get(d.id) ?? emptyStats();
+    return {
+      ...dentistOut(d),
+      totalCases: s.totalCases,
+      openCases: s.openCases,
+      remakeCount: s.remakeCount,
+      remakeRate: Number(s.remakeRate.toFixed(3)),
+      firstPassFitRate: Number(s.firstPassFitRate.toFixed(3)),
+      lifetimeRevenue: Number(s.lifetimeRevenue.toFixed(2)),
+      outstandingBalance: Number(s.outstandingBalance.toFixed(2)),
+    };
+  });
+  result.sort((a, b) => b.remakeRate - a.remakeRate || b.totalCases - a.totalCases);
+  res.json(result);
 });
 
 router.get("/dentists/:id", requireLabStaff, async (req, res): Promise<void> => {
@@ -246,8 +246,5 @@ router.patch("/dentists/:id", requireLabStaff, async (req, res): Promise<void> =
   }
   res.json(dentistOut(d));
 });
-
-// Eliminate unused imports warning
-void sql;
 
 export default router;

@@ -14,6 +14,7 @@ import { DentistDetail } from "@/pages/dentist-detail";
 import { InvoicesList } from "@/pages/invoices-list";
 import { InvoiceDetail } from "@/pages/invoice-detail";
 import { TeamList } from "@/pages/team-list";
+import { Settings } from "@/pages/settings";
 import { PortalDashboard } from "@/pages/portal-dashboard";
 import { PortalCaseSubmit } from "@/pages/portal-case-submit";
 import { PortalCasesList } from "@/pages/portal-cases-list";
@@ -109,6 +110,11 @@ function Router() {
       <Route path="/team">
         <AdminLayout>
           <TeamList />
+        </AdminLayout>
+      </Route>
+      <Route path="/settings">
+        <AdminLayout>
+          <Settings />
         </AdminLayout>
       </Route>
 

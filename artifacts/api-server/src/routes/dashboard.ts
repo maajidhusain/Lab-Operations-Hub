@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, gte, inArray, lte } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import {
   db,
   casesTable,
@@ -133,9 +133,5 @@ router.get("/dashboard", requireLabStaff, async (req, res): Promise<void> => {
     ),
   });
 });
-
-void and;
-void gte;
-void lte;
 
 export default router;

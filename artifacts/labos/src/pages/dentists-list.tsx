@@ -72,19 +72,37 @@ export function DentistsList() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredDentists.map(d => (
-                <TableRow key={d.id} className="cursor-pointer hover:bg-muted/50" onClick={() => setLocation(`/dentists/${d.id}`)}>
-                  <TableCell>
-                    <div className="font-medium text-primary">{d.practiceName}</div>
-                    <div className="text-sm text-muted-foreground">{d.dentistName}</div>
-                  </TableCell>
-                  <TableCell className="text-right font-medium">{d.openCases}</TableCell>
-                  <TableCell className="text-right">{d.totalCases}</TableCell>
-                  <TableCell className="text-right text-emerald-600 font-medium">{(d.firstPassFitRate * 100).toFixed(1)}%</TableCell>
-                  <TableCell className="text-right text-amber-600">{(d.remakeRate * 100).toFixed(1)}%</TableCell>
-                  <TableCell className="text-right">${d.lifetimeRevenue.toLocaleString()}</TableCell>
-                </TableRow>
-              ))}
+              {filteredDentists.map(d => {
+                const isHighRemake = d.remakeRate >= 0.20;
+                return (
+                  <TableRow
+                    key={d.id}
+                    className={`cursor-pointer hover:bg-muted/50 ${isHighRemake ? "bg-red-50/50 dark:bg-red-950/20" : ""}`}
+                    onClick={() => setLocation(`/dentists/${d.id}`)}
+                  >
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <div>
+                          <div className="font-medium text-primary">{d.practiceName}</div>
+                          <div className="text-sm text-muted-foreground">{d.dentistName}</div>
+                        </div>
+                        {isHighRemake && (
+                          <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">
+                            High remake
+                          </span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right font-medium">{d.openCases}</TableCell>
+                    <TableCell className="text-right">{d.totalCases}</TableCell>
+                    <TableCell className="text-right text-emerald-600 font-medium">{(d.firstPassFitRate * 100).toFixed(1)}%</TableCell>
+                    <TableCell className={`text-right font-semibold ${isHighRemake ? "text-red-600 dark:text-red-400" : "text-amber-600"}`}>
+                      {(d.remakeRate * 100).toFixed(1)}%
+                    </TableCell>
+                    <TableCell className="text-right">${d.lifetimeRevenue.toLocaleString()}</TableCell>
+                  </TableRow>
+                );
+              })}
               {filteredDentists.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center h-24 text-muted-foreground">

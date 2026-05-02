@@ -331,16 +331,9 @@ router.get(
       .orderBy(caseMessagesTable.at);
     const senderIds = [...new Set(messages.map((m) => m.senderUserId))];
     const senders = senderIds.length
-      ? await db
-          .select()
-          .from(usersTable)
-          .where(eq(usersTable.id, senderIds[0])) // single first
-      : [];
-    const allSenders = senderIds.length
       ? await db.select().from(usersTable)
       : [];
-    const senderMap = new Map(allSenders.map((u) => [u.id, u.name]));
-    void senders;
+    const senderMap = new Map(senders.map((u) => [u.id, u.name]));
     res.json(
       messages.map((m) =>
         caseMessageOut(m, senderMap.get(m.senderUserId) ?? "—"),
@@ -630,7 +623,5 @@ router.post(
     res.status(201).json(caseOut(remake));
   },
 );
-
-void caseFilesTable;
 
 export default router;

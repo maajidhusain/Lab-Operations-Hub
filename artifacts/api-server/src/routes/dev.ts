@@ -6,10 +6,8 @@ const router: IRouter = Router();
 
 router.post("/dev/reseed", async (req, res): Promise<void> => {
   const user = await loadUser(req);
-  const isDev = process.env.NODE_ENV !== "production";
-  const isLabAdmin = user?.role === "lab_admin";
-  if (!isDev && !isLabAdmin) {
-    res.status(403).json({ ok: false, message: "Forbidden" });
+  if (!user || user.role !== "lab_admin") {
+    res.status(403).json({ ok: false, message: "Forbidden — lab admin required" });
     return;
   }
   try {

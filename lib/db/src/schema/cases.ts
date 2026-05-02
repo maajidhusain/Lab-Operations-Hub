@@ -16,8 +16,8 @@ export const casesTable = pgTable("cases", {
   productId: integer("product_id").notNull(),
   patientInitials: text("patient_initials").notNull(),
   patientDob: date("patient_dob"),
-  stage: text("stage").notNull().default("received"),
-  // awaiting_clarification | received | in_production | qa | shipped | invoiced
+  stage: text("stage").notNull().default("new"),
+  // new | awaiting_clarification | design_cad | in_production | qc | shipped | delivered | outcome_recorded | remake | cancelled
   assignedTechnicianId: integer("assigned_technician_id"),
   dueDate: timestamp("due_date", { withTimezone: true }).notNull(),
   submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),

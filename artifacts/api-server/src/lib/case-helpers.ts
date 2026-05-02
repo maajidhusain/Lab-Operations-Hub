@@ -80,8 +80,6 @@ export async function buildListItems(
   const tMap = new Map(techs.map((u) => [u.id, u]));
   const pendingSet = new Set(pendingClarifs.map((c) => c.caseId));
 
-  void labId;
-
   return cases.map((c) => {
     const d = dMap.get(c.dentistClientId);
     const p = pMap.get(c.productId);

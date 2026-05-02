@@ -256,6 +256,18 @@ export function CaseDetail({ id }: { id: number }) {
         </div>
 
         <div className="space-y-6">
+          <ProfitabilityCard
+            basePrice={Number(detail.product.basePrice)}
+            estimatedHours={
+              detail.product.category === "Implant"
+                ? 2.5
+                : detail.product.category === "Bridge"
+                  ? 2.25
+                  : detail.product.category === "Veneer"
+                    ? 1.5
+                    : 1.75
+            }
+          />
           <Card className="h-[600px] flex flex-col">
             <CardHeader className="pb-4">
               <CardTitle className="flex items-center gap-2">
@@ -341,6 +353,48 @@ function MessageInput({ caseId }: { caseId: number }) {
         </Button>
       </div>
     </div>
+  );
+}
+
+function ProfitabilityCard({ basePrice, estimatedHours }: { basePrice: number; estimatedHours: number }) {
+  const hourlyRate = 42;
+  const materialCost = +(basePrice * 0.18).toFixed(2);
+  const laborCost = +(estimatedHours * hourlyRate).toFixed(2);
+  const totalCost = +(materialCost + laborCost).toFixed(2);
+  const margin = +(basePrice - totalCost).toFixed(2);
+  const marginPct = basePrice > 0 ? (margin / basePrice) * 100 : 0;
+  const marginColor = marginPct >= 50 ? "text-emerald-600" : marginPct >= 30 ? "text-amber-600" : "text-red-600";
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base">Case Profitability</CardTitle>
+        <CardDescription className="text-xs">Estimated based on product price and tech hours</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">Revenue</span>
+          <span className="font-medium">${basePrice.toFixed(2)}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">Material cost</span>
+          <span>${materialCost.toFixed(2)}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">Tech hours</span>
+          <span>{estimatedHours.toFixed(2)}h × ${hourlyRate}/h</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">Labor cost</span>
+          <span>${laborCost.toFixed(2)}</span>
+        </div>
+        <div className="border-t pt-2 flex justify-between">
+          <span className="font-medium">Margin</span>
+          <span className={`font-semibold ${marginColor}`}>
+            ${margin.toFixed(2)} ({marginPct.toFixed(0)}%)
+          </span>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 

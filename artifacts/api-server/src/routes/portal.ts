@@ -233,9 +233,4 @@ router.post(
   },
 );
 
-void isNull;
-void ne;
-void notInArray;
-void caseMessagesTable;
-
 export default router;
