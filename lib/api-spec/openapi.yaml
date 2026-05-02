@@ -1,22 +1,30 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: LabOS API — AI-native operating system for independent dental labs
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: auth
+  - name: users
+  - name: dentists
+  - name: products
+  - name: cases
+  - name: portal
+  - name: rx
+  - name: invoices
+  - name: dashboard
+  - name: dev
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +32,1070 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Log in with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginBody" }
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthUser" }
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Log out
+      responses:
+        "204":
+          description: Logged out
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current authenticated user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthUser" }
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /auth/demo-accounts:
+    get:
+      operationId: listDemoAccounts
+      tags: [auth]
+      summary: List quick-fill demo accounts (for login screen)
+      responses:
+        "200":
+          description: Demo accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DemoAccount" }
+
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List users in the lab (technicians, admins)
+      parameters:
+        - name: role
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [lab_admin, technician]
+      responses:
+        "200":
+          description: Users
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/User" }
+
+  /dentists:
+    get:
+      operationId: listDentists
+      tags: [dentists]
+      summary: List dentist clients with stats
+      responses:
+        "200":
+          description: Dentist clients
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DentistClientWithStats" }
+    post:
+      operationId: createDentist
+      tags: [dentists]
+      summary: Create a new dentist client
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateDentistBody" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DentistClient" }
+  /dentists/{id}:
+    get:
+      operationId: getDentist
+      tags: [dentists]
+      summary: Get dentist client detail
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Dentist
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DentistClientWithStats" }
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+    patch:
+      operationId: updateDentist
+      tags: [dentists]
+      summary: Update dentist client (preferences, accepts CAD, etc.)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateDentistBody" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DentistClient" }
+
+  /products:
+    get:
+      operationId: listProducts
+      tags: [products]
+      summary: List product catalog
+      responses:
+        "200":
+          description: Products
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Product" }
+
+  /cases:
+    get:
+      operationId: listCases
+      tags: [cases]
+      summary: List cases (filterable by stage, dentist, technician)
+      parameters:
+        - { name: stage, in: query, required: false, schema: { type: string } }
+        - { name: dentistClientId, in: query, required: false, schema: { type: integer } }
+        - { name: assignedTechnicianId, in: query, required: false, schema: { type: integer } }
+      responses:
+        "200":
+          description: Cases
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CaseListItem" }
+    post:
+      operationId: createCase
+      tags: [cases]
+      summary: Create a new case (lab admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateCaseBody" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Case" }
+  /cases/{id}:
+    get:
+      operationId: getCase
+      tags: [cases]
+      summary: Get full case detail
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Case detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CaseDetail" }
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+    patch:
+      operationId: updateCase
+      tags: [cases]
+      summary: Update case fields
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateCaseBody" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Case" }
+  /cases/{id}/advance:
+    post:
+      operationId: advanceCase
+      tags: [cases]
+      summary: Advance the case to a new stage
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdvanceCaseBody" }
+      responses:
+        "200":
+          description: Advanced
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Case" }
+  /cases/{id}/assign:
+    post:
+      operationId: assignCase
+      tags: [cases]
+      summary: Assign a technician to a case
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssignCaseBody" }
+      responses:
+        "200":
+          description: Assigned
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Case" }
+  /cases/{id}/messages:
+    get:
+      operationId: listCaseMessages
+      tags: [cases]
+      summary: List messages for a case
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CaseMessage" }
+    post:
+      operationId: sendCaseMessage
+      tags: [cases]
+      summary: Send a message on a case (clarification or general)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SendCaseMessageBody" }
+      responses:
+        "201":
+          description: Sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CaseMessage" }
+  /cases/{id}/clarification/send:
+    post:
+      operationId: sendClarification
+      tags: [cases]
+      summary: Send the AI-drafted clarification request to the dentist
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SendClarificationBody" }
+      responses:
+        "200":
+          description: Sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Case" }
+  /cases/{id}/outcome:
+    post:
+      operationId: recordCaseOutcome
+      tags: [cases]
+      summary: Record the post-delivery fit outcome (dentist)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecordOutcomeBody" }
+      responses:
+        "201":
+          description: Outcome recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CaseOutcome" }
+  /cases/{id}/remake:
+    post:
+      operationId: createRemake
+      tags: [cases]
+      summary: Create a remake case from a parent case
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateRemakeBody" }
+      responses:
+        "201":
+          description: Remake created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Case" }
+
+  /rx/extract:
+    post:
+      operationId: extractRx
+      tags: [rx]
+      summary: Extract structured Rx fields from a paper Rx photo using Claude vision
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ExtractRxBody" }
+      responses:
+        "200":
+          description: Extracted Rx
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RxExtraction" }
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+
+  /portal/dashboard:
+    get:
+      operationId: getPortalDashboard
+      tags: [portal]
+      summary: Dentist portal dashboard (open cases, fit-prompt banner, clarifications)
+      responses:
+        "200":
+          description: Dashboard
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PortalDashboard" }
+  /portal/cases:
+    get:
+      operationId: listPortalCases
+      tags: [portal]
+      summary: List the dentist's own cases
+      responses:
+        "200":
+          description: Cases
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CaseListItem" }
+    post:
+      operationId: submitPortalCase
+      tags: [portal]
+      summary: Dentist submits a new case (with optional Rx photo + extraction)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubmitPortalCaseBody" }
+      responses:
+        "201":
+          description: Submitted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Case" }
+
+  /invoices:
+    get:
+      operationId: listInvoices
+      tags: [invoices]
+      summary: List invoices
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: Invoices
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/InvoiceWithDentist" }
+  /invoices/{id}:
+    get:
+      operationId: getInvoice
+      tags: [invoices]
+      summary: Get invoice detail
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Invoice
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvoiceDetail" }
+    patch:
+      operationId: updateInvoice
+      tags: [invoices]
+      summary: Update invoice status (mark sent, mark paid)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateInvoiceBody" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvoiceDetail" }
+
+  /dashboard:
+    get:
+      operationId: getAdminDashboard
+      tags: [dashboard]
+      summary: Lab admin dashboard (stage counts, fit rate, clarifications, recent activity)
+      responses:
+        "200":
+          description: Dashboard
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminDashboard" }
+
+  /dev/reseed:
+    post:
+      operationId: reseed
+      tags: [dev]
+      summary: Reset and reseed demo data
+      responses:
+        "200":
+          description: Reseeded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReseedResult" }
+
 components:
   schemas:
     HealthStatus:
       type: object
       properties:
+        status: { type: string }
+      required: [status]
+
+    ApiError:
+      type: object
+      properties:
+        error: { type: string }
+      required: [error]
+
+    LoginBody:
+      type: object
+      properties:
+        email: { type: string }
+        password: { type: string }
+      required: [email, password]
+
+    AuthUser:
+      type: object
+      properties:
+        id: { type: integer }
+        email: { type: string }
+        name: { type: string }
+        role: { type: string, enum: [lab_admin, technician, dentist] }
+        avatarUrl: { type: ["string", "null"] }
+        dentistClientId: { type: ["integer", "null"] }
+        labName: { type: string }
+      required: [id, email, name, role, labName]
+
+    DemoAccount:
+      type: object
+      properties:
+        email: { type: string }
+        password: { type: string }
+        name: { type: string }
+        role: { type: string }
+        description: { type: string }
+      required: [email, password, name, role, description]
+
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        email: { type: string }
+        name: { type: string }
+        role: { type: string }
+        specialties:
+          type: array
+          items: { type: string }
+        avatarUrl: { type: ["string", "null"] }
+      required: [id, email, name, role, specialties]
+
+    DentistClient:
+      type: object
+      properties:
+        id: { type: integer }
+        practiceName: { type: string }
+        dentistName: { type: string }
+        email: { type: string }
+        phone: { type: ["string", "null"] }
+        paymentTerms: { type: string }
+        preferences: { type: ["string", "null"] }
+        acceptsDentistCad: { type: boolean }
+        pmsExternalId: { type: ["string", "null"] }
+        avatarUrl: { type: ["string", "null"] }
+      required: [id, practiceName, dentistName, email, paymentTerms, acceptsDentistCad]
+
+    DentistClientWithStats:
+      type: object
+      properties:
+        id: { type: integer }
+        practiceName: { type: string }
+        dentistName: { type: string }
+        email: { type: string }
+        phone: { type: ["string", "null"] }
+        paymentTerms: { type: string }
+        preferences: { type: ["string", "null"] }
+        acceptsDentistCad: { type: boolean }
+        pmsExternalId: { type: ["string", "null"] }
+        avatarUrl: { type: ["string", "null"] }
+        totalCases: { type: integer }
+        openCases: { type: integer }
+        remakeCount: { type: integer }
+        remakeRate: { type: number }
+        firstPassFitRate: { type: number }
+        lifetimeRevenue: { type: number }
+        outstandingBalance: { type: number }
+      required:
+        [
+          id,
+          practiceName,
+          dentistName,
+          email,
+          paymentTerms,
+          acceptsDentistCad,
+          totalCases,
+          openCases,
+          remakeCount,
+          remakeRate,
+          firstPassFitRate,
+          lifetimeRevenue,
+          outstandingBalance,
+        ]
+
+    CreateDentistBody:
+      type: object
+      properties:
+        practiceName: { type: string }
+        dentistName: { type: string }
+        email: { type: string }
+        phone: { type: ["string", "null"] }
+        paymentTerms: { type: string }
+      required: [practiceName, dentistName, email, paymentTerms]
+
+    UpdateDentistBody:
+      type: object
+      properties:
+        practiceName: { type: ["string", "null"] }
+        dentistName: { type: ["string", "null"] }
+        email: { type: ["string", "null"] }
+        phone: { type: ["string", "null"] }
+        paymentTerms: { type: ["string", "null"] }
+        preferences: { type: ["string", "null"] }
+        acceptsDentistCad: { type: ["boolean", "null"] }
+
+    Product:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        category: { type: string }
+        material: { type: string }
+        defaultTurnaroundDays: { type: integer }
+        basePrice: { type: number }
+      required: [id, name, category, material, defaultTurnaroundDays, basePrice]
+
+    ToothRecord:
+      type: object
+      properties:
+        id: { type: integer }
+        toothNumberFdi: { type: integer }
+        restorationType: { type: string }
+        shadeSystem: { type: string }
+        shadeCode: { type: string }
+        marginDesign: { type: ["string", "null"] }
+      required: [id, toothNumberFdi, restorationType, shadeSystem, shadeCode]
+
+    CaseFile:
+      type: object
+      properties:
+        id: { type: integer }
+        fileType:
+          type: string
+          enum: [rx_photo, scan, photo, document, fit_verification_photo, dentist_cad]
+        filename: { type: string }
+        url: { type: string }
+        uploadedAt: { type: string, format: date-time }
+        source: { type: string }
+      required: [id, fileType, filename, url, uploadedAt, source]
+
+    StageEvent:
+      type: object
+      properties:
+        id: { type: integer }
+        fromStage: { type: ["string", "null"] }
+        toStage: { type: string }
+        byUserName: { type: string }
+        at: { type: string, format: date-time }
+        notes: { type: ["string", "null"] }
+      required: [id, toStage, byUserName, at]
+
+    CaseOutcome:
+      type: object
+      properties:
+        id: { type: integer }
+        caseId: { type: integer }
+        outcome:
+          type: string
+          enum: [seated_well, minor_adjustment, did_not_fit, not_yet_seated]
+        photoUrl: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+        reportedAt: { type: string, format: date-time }
+        reportedByName: { type: string }
+      required: [id, caseId, outcome, reportedAt, reportedByName]
+
+    Prescription:
+      type: object
+      properties:
+        id: { type: integer }
+        rawText: { type: ["string", "null"] }
+        rawImageUrl: { type: ["string", "null"] }
+        aiStatus: { type: string }
+        aiConfidence: { type: number }
+        missingFields:
+          type: array
+          items: { type: string }
+        ambiguities:
+          type: array
+          items: { type: string }
+        clarificationDraft: { type: ["string", "null"] }
+        clarificationSentAt: { type: ["string", "null"], format: date-time }
+        modelVersion: { type: string }
+      required: [id, aiStatus, aiConfidence, missingFields, ambiguities, modelVersion]
+
+    CaseMessage:
+      type: object
+      properties:
+        id: { type: integer }
+        caseId: { type: integer }
+        senderName: { type: string }
+        senderRole: { type: string }
+        body: { type: string }
+        isClarificationRequest: { type: boolean }
+        at: { type: string, format: date-time }
+      required: [id, caseId, senderName, senderRole, body, isClarificationRequest, at]
+
+    Case:
+      type: object
+      properties:
+        id: { type: integer }
+        caseNumber: { type: string }
+        dentistClientId: { type: integer }
+        productId: { type: integer }
+        patientInitials: { type: string }
+        patientDob: { type: ["string", "null"], format: date }
+        stage: { type: string }
+        assignedTechnicianId: { type: ["integer", "null"] }
+        dueDate: { type: string, format: date-time }
+        submittedAt: { type: string, format: date-time }
+        shippedAt: { type: ["string", "null"], format: date-time }
+        isRemake: { type: boolean }
+        parentCaseId: { type: ["integer", "null"] }
+        remakeReasonCode: { type: ["string", "null"] }
+        priority: { type: string }
+        scannerCaseId: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+      required:
+        [
+          id,
+          caseNumber,
+          dentistClientId,
+          productId,
+          patientInitials,
+          stage,
+          dueDate,
+          submittedAt,
+          isRemake,
+          priority,
+        ]
+
+    CaseListItem:
+      type: object
+      properties:
+        id: { type: integer }
+        caseNumber: { type: string }
+        stage: { type: string }
+        priority: { type: string }
+        dueDate: { type: string, format: date-time }
+        submittedAt: { type: string, format: date-time }
+        patientInitials: { type: string }
+        isRemake: { type: boolean }
+        productName: { type: string }
+        dentistName: { type: string }
+        practiceName: { type: string }
+        assignedTechnicianName: { type: ["string", "null"] }
+        dentistPreferences: { type: ["string", "null"] }
+        hasUnreadMessages: { type: boolean }
+      required:
+        [
+          id,
+          caseNumber,
+          stage,
+          priority,
+          dueDate,
+          submittedAt,
+          patientInitials,
+          isRemake,
+          productName,
+          dentistName,
+          practiceName,
+          hasUnreadMessages,
+        ]
+
+    CaseDetail:
+      type: object
+      properties:
+        case: { $ref: "#/components/schemas/Case" }
+        product: { $ref: "#/components/schemas/Product" }
+        dentist: { $ref: "#/components/schemas/DentistClient" }
+        assignedTechnician: { $ref: "#/components/schemas/User" }
+        teeth:
+          type: array
+          items: { $ref: "#/components/schemas/ToothRecord" }
+        files:
+          type: array
+          items: { $ref: "#/components/schemas/CaseFile" }
+        prescription: { $ref: "#/components/schemas/Prescription" }
+        events:
+          type: array
+          items: { $ref: "#/components/schemas/StageEvent" }
+        outcome: { $ref: "#/components/schemas/CaseOutcome" }
+        messages:
+          type: array
+          items: { $ref: "#/components/schemas/CaseMessage" }
+      required: [case, product, dentist, teeth, files, events, messages]
+
+    ToothInput:
+      type: object
+      properties:
+        toothNumberFdi: { type: integer }
+        restorationType: { type: string }
+        shadeSystem: { type: string }
+        shadeCode: { type: string }
+        marginDesign: { type: ["string", "null"] }
+      required: [toothNumberFdi, restorationType, shadeSystem, shadeCode]
+
+    CreateCaseBody:
+      type: object
+      properties:
+        dentistClientId: { type: integer }
+        productId: { type: integer }
+        patientInitials: { type: string }
+        patientDob: { type: ["string", "null"], format: date }
+        dueDate: { type: string, format: date-time }
+        priority: { type: string }
+        notes: { type: ["string", "null"] }
+        teeth:
+          type: array
+          items: { $ref: "#/components/schemas/ToothInput" }
+      required: [dentistClientId, productId, patientInitials, dueDate, priority, teeth]
+
+    UpdateCaseBody:
+      type: object
+      properties:
+        productId: { type: ["integer", "null"] }
+        dueDate: { type: ["string", "null"], format: date-time }
+        priority: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+
+    AdvanceCaseBody:
+      type: object
+      properties:
+        toStage: { type: string }
+        notes: { type: ["string", "null"] }
+      required: [toStage]
+
+    AssignCaseBody:
+      type: object
+      properties:
+        technicianId: { type: integer }
+      required: [technicianId]
+
+    SendCaseMessageBody:
+      type: object
+      properties:
+        body: { type: string }
+        isClarificationRequest: { type: ["boolean", "null"] }
+      required: [body]
+
+    SendClarificationBody:
+      type: object
+      properties:
+        body: { type: string }
+      required: [body]
+
+    RecordOutcomeBody:
+      type: object
+      properties:
+        outcome:
+          type: string
+          enum: [seated_well, minor_adjustment, did_not_fit, not_yet_seated]
+        photoUrl: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+      required: [outcome]
+
+    CreateRemakeBody:
+      type: object
+      properties:
+        reasonCode: { type: string }
+        notes: { type: ["string", "null"] }
+      required: [reasonCode]
+
+    ExtractRxBody:
+      type: object
+      properties:
+        imageUrl: { type: string }
+      required: [imageUrl]
+
+    RxExtractedTooth:
+      type: object
+      properties:
+        toothNumberFdi: { type: integer }
+        restorationType: { type: string }
+        shadeSystem: { type: string }
+        shadeCode: { type: string }
+        marginDesign: { type: ["string", "null"] }
+        confidence: { type: number }
+      required: [toothNumberFdi, restorationType, shadeSystem, shadeCode, confidence]
+
+    RxExtraction:
+      type: object
+      properties:
+        practiceName: { type: ["string", "null"] }
+        dentistName: { type: ["string", "null"] }
+        patientInitials: { type: ["string", "null"] }
+        patientDob: { type: ["string", "null"] }
+        productGuess: { type: ["string", "null"] }
+        productId: { type: ["integer", "null"] }
+        dueDate: { type: ["string", "null"], format: date-time }
+        teeth:
+          type: array
+          items: { $ref: "#/components/schemas/RxExtractedTooth" }
+        rawText: { type: string }
+        overallConfidence: { type: number }
+        missingFields:
+          type: array
+          items: { type: string }
+        ambiguities:
+          type: array
+          items: { type: string }
+        suggestedClarification: { type: ["string", "null"] }
+        modelVersion: { type: string }
+      required:
+        [teeth, rawText, overallConfidence, missingFields, ambiguities, modelVersion]
+
+    SubmitPortalCaseBody:
+      type: object
+      properties:
+        productId: { type: integer }
+        patientInitials: { type: string }
+        patientDob: { type: ["string", "null"], format: date }
+        dueDate: { type: string, format: date-time }
+        priority: { type: string }
+        notes: { type: ["string", "null"] }
+        teeth:
+          type: array
+          items: { $ref: "#/components/schemas/ToothInput" }
+        rxImageUrl: { type: ["string", "null"] }
+        rxExtraction: { $ref: "#/components/schemas/RxExtraction" }
+        cadFileUrl: { type: ["string", "null"] }
+      required: [productId, patientInitials, dueDate, priority, teeth]
+
+    PortalDashboard:
+      type: object
+      properties:
+        openCases: { type: integer }
+        clarificationsPending: { type: integer }
+        readyToReview: { type: integer }
+        fitPromptCases:
+          type: array
+          items: { $ref: "#/components/schemas/CaseListItem" }
+        recentCases:
+          type: array
+          items: { $ref: "#/components/schemas/CaseListItem" }
+      required: [openCases, clarificationsPending, readyToReview, fitPromptCases, recentCases]
+
+    InvoiceLineItem:
+      type: object
+      properties:
+        caseId: { type: integer }
+        caseNumber: { type: string }
+        description: { type: string }
+        amount: { type: number }
+      required: [caseId, caseNumber, description, amount]
+
+    Invoice:
+      type: object
+      properties:
+        id: { type: integer }
+        invoiceNumber: { type: string }
+        dentistClientId: { type: integer }
+        total: { type: number }
+        status: { type: string, enum: [draft, sent, paid, overdue] }
+        dueDate: { type: string, format: date-time }
+        sentAt: { type: ["string", "null"], format: date-time }
+        paidAt: { type: ["string", "null"], format: date-time }
+        externalRef: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+      required: [id, invoiceNumber, dentistClientId, total, status, dueDate, createdAt]
+
+    InvoiceWithDentist:
+      type: object
+      properties:
+        id: { type: integer }
+        invoiceNumber: { type: string }
+        dentistClientId: { type: integer }
+        practiceName: { type: string }
+        dentistName: { type: string }
+        total: { type: number }
+        status: { type: string }
+        dueDate: { type: string, format: date-time }
+        sentAt: { type: ["string", "null"], format: date-time }
+        paidAt: { type: ["string", "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        caseCount: { type: integer }
+      required:
+        [
+          id,
+          invoiceNumber,
+          dentistClientId,
+          practiceName,
+          dentistName,
+          total,
+          status,
+          dueDate,
+          createdAt,
+          caseCount,
+        ]
+
+    InvoiceDetail:
+      type: object
+      properties:
+        invoice: { $ref: "#/components/schemas/Invoice" }
+        dentist: { $ref: "#/components/schemas/DentistClient" }
+        lineItems:
+          type: array
+          items: { $ref: "#/components/schemas/InvoiceLineItem" }
+      required: [invoice, dentist, lineItems]
+
+    UpdateInvoiceBody:
+      type: object
+      properties:
         status:
           type: string
-      required:
-        - status
+          enum: [draft, sent, paid, overdue]
+      required: [status]
 
+    StageCount:
+      type: object
+      properties:
+        stage: { type: string }
+        count: { type: integer }
+      required: [stage, count]
+
+    AdminDashboard:
+      type: object
+      properties:
+        labName: { type: string }
+        labLogoUrl: { type: ["string", "null"] }
+        totalOpenCases: { type: integer }
+        clarificationsPending: { type: integer }
+        dueToday: { type: integer }
+        overdue: { type: integer }
+        firstPassFitRate: { type: number }
+        remakeRate: { type: number }
+        revenueThisMonth: { type: number }
+        outstandingAr: { type: number }
+        stageCounts:
+          type: array
+          items: { $ref: "#/components/schemas/StageCount" }
+        clarificationCases:
+          type: array
+          items: { $ref: "#/components/schemas/CaseListItem" }
+        dueSoon:
+          type: array
+          items: { $ref: "#/components/schemas/CaseListItem" }
+        recentActivity:
+          type: array
+          items: { $ref: "#/components/schemas/StageEvent" }
+      required:
+        [
+          labName,
+          totalOpenCases,
+          clarificationsPending,
+          dueToday,
+          overdue,
+          firstPassFitRate,
+          remakeRate,
+          revenueThisMonth,
+          outstandingAr,
+          stageCounts,
+          clarificationCases,
+          dueSoon,
+          recentActivity,
+        ]
+
+    ReseedResult:
+      type: object
+      properties:
+        ok: { type: boolean }
+        message: { type: string }
+      required: [ok, message]
