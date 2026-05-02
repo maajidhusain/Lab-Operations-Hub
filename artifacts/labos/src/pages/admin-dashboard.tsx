@@ -1,199 +1,457 @@
-import { useGetAdminDashboard } from "@workspace/api-client-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { useMemo, useState } from "react";
+import {
+  useGetAdminDashboard,
+  useAdvanceCase,
+  getGetAdminDashboardQueryKey,
+} from "@workspace/api-client-react";
+import type { CaseListItem, StageEvent } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Activity, AlertCircle, CheckCircle2, Clock, DollarSign, ArrowRight, Pill } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Activity,
+  AlertCircle,
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  DollarSign,
+  MessageSquare,
+  RefreshCw,
+} from "lucide-react";
+
+const STAGE_ORDER = [
+  "received",
+  "awaiting_clarification",
+  "in_production",
+  "qa",
+  "shipped",
+];
+
+const STAGE_LABEL: Record<string, string> = {
+  received: "received",
+  awaiting_clarification: "clarification",
+  in_production: "production",
+  qa: "qa",
+  shipped: "shipped",
+  delivered: "delivered",
+};
+
+function nextStage(stage: string): string | null {
+  const idx = STAGE_ORDER.indexOf(stage);
+  if (idx === -1 || idx === STAGE_ORDER.length - 1) return null;
+  return STAGE_ORDER[idx + 1];
+}
+
+function formatDue(dueIso: string): { label: string; tone: "ok" | "warn" | "bad" } {
+  const due = new Date(dueIso);
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const startOfDue = new Date(due.getFullYear(), due.getMonth(), due.getDate());
+  const diffDays = Math.round(
+    (startOfDue.getTime() - startOfToday.getTime()) / (24 * 60 * 60 * 1000),
+  );
+  if (diffDays < 0) return { label: "Overdue", tone: "bad" };
+  if (diffDays === 0) return { label: "Today", tone: "warn" };
+  if (diffDays === 1) return { label: "Tomorrow", tone: "warn" };
+  if (diffDays <= 3) return { label: `${diffDays}d`, tone: "warn" };
+  return { label: `${diffDays}d`, tone: "ok" };
+}
+
+function formatTime(iso: string): string {
+  try {
+    return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  } catch {
+    return "";
+  }
+}
+
+function describeEvent(ev: StageEvent): string {
+  if (ev.fromStage) return `moved a case → ${STAGE_LABEL[ev.toStage] ?? ev.toStage}`;
+  return `received case at ${STAGE_LABEL[ev.toStage] ?? ev.toStage}`;
+}
 
 export function AdminDashboard() {
-  const { data: dashboard, isLoading } = useGetAdminDashboard();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const { data: dashboard, isLoading, isFetching, refetch } = useGetAdminDashboard();
+  const [advancingId, setAdvancingId] = useState<number | null>(null);
 
-  if (isLoading) {
+  const advanceMutation = useAdvanceCase({
+    mutation: {
+      onSuccess: () => {
+        toast({ title: "Case advanced", description: "Stage updated." });
+        queryClient.invalidateQueries({ queryKey: getGetAdminDashboardQueryKey() });
+      },
+      onError: (error) => {
+        toast({
+          title: "Could not advance case",
+          description: (error instanceof Error ? error.message : null) ?? "Try again.",
+          variant: "destructive",
+        });
+      },
+      onSettled: () => setAdvancingId(null),
+    },
+  });
+
+  const needsAttention = useMemo<CaseListItem[]>(() => {
+    if (!dashboard) return [];
+    const seen = new Set<number>();
+    const merged: CaseListItem[] = [];
+    for (const c of dashboard.clarificationCases) {
+      if (!seen.has(c.id)) {
+        seen.add(c.id);
+        merged.push(c);
+      }
+    }
+    for (const c of dashboard.dueSoon) {
+      if (!seen.has(c.id)) {
+        seen.add(c.id);
+        merged.push(c);
+      }
+    }
+    return merged.slice(0, 8);
+  }, [dashboard]);
+
+  if (isLoading || !dashboard) {
     return (
       <div className="space-y-6">
-        <div>
-          <Skeleton className="h-8 w-48 mb-2" />
-          <Skeleton className="h-4 w-64" />
-        </div>
+        <Skeleton className="h-12 w-full max-w-2xl" />
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map(i => (
-            <Card key={i}>
-              <CardContent className="p-6">
-                <Skeleton className="h-4 w-24 mb-4" />
-                <Skeleton className="h-8 w-16" />
-              </CardContent>
-            </Card>
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-28" />
           ))}
         </div>
+        <Skeleton className="h-64" />
       </div>
     );
   }
 
-  if (!dashboard) return null;
+  function handleAdvance(c: CaseListItem) {
+    const next = nextStage(c.stage);
+    if (!next) return;
+    setAdvancingId(c.id);
+    advanceMutation.mutate({ id: c.id, data: { toStage: next } });
+  }
+
+  const millingCount =
+    dashboard.stageCounts.find((s) => s.stage === "in_production")?.count ?? 0;
+  const fitRatePct = Math.round((dashboard.firstPassFitRate || 0) * 1000) / 10;
+  const revenueLabel =
+    dashboard.revenueThisMonth >= 1000
+      ? `$${(dashboard.revenueThisMonth / 1000).toFixed(1)}k`
+      : `$${Math.round(dashboard.revenueThisMonth).toLocaleString()}`;
+  const dueOverdue = dashboard.dueToday + dashboard.overdue;
+  const now = new Date();
+  const clockLabel = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
   return (
-    <div className="space-y-6 md:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Overview</h1>
-          <p className="text-sm md:text-base text-muted-foreground mt-1">Here is what is happening at {dashboard.labName} today.</p>
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      {/* Status strip */}
+      <header className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-sm bg-card border border-border shadow-sm">
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-sm bg-success/10 border border-success/20">
+            <div className="w-2 h-2 rounded-full bg-success animate-pulse" />
+            <span className="text-success font-medium text-[11px] uppercase tracking-wider">
+              System Nominal
+            </span>
+          </div>
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-sm bg-background border border-border">
+            <span className="text-muted-foreground text-[11px] uppercase tracking-wider">
+              Production
+            </span>
+            <span className="font-mono text-xs font-semibold">{millingCount} active</span>
+          </div>
+          <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-sm bg-background border border-border">
+            <span className="text-muted-foreground text-[11px] uppercase tracking-wider">
+              Lab
+            </span>
+            <span className="font-medium text-xs truncate max-w-[16rem]">
+              {dashboard.labName}
+            </span>
+          </div>
         </div>
-        <Button asChild className="w-full sm:w-auto">
-          <Link href="/cases/new">New Case</Link>
-        </Button>
+        <div className="flex items-center gap-2 shrink-0">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 px-2 text-muted-foreground"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            title="Refresh"
+            data-testid="button-refresh"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
+          </Button>
+          <span className="text-[11px] text-muted-foreground font-mono px-2 py-1 rounded-sm bg-secondary/40 border border-border">
+            {clockLabel}
+          </span>
+          <Button asChild size="sm" className="h-8">
+            <Link href="/cases/new">New Case</Link>
+          </Button>
+        </div>
+      </header>
+
+      {/* KPI tiles */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <KpiTile
+          label="Total Open"
+          value={dashboard.totalOpenCases}
+          icon={<Activity className="w-3 h-3 mr-1" />}
+          tone="muted"
+          sub="Active production"
+          testId="kpi-total-open"
+        />
+        <KpiTile
+          label="Pending Reply"
+          value={dashboard.clarificationsPending}
+          icon={<AlertCircle className="w-3 h-3 mr-1" />}
+          tone={dashboard.clarificationsPending > 0 ? "warn" : "muted"}
+          sub="Awaiting dentist"
+          testId="kpi-clarifications"
+        />
+        <KpiTile
+          label="Due / Overdue"
+          value={dueOverdue}
+          icon={<AlertTriangle className="w-3 h-3 mr-1" />}
+          tone={dueOverdue > 0 ? "bad" : "muted"}
+          sub={`${dashboard.dueToday} today · ${dashboard.overdue} late`}
+          testId="kpi-due"
+        />
+        <KpiTile
+          label="MTD Revenue"
+          value={revenueLabel}
+          icon={<DollarSign className="w-3 h-3 mr-1" />}
+          tone="ok"
+          sub={fitRatePct ? `${fitRatePct}% fit rate` : "No outcomes yet"}
+          testId="kpi-revenue"
+        />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-l-4 border-l-blue-500">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between space-y-0 pb-2">
-              <p className="text-sm font-medium leading-none">Total Open Cases</p>
-              <FoldersIcon className="h-4 w-4 text-blue-500" />
-            </div>
-            <div className="text-2xl font-bold">{dashboard.totalOpenCases}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Active production
-            </p>
-          </CardContent>
-        </Card>
-        
-        <Card className={dashboard.clarificationsPending > 0 ? "border-l-4 border-l-amber-500" : ""}>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between space-y-0 pb-2">
-              <p className="text-sm font-medium leading-none">Clarifications Pending</p>
-              <AlertCircle className={`h-4 w-4 ${dashboard.clarificationsPending > 0 ? "text-amber-500" : "text-muted-foreground"}`} />
-            </div>
-            <div className="text-2xl font-bold">{dashboard.clarificationsPending}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Awaiting dentist response
-            </p>
-          </CardContent>
-        </Card>
+      {/* Needs attention */}
+      <section>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wider flex items-center">
+            <Activity className="w-4 h-4 mr-2 text-primary" /> Needs Attention
+          </h2>
+          <div className="flex items-center gap-3">
+            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-mono">
+              {needsAttention.length} cases
+            </span>
+            <Button variant="ghost" size="sm" asChild className="h-7 text-xs">
+              <Link href="/cases">
+                View all <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          </div>
+        </div>
 
-        <Card className={dashboard.dueToday > 0 || dashboard.overdue > 0 ? "border-l-4 border-l-destructive" : ""}>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between space-y-0 pb-2">
-              <p className="text-sm font-medium leading-none">Due Today / Overdue</p>
-              <Clock className={`h-4 w-4 ${dashboard.dueToday > 0 || dashboard.overdue > 0 ? "text-destructive" : "text-muted-foreground"}`} />
-            </div>
-            <div className="text-2xl font-bold flex items-baseline gap-2">
-              <span>{dashboard.dueToday}</span>
-              <span className="text-sm text-destructive font-normal">/ {dashboard.overdue}</span>
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Requires immediate action
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between space-y-0 pb-2">
-              <p className="text-sm font-medium leading-none">Revenue This Month</p>
-              <DollarSign className="h-4 w-4 text-emerald-500" />
-            </div>
-            <div className="text-2xl font-bold">${dashboard.revenueThisMonth.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-              <span className="text-emerald-500 font-medium">94%</span> fit rate
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
-        <div className="lg:col-span-2 space-y-6 md:space-y-8">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>Needs Attention</CardTitle>
-                <CardDescription>Cases that are due soon or have pending questions</CardDescription>
+        <div className="bg-card border border-border rounded-sm overflow-hidden shadow-sm">
+          {needsAttention.length === 0 ? (
+            <div className="px-6 py-12 text-center">
+              <CheckCircle2 className="w-8 h-8 text-success mx-auto mb-3" />
+              <div className="text-sm font-medium">Floor is clear.</div>
+              <div className="text-xs text-muted-foreground mt-1">
+                No clarifications pending and nothing due in the next week.
               </div>
-              <Button variant="ghost" size="sm" asChild>
-                <Link href="/cases">View all <ArrowRight className="ml-2 h-4 w-4" /></Link>
-              </Button>
-            </CardHeader>
-            <CardContent>
-              {dashboard.clarificationCases.length === 0 && dashboard.dueSoon.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <CheckCircle2 className="h-8 w-8 mx-auto text-emerald-500 mb-3" />
-                  <p>All caught up!</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {[...dashboard.clarificationCases, ...dashboard.dueSoon].slice(0, 5).map((c) => (
-                    <Link key={c.id} href={`/cases/${c.id}`}>
-                      <div className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors group">
-                        <div className="flex items-center gap-4">
-                          <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-medium">
-                            {c.patientInitials}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-secondary/60 border-b border-border text-[11px] text-muted-foreground uppercase tracking-wider">
+                  <tr>
+                    <th className="px-4 py-2.5 font-semibold">Case</th>
+                    <th className="px-4 py-2.5 font-semibold">Dentist</th>
+                    <th className="px-4 py-2.5 font-semibold">Product</th>
+                    <th className="px-4 py-2.5 font-semibold">Patient</th>
+                    <th className="px-4 py-2.5 font-semibold">Stage</th>
+                    <th className="px-4 py-2.5 font-semibold">Due</th>
+                    <th className="px-4 py-2.5 font-semibold text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {needsAttention.map((c, i) => {
+                    const due = formatDue(c.dueDate);
+                    const isClarification = c.hasPendingClarification;
+                    const next = nextStage(c.stage);
+                    return (
+                      <tr
+                        key={c.id}
+                        className={`hover:bg-muted/60 transition-colors group ${
+                          i % 2 === 1 ? "bg-secondary/15" : ""
+                        }`}
+                        data-testid={`row-case-${c.id}`}
+                      >
+                        <td className="px-4 py-2.5 font-mono text-xs">
+                          <Link href={`/cases/${c.id}`} className="hover:text-primary">
+                            {c.caseNumber}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <div className="font-medium">{c.dentistName}</div>
+                          <div className="text-[11px] text-muted-foreground truncate max-w-[12rem]">
+                            {c.practiceName}
                           </div>
-                          <div>
-                            <p className="font-medium group-hover:text-primary transition-colors">{c.caseNumber}</p>
-                            <p className="text-sm text-muted-foreground">{c.dentistName} • {c.productName}</p>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <Badge variant={c.hasPendingClarification ? "secondary" : "outline"} className={c.hasPendingClarification ? "bg-amber-100 text-amber-800 hover:bg-amber-100" : ""}>
-                            {c.hasPendingClarification ? "Awaiting Reply" : c.stage.replace('_', ' ')}
+                        </td>
+                        <td className="px-4 py-2.5">{c.productName}</td>
+                        <td className="px-4 py-2.5 font-mono text-xs">{c.patientInitials}</td>
+                        <td className="px-4 py-2.5">
+                          <Badge
+                            variant="outline"
+                            className="rounded-sm font-normal text-[10px] uppercase bg-background"
+                          >
+                            {STAGE_LABEL[c.stage] ?? c.stage}
                           </Badge>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            Due {new Date(c.dueDate).toLocaleDateString()}
-                          </p>
-                        </div>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <span
+                            className={`font-medium text-xs uppercase tracking-wider ${
+                              due.tone === "bad"
+                                ? "text-destructive"
+                                : due.tone === "warn"
+                                  ? "text-warning"
+                                  : "text-muted-foreground"
+                            }`}
+                          >
+                            {due.label}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 text-right">
+                          {isClarification ? (
+                            <Badge
+                              variant="secondary"
+                              className="rounded-sm bg-warning/10 text-warning hover:bg-warning/20 font-normal border border-warning/20"
+                            >
+                              <MessageSquare className="w-3 h-3 mr-1" />
+                              Awaiting Reply
+                            </Badge>
+                          ) : next ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 px-2 text-muted-foreground group-hover:text-foreground"
+                              onClick={() => handleAdvance(c)}
+                              disabled={advancingId === c.id}
+                              data-testid={`button-advance-${c.id}`}
+                            >
+                              {advancingId === c.id
+                                ? "Advancing…"
+                                : `→ ${STAGE_LABEL[next] ?? next}`}
+                              <ChevronRight className="w-3.5 h-3.5 ml-1" />
+                            </Button>
+                          ) : (
+                            <Badge
+                              variant="outline"
+                              className="rounded-sm font-normal text-[10px] uppercase"
+                            >
+                              Final
+                            </Badge>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Live ops feed */}
+      <section>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wider flex items-center">
+            <Clock className="w-4 h-4 mr-2 text-primary" /> Live Operations Feed
+          </h2>
+          <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-mono">
+            {dashboard.recentActivity.length} events
+          </span>
         </div>
 
-        <div className="space-y-6 md:space-y-8">
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Activity</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="relative border-l ml-4 space-y-6 pb-4">
-                {dashboard.recentActivity.map((activity, i) => (
-                  <div key={activity.id} className="relative pl-6">
-                    <div className="absolute -left-1.5 top-1.5 w-3 h-3 rounded-full bg-background border-2 border-primary" />
-                    <p className="text-sm">
-                      <span className="font-medium">{activity.byUserName}</span> moved case to <Badge variant="secondary" className="text-[10px] uppercase tracking-wider">{activity.toStage.replace('_', ' ')}</Badge>
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {new Date(activity.at).toLocaleString(undefined, {
-                        month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
-                      })}
-                    </p>
+        <div className="bg-card border border-border rounded-sm p-4 shadow-sm">
+          {dashboard.recentActivity.length === 0 ? (
+            <div className="text-center py-6 text-sm text-muted-foreground">
+              No activity yet today.
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              {dashboard.recentActivity.map((act) => (
+                <div
+                  key={act.id}
+                  className="flex items-start gap-3 text-sm p-2.5 rounded-sm hover:bg-muted/50 transition-colors"
+                  data-testid={`activity-${act.id}`}
+                >
+                  <span className="font-mono text-[11px] text-muted-foreground w-14 pt-0.5 shrink-0">
+                    {formatTime(act.at)}
+                  </span>
+                  <div className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <span className="font-medium">{act.byUserName}</span>{" "}
+                    <span className="text-muted-foreground">{describeEvent(act)}</span>
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-      </div>
+      </section>
     </div>
   );
 }
 
-function FoldersIcon(props: React.ComponentProps<"svg">) {
+function KpiTile({
+  label,
+  value,
+  icon,
+  tone,
+  sub,
+  testId,
+}: {
+  label: string;
+  value: number | string;
+  icon: React.ReactNode;
+  tone: "muted" | "warn" | "bad" | "ok";
+  sub?: string;
+  testId?: string;
+}) {
+  const toneColor =
+    tone === "warn"
+      ? "text-warning"
+      : tone === "bad"
+        ? "text-destructive"
+        : tone === "ok"
+          ? "text-success"
+          : "text-muted-foreground";
+  const accentBorder =
+    tone === "warn"
+      ? "border-l-2 border-l-warning"
+      : tone === "bad"
+        ? "border-l-2 border-l-destructive"
+        : tone === "ok"
+          ? "border-l-2 border-l-success"
+          : "";
+
   return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+    <div
+      className={`bg-card border border-border rounded-sm p-3 shadow-sm hover:shadow-md transition-shadow ${accentBorder}`}
+      data-testid={testId}
     >
-      <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z" />
-    </svg>
-  )
+      <span
+        className={`text-[10px] uppercase tracking-wider font-semibold flex items-center ${toneColor}`}
+      >
+        {icon} {label}
+      </span>
+      <span className="text-2xl md:text-3xl font-mono tracking-tight mt-1 block">
+        {value}
+      </span>
+      {sub && (
+        <span className="text-[11px] text-muted-foreground mt-1 block truncate">{sub}</span>
+      )}
+    </div>
+  );
 }

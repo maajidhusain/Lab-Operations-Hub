@@ -1,12 +1,32 @@
-import { useGetPortalDashboard, getListCasesQueryKey, getGetPortalDashboardQueryKey } from "@workspace/api-client-react";
+import {
+  useGetPortalDashboard,
+  getGetPortalDashboardQueryKey,
+  useGetMe,
+} from "@workspace/api-client-react";
 import { Link, useLocation } from "wouter";
 import { useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useGetMe } from "@workspace/api-client-react";
-import { ArrowRight, AlertCircle, CheckCircle2, Clock, Plus } from "lucide-react";
+import {
+  ArrowRight,
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  FileText,
+  Plus,
+} from "lucide-react";
+
+const STAGE_LABEL: Record<string, string> = {
+  received: "received",
+  awaiting_clarification: "clarification",
+  in_production: "production",
+  qa: "qa",
+  shipped: "shipped",
+  delivered: "delivered",
+};
 
 export function PortalDashboard() {
   const { data: me, isLoading: isMeLoading } = useGetMe();
@@ -19,185 +39,318 @@ export function PortalDashboard() {
     }
   }, [me, isMeLoading, setLocation]);
 
-  const { data: dashboard, isLoading } = useGetPortalDashboard({ query: { queryKey: getGetPortalDashboardQueryKey(), enabled: !!me && me.role === 'dentist' }});
+  const { data: dashboard, isLoading } = useGetPortalDashboard({
+    query: {
+      queryKey: getGetPortalDashboardQueryKey(),
+      enabled: !!me && me.role === "dentist",
+    },
+  });
 
   if (isMeLoading || isLoading) {
     return (
       <div className="space-y-6">
-        <div>
-          <Skeleton className="h-8 w-48 mb-2" />
-          <Skeleton className="h-4 w-64" />
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[1, 2, 3].map(i => (
-            <Card key={i}>
-              <CardContent className="p-6">
-                <Skeleton className="h-4 w-24 mb-4" />
-                <Skeleton className="h-8 w-16" />
-              </CardContent>
-            </Card>
+        <Skeleton className="h-12 w-full max-w-2xl" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-28" />
           ))}
         </div>
+        <Skeleton className="h-64" />
       </div>
     );
   }
 
   if (!me || me.role !== "dentist" || !dashboard) return null;
 
+  const now = new Date();
+  const clockLabel = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const fitRatePct = Math.round((dashboard.lifetimeStats.firstPassFitRate || 0) * 1000) / 10;
+
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-6xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Welcome, Dr. {me.name.split(' ').pop()}</h1>
-          <p className="text-muted-foreground mt-1">Here is your lab activity overview.</p>
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-6xl mx-auto">
+      {/* Status strip */}
+      <header className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-sm bg-card border border-border shadow-sm">
+        <div className="flex items-center gap-3 flex-wrap min-w-0">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-sm bg-background border border-border min-w-0">
+            <span className="text-muted-foreground text-[11px] uppercase tracking-wider shrink-0">
+              Practice
+            </span>
+            <span className="font-medium text-xs truncate">{dashboard.practiceName}</span>
+          </div>
+          <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-sm bg-background border border-border">
+            <span className="text-muted-foreground text-[11px] uppercase tracking-wider">
+              Practitioner
+            </span>
+            <span className="font-medium text-xs">{dashboard.dentistName}</span>
+          </div>
         </div>
-        <Button size="lg" className="font-medium" asChild>
-          <Link href="/portal/submit">
-            <Plus className="mr-2 h-5 w-5" /> Submit New Case
-          </Link>
-        </Button>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-[11px] text-muted-foreground font-mono px-2 py-1 rounded-sm bg-secondary/40 border border-border">
+            {clockLabel}
+          </span>
+          <Button asChild size="sm" className="h-8">
+            <Link href="/portal/submit">
+              <Plus className="mr-1.5 h-3.5 w-3.5" /> Submit Case
+            </Link>
+          </Button>
+        </div>
+      </header>
+
+      {/* KPI tiles */}
+      <div className="grid grid-cols-3 gap-3 md:gap-4">
+        <KpiTile
+          label="In Production"
+          value={dashboard.openCases}
+          icon={<Clock className="w-3 h-3 mr-1" />}
+          tone="muted"
+          sub="Active cases"
+        />
+        <KpiTile
+          label="Lab Needs Reply"
+          value={dashboard.clarificationsPending}
+          icon={<AlertCircle className="w-3 h-3 mr-1" />}
+          tone={dashboard.clarificationsPending > 0 ? "warn" : "muted"}
+          sub="Awaiting your response"
+        />
+        <KpiTile
+          label="Ready for Review"
+          value={dashboard.readyToReview}
+          icon={<CheckCircle2 className="w-3 h-3 mr-1" />}
+          tone={dashboard.readyToReview > 0 ? "ok" : "muted"}
+          sub="Report fit outcome"
+        />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="border-l-4 border-l-blue-500">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between space-y-0 pb-2">
-              <p className="text-sm font-medium leading-none">Open Cases</p>
-              <Clock className="h-4 w-4 text-blue-500" />
-            </div>
-            <div className="text-3xl font-bold">{dashboard.openCases}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              In production
-            </p>
-          </CardContent>
-        </Card>
-        
-        <Card className={dashboard.clarificationsPending > 0 ? "border-l-4 border-l-amber-500 bg-amber-500/5" : ""}>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between space-y-0 pb-2">
-              <p className="text-sm font-medium leading-none">Clarifications Pending</p>
-              <AlertCircle className={`h-4 w-4 ${dashboard.clarificationsPending > 0 ? "text-amber-500" : "text-muted-foreground"}`} />
-            </div>
-            <div className="text-3xl font-bold">{dashboard.clarificationsPending}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Requires your response
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className={dashboard.readyToReview > 0 ? "border-l-4 border-l-emerald-500 bg-emerald-500/5" : ""}>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between space-y-0 pb-2">
-              <p className="text-sm font-medium leading-none">Ready For Review</p>
-              <CheckCircle2 className={`h-4 w-4 ${dashboard.readyToReview > 0 ? "text-emerald-500" : "text-muted-foreground"}`} />
-            </div>
-            <div className="text-3xl font-bold">{dashboard.readyToReview}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Please report fit outcome
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div className="space-y-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <div>
-                <CardTitle>Needs Attention</CardTitle>
-                <CardDescription>Cases requiring your input or review</CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {dashboard.fitPromptCases.length === 0 && dashboard.clarificationsPending === 0 ? (
-                <div className="text-center py-10 text-muted-foreground">
-                  <CheckCircle2 className="h-10 w-10 mx-auto text-muted-foreground/30 mb-3" />
-                  <p>All caught up! No cases require your attention right now.</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {dashboard.fitPromptCases.map((c) => (
-                    <Link key={c.id} href={`/portal/cases/${c.id}`}>
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors group gap-4">
-                        <div className="flex items-center gap-4">
-                          <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-medium">
-                            {c.patientInitials}
-                          </div>
-                          <div>
-                            <p className="font-medium group-hover:text-primary transition-colors">{c.productName}</p>
-                            <p className="text-sm text-muted-foreground">Case {c.caseNumber}</p>
-                          </div>
-                        </div>
-                        <Button size="sm" variant="secondary" className="w-full sm:w-auto bg-emerald-100 text-emerald-800 hover:bg-emerald-200">
-                          Report Fit
-                        </Button>
-                      </div>
-                    </Link>
-                  ))}
-                  
-                  {/* Mock clarifications pending for now - normally would be fetched */}
-                  {dashboard.clarificationsPending > 0 && (
-                     <div className="p-4 border rounded-lg bg-amber-50 border-amber-200 flex items-center justify-between">
-                       <div className="flex items-center gap-3">
-                         <AlertCircle className="h-5 w-5 text-amber-600" />
-                         <div>
-                           <p className="font-medium text-amber-900">You have {dashboard.clarificationsPending} pending question{dashboard.clarificationsPending > 1 ? 's' : ''}</p>
-                           <p className="text-sm text-amber-700">The lab needs details to proceed</p>
-                         </div>
-                       </div>
-                       <Button size="sm" variant="outline" className="border-amber-300 text-amber-800 hover:bg-amber-100" asChild>
-                         <Link href="/portal/cases">View</Link>
-                       </Button>
-                     </div>
-                  )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+      {/* Action required */}
+      <section>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wider flex items-center">
+            <AlertTriangle className="w-4 h-4 mr-2 text-warning" /> Action Required
+          </h2>
+          <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-mono">
+            {dashboard.fitPromptCases.length + (dashboard.clarificationsPending > 0 ? 1 : 0)} items
+          </span>
         </div>
 
-        <div className="space-y-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle>Recent Cases</CardTitle>
-              <Button variant="ghost" size="sm" asChild>
-                <Link href="/portal/cases">View all <ArrowRight className="ml-2 h-4 w-4" /></Link>
+        {dashboard.fitPromptCases.length === 0 && dashboard.clarificationsPending === 0 ? (
+          <div className="bg-card border border-border rounded-sm shadow-sm px-6 py-10 text-center">
+            <CheckCircle2 className="w-8 h-8 text-success mx-auto mb-3" />
+            <div className="text-sm font-medium">All caught up.</div>
+            <div className="text-xs text-muted-foreground mt-1">
+              Nothing requires your attention right now.
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+            {dashboard.fitPromptCases.map((c) => (
+              <Link
+                key={c.id}
+                href={`/portal/cases/${c.id}`}
+                className="bg-card border border-border p-4 rounded-sm shadow-sm hover:border-primary/50 hover:shadow-md transition-all group block"
+              >
+                <div className="flex justify-between items-start mb-2">
+                  <div className="flex items-center gap-2">
+                    <Badge
+                      variant="outline"
+                      className="rounded-sm font-normal text-[10px] uppercase bg-background text-primary border-primary/40"
+                    >
+                      Review Outcomes
+                    </Badge>
+                  </div>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {c.caseNumber}
+                  </span>
+                </div>
+                <div className="font-medium">
+                  {c.patientInitials} — {c.productName}
+                </div>
+                <div className="text-sm text-muted-foreground mt-1">
+                  Shipped — please report fit outcome.
+                </div>
+                <div className="mt-3 flex justify-end">
+                  <span className="text-xs text-primary group-hover:underline inline-flex items-center">
+                    Report Fit <ChevronRight className="w-3.5 h-3.5 ml-1" />
+                  </span>
+                </div>
+              </Link>
+            ))}
+            {dashboard.clarificationsPending > 0 && (
+              <Link
+                href="/portal/cases"
+                className="bg-card border border-border p-4 rounded-sm shadow-sm hover:border-warning/50 hover:shadow-md transition-all group block"
+              >
+                <div className="flex justify-between items-start mb-2">
+                  <div className="flex items-center gap-2">
+                    <Badge
+                      variant="outline"
+                      className="rounded-sm font-normal text-[10px] uppercase bg-background text-warning border-warning/40"
+                    >
+                      Clarification Needed
+                    </Badge>
+                  </div>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {dashboard.clarificationsPending} pending
+                  </span>
+                </div>
+                <div className="font-medium">The lab needs details to proceed</div>
+                <div className="text-sm text-muted-foreground mt-1">
+                  {dashboard.clarificationsPending} case
+                  {dashboard.clarificationsPending > 1 ? "s have" : " has"} open questions.
+                </div>
+                <div className="mt-3 flex justify-end">
+                  <span className="text-xs text-warning group-hover:underline inline-flex items-center">
+                    Resolve <ChevronRight className="w-3.5 h-3.5 ml-1" />
+                  </span>
+                </div>
+              </Link>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Recent cases */}
+      <section>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wider flex items-center">
+            <FileText className="w-4 h-4 mr-2 text-primary" /> Active Cases
+          </h2>
+          <Button variant="ghost" size="sm" asChild className="h-7 text-xs">
+            <Link href="/portal/cases">
+              View all <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+            </Link>
+          </Button>
+        </div>
+
+        <div className="bg-card border border-border rounded-sm overflow-hidden shadow-sm">
+          {dashboard.recentCases.length === 0 ? (
+            <div className="px-6 py-10 text-center">
+              <p className="text-sm text-muted-foreground">
+                You haven't submitted any cases yet.
+              </p>
+              <Button variant="link" asChild className="mt-1 h-auto p-0">
+                <Link href="/portal/submit">Submit your first case</Link>
               </Button>
-            </CardHeader>
-            <CardContent>
-              {dashboard.recentCases.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <p>You haven't submitted any cases yet.</p>
-                  <Button variant="link" asChild className="mt-2">
-                    <Link href="/portal/submit">Submit your first case</Link>
-                  </Button>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {dashboard.recentCases.slice(0, 5).map((c) => (
-                    <Link key={c.id} href={`/portal/cases/${c.id}`}>
-                      <div className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors group">
-                        <div className="flex items-center gap-4">
-                          <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-medium">
-                            {c.patientInitials}
-                          </div>
-                          <div>
-                            <p className="font-medium group-hover:text-primary transition-colors">{c.patientInitials} - {c.productName}</p>
-                            <p className="text-xs text-muted-foreground mt-0.5">Due {new Date(c.dueDate).toLocaleDateString()}</p>
-                          </div>
-                        </div>
-                        <Badge variant="outline" className="capitalize">
-                          {c.stage.replace('_', ' ')}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-secondary/60 border-b border-border text-[11px] text-muted-foreground uppercase tracking-wider">
+                  <tr>
+                    <th className="px-4 py-2.5 font-semibold">Case</th>
+                    <th className="px-4 py-2.5 font-semibold">Patient</th>
+                    <th className="px-4 py-2.5 font-semibold">Product</th>
+                    <th className="px-4 py-2.5 font-semibold">Stage</th>
+                    <th className="px-4 py-2.5 font-semibold">Est. Delivery</th>
+                    <th className="px-4 py-2.5 font-semibold text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {dashboard.recentCases.slice(0, 8).map((c, i) => (
+                    <tr
+                      key={c.id}
+                      className={`hover:bg-muted/60 transition-colors group ${
+                        i % 2 === 1 ? "bg-secondary/15" : ""
+                      }`}
+                    >
+                      <td className="px-4 py-2.5 font-mono text-xs">
+                        <Link href={`/portal/cases/${c.id}`} className="hover:text-primary">
+                          {c.caseNumber}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-2.5 font-mono text-xs">{c.patientInitials}</td>
+                      <td className="px-4 py-2.5">{c.productName}</td>
+                      <td className="px-4 py-2.5">
+                        <Badge
+                          variant="outline"
+                          className="rounded-sm font-normal text-[10px] uppercase bg-background"
+                        >
+                          {STAGE_LABEL[c.stage] ?? c.stage}
                         </Badge>
-                      </div>
-                    </Link>
+                      </td>
+                      <td className="px-4 py-2.5 font-medium">
+                        {new Date(c.dueDate).toLocaleDateString(undefined, {
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-muted-foreground group-hover:text-foreground"
+                          asChild
+                        >
+                          <Link href={`/portal/cases/${c.id}`}>
+                            View <ChevronRight className="w-3.5 h-3.5 ml-1" />
+                          </Link>
+                        </Button>
+                      </td>
+                    </tr>
                   ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
-      </div>
+
+        {(dashboard.lifetimeStats.totalCases > 0 ||
+          dashboard.lifetimeStats.firstPassFitRate > 0) && (
+          <div className="mt-3 flex items-center gap-3 text-[11px] text-muted-foreground font-mono uppercase tracking-wider">
+            <span>{dashboard.lifetimeStats.totalCases} lifetime cases</span>
+            <span className="text-border">·</span>
+            <span>{fitRatePct}% first-pass fit</span>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function KpiTile({
+  label,
+  value,
+  icon,
+  tone,
+  sub,
+}: {
+  label: string;
+  value: number | string;
+  icon: React.ReactNode;
+  tone: "muted" | "warn" | "bad" | "ok";
+  sub?: string;
+}) {
+  const toneColor =
+    tone === "warn"
+      ? "text-warning"
+      : tone === "bad"
+        ? "text-destructive"
+        : tone === "ok"
+          ? "text-success"
+          : "text-muted-foreground";
+  const accentBorder =
+    tone === "warn"
+      ? "border-l-2 border-l-warning"
+      : tone === "bad"
+        ? "border-l-2 border-l-destructive"
+        : tone === "ok"
+          ? "border-l-2 border-l-success"
+          : "";
+
+  return (
+    <div
+      className={`bg-card border border-border rounded-sm p-3 shadow-sm hover:shadow-md transition-shadow ${accentBorder}`}
+    >
+      <span
+        className={`text-[10px] uppercase tracking-wider font-semibold flex items-center ${toneColor}`}
+      >
+        {icon} {label}
+      </span>
+      <span className="text-2xl md:text-3xl font-mono tracking-tight mt-1 block">
+        {value}
+      </span>
+      {sub && (
+        <span className="text-[11px] text-muted-foreground mt-1 block truncate">{sub}</span>
+      )}
     </div>
   );
 }

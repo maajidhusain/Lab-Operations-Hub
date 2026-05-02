@@ -29,6 +29,6 @@ See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and pa
 ## Artifacts
 
 - `artifacts/api-server` — Express API (`@workspace/api-server`), shared backend.
-- `artifacts/labos` — main LabOS web app (`/`).
+- `artifacts/labos` — main LabOS web app (`/`). Restyled with the cockpit visual identity (spearmint primary, deep navy ink, Inter / JetBrains Mono); admin & portal dashboards reworked into mission-control layouts (status strip, KPI tiles, Needs Attention table, Live Operations Feed) while keeping all existing data, routes, and pages intact.
 - `artifacts/lab-cockpit` — Mission-Control style Lab Admin cockpit (`/cockpit/`). Frontend-only React+Vite app that consumes the existing api-server (login, dashboard KPIs, needs-attention table, live ops feed, advance-case action). Cockpit visual identity (spearmint primary, deep navy ink, Inter / JetBrains Mono).
 - `artifacts/mockup-sandbox` — canvas mockup preview server.
