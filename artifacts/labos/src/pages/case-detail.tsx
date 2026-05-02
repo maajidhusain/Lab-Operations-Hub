@@ -1,6 +1,6 @@
 import { useGetCase, useListCaseMessages, useSendCaseMessage, useAdvanceCase, useAssignCase, useSendClarification, useCreateRemake, useListUsers, useGetMe, getGetCaseQueryKey, getListCaseMessagesQueryKey, getGetCaseQueryOptions } from "@workspace/api-client-react";
 import { Link, useLocation } from "wouter";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,11 +26,45 @@ export function CaseDetail({ id }: { id: number }) {
   }, [me, isMeLoading, setLocation]);
 
   const { data: detail, isLoading } = useGetCase(id, { query: { queryKey: getGetCaseQueryKey(id), enabled: !!id && (!me || me.role !== 'dentist') }});
-  const { data: messages = [] } = useListCaseMessages(id, { query: { queryKey: getListCaseMessagesQueryKey(id), enabled: !!id && (!me || me.role !== 'dentist') }});
+  const isAwaitingClarification = detail?.case.stage === "awaiting_clarification";
+  const messagesQuery = useListCaseMessages(id, {
+    query: {
+      queryKey: getListCaseMessagesQueryKey(id),
+      enabled: !!id && (!me || me.role !== 'dentist'),
+      refetchInterval: isAwaitingClarification ? 5000 : false,
+      refetchIntervalInBackground: false,
+    },
+  });
+  const messages = messagesQuery.data ?? [];
+  const messagesUpdatedAt = messagesQuery.dataUpdatedAt;
   const { data: users } = useListUsers();
 
   const assignCase = useAssignCase();
   const advanceCase = useAdvanceCase();
+
+  const initializedRef = useRef(false);
+  const lastSeenMessageIdRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!messagesUpdatedAt) return;
+    const latestId = messages.length > 0 ? messages[messages.length - 1].id : null;
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      lastSeenMessageIdRef.current = latestId;
+      return;
+    }
+    if (latestId === lastSeenMessageIdRef.current) return;
+    const prevId = lastSeenMessageIdRef.current ?? 0;
+    const newMessages = messages.filter((m) => m.id > prevId);
+    const dentistReply = newMessages.find((m) => m.senderRole === "dentist");
+    lastSeenMessageIdRef.current = latestId;
+    if (dentistReply && isAwaitingClarification) {
+      toast({
+        title: "Dentist replied",
+        description: `${dentistReply.senderName} responded — case is back in your queue.`,
+      });
+      queryClient.invalidateQueries({ queryKey: getGetCaseQueryKey(id) });
+    }
+  }, [messages, messagesUpdatedAt, isAwaitingClarification, id, queryClient, toast]);
 
   if (isMeLoading || isLoading) {
     return (
