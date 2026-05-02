@@ -1,14 +1,15 @@
 import { Link } from "wouter";
+import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { ContainerScroll } from "@/components/ui/container-scroll-animation";
 import { DashboardPreview } from "@/components/landing/dashboard-preview";
+import { TestimonialsColumn } from "@/components/ui/testimonials-columns";
 import {
   Sparkles,
   PhoneOff,
   Target,
   BookOpen,
   Users,
-  ExternalLink,
 } from "lucide-react";
 
 const TESTIMONIALS = [
@@ -185,10 +186,16 @@ export function Landing() {
         </ContainerScroll>
       </section>
 
-      {/* Testimonials */}
-      <section className="w-full bg-muted/30 border-y py-12 md:py-24">
-        <div className="max-w-6xl mx-auto px-4 md:px-6 space-y-8 md:space-y-10">
-          <div className="text-center space-y-3 max-w-2xl mx-auto">
+      {/* Testimonials — animated marquee columns */}
+      <section className="w-full bg-muted/30 border-y py-12 md:py-24 overflow-hidden">
+        <div className="max-w-6xl mx-auto px-4 md:px-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+            viewport={{ once: true }}
+            className="text-center space-y-3 max-w-2xl mx-auto"
+          >
             <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground font-semibold">
               In their own words
             </p>
@@ -199,31 +206,23 @@ export function Landing() {
               Verbatim quotes from publicly available interviews and podcasts. No
               paid endorsements, no fabricated testimonials.
             </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {TESTIMONIALS.map((t, i) => (
-              <article
-                key={i}
-                className="rounded-xl border bg-card p-6 flex flex-col justify-between shadow-sm"
-                data-testid={`card-testimonial-${i}`}
-              >
-                <p className="text-sm leading-relaxed text-foreground/90 before:content-['“'] after:content-['”'] before:mr-0.5 after:ml-0.5">
-                  {t.quote}
-                </p>
-                <div className="mt-5 pt-4 border-t">
-                  <p className="font-semibold text-sm">{t.name}</p>
-                  <p className="text-xs text-muted-foreground">{t.role}</p>
-                  <a
-                    href={t.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-2 inline-flex items-center gap-1 text-xs text-link hover:underline"
-                  >
-                    Source: YouTube <ExternalLink className="h-3 w-3" />
-                  </a>
-                </div>
-              </article>
-            ))}
+          </motion.div>
+
+          <div
+            className="flex justify-center gap-5 mt-10 md:mt-12 [mask-image:linear-gradient(to_bottom,transparent,black_15%,black_85%,transparent)] max-h-[640px] md:max-h-[720px] overflow-hidden"
+            data-testid="testimonials-marquee"
+          >
+            <TestimonialsColumn testimonials={TESTIMONIALS.slice(0, 2)} duration={22} />
+            <TestimonialsColumn
+              testimonials={TESTIMONIALS.slice(2, 4)}
+              className="hidden md:block"
+              duration={28}
+            />
+            <TestimonialsColumn
+              testimonials={TESTIMONIALS.slice(4, 6)}
+              className="hidden lg:block"
+              duration={25}
+            />
           </div>
         </div>
       </section>
