@@ -1,0 +1,59 @@
+/* dash-cockpit/_group.css */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+.cockpit-theme {
+  --background: 210 20% 98%; /* Chalky white #F8F9FA */
+  --foreground: 222 59% 11%; /* Deep navy ink #0B132B */
+
+  --card: 0 0% 100%;
+  --card-foreground: 222 59% 11%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 59% 11%;
+
+  --primary: 175 70% 32%; /* Spearmint/Cyan accent */
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 214 32% 91%; /* Pale clinical blue-grey */
+  --secondary-foreground: 222 59% 11%;
+
+  --muted: 214 32% 91%;
+  --muted-foreground: 215 16% 47%; /* Slate grey */
+
+  --accent: 214 32% 91%;
+  --accent-foreground: 222 59% 11%;
+
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+
+  --warning: 38 92% 50%;
+  --warning-foreground: 0 0% 100%;
+
+  --success: 160 84% 39%;
+  --success-foreground: 0 0% 100%;
+
+  --border: 214 32% 91%;
+  --input: 214 32% 91%;
+  --ring: 175 70% 32%;
+
+  --radius: 0.25rem;
+
+  font-family: 'Inter', sans-serif;
+  color: hsl(var(--foreground));
+  background-color: hsl(var(--background));
+}
+
+.cockpit-theme .font-mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.cockpit-theme .cockpit-rail {
+  border-right: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+}
+
+.cockpit-theme .cockpit-status-strip {
+  border-bottom: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+}

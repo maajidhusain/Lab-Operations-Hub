@@ -1,0 +1,50 @@
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap');
+
+.dash-linear {
+  --font-sans: 'Geist', sans-serif;
+  --font-mono: 'Geist Mono', monospace;
+
+  /* Near monochrome palette */
+  --background: 0 0% 100%;
+  --foreground: 240 10% 10%;
+  
+  --card: 0 0% 100%;
+  --card-foreground: 240 10% 10%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 10% 10%;
+
+  --primary: 240 10% 10%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 240 5% 96%;
+  --secondary-foreground: 240 10% 10%;
+
+  --muted: 240 5% 96%;
+  --muted-foreground: 240 5% 40%;
+
+  --accent: 160 100% 40%; /* Surgical mint */
+  --accent-foreground: 240 10% 10%;
+
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 240 6% 90%;
+  --input: 240 6% 90%;
+  --ring: 240 10% 10%;
+
+  --radius: 0px; /* No rounded chunks */
+}
+
+.dash-linear * {
+  border-radius: var(--radius) !important;
+  box-shadow: none !important;
+}
+
+.dash-linear .font-mono {
+  font-family: var(--font-mono);
+}
+
+.dash-linear .font-sans {
+  font-family: var(--font-sans);
+}

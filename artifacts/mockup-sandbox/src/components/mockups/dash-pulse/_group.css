@@ -1,0 +1,71 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+.pulse-theme {
+  /* Base colors */
+  --background: 210 20% 98%; /* Off-white / pale stone */
+  --foreground: 222 47% 11%; /* Slate ink */
+  
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+  
+  --primary: 222 47% 11%;
+  --primary-foreground: 210 40% 98%;
+  
+  --secondary: 210 40% 96.1%;
+  --secondary-foreground: 222 47% 11.2%;
+  
+  --muted: 210 40% 96.1%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  
+  --accent: 210 40% 96.1%;
+  --accent-foreground: 222 47% 11.2%;
+  
+  --destructive: 0 84.2% 60.2%; /* Signal red for urgent */
+  --destructive-foreground: 210 40% 98%;
+
+  /* Pulse specific */
+  --pulse-urgent: 0 84.2% 60.2%; /* Signal red */
+  --pulse-warning: 38 92% 50%; /* Amber */
+  --pulse-calm: 210 40% 96.1%;
+
+  --border: 214.3 31.8% 91.4%;
+  --input: 214.3 31.8% 91.4%;
+  --ring: 222.2 84% 4.9%;
+  
+  --radius: 0.75rem;
+
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+@keyframes subtle-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); }
+  70% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+}
+
+.animate-pulse-subtle {
+  animation: subtle-pulse 2s infinite;
+}
+
+.pulse-theme .urgent-ring {
+  box-shadow: 0 0 0 2px hsl(var(--destructive) / 0.2);
+  border-color: hsl(var(--destructive) / 0.5);
+}
+
+.pulse-theme .animate-fade-in-up {
+  animation: fade-in-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
