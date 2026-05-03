@@ -11,7 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Send, FileText, MessageSquare, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { Send, FileText, MessageSquare, ArrowLeft, CheckCircle2, GitCommitHorizontal } from "lucide-react";
+import { StageTimeline } from "@/components/stage-timeline";
 
 export function PortalCaseDetail({ id }: { id: number }) {
   const { data: me, isLoading: isMeLoading } = useGetMe();
@@ -26,8 +27,20 @@ export function PortalCaseDetail({ id }: { id: number }) {
     }
   }, [me, isMeLoading, setLocation]);
 
-  const { data: detail, isLoading } = useGetCase(id, { query: { queryKey: getGetCaseQueryKey(id), enabled: !!id && !!me && me.role === 'dentist' }});
-  const { data: messages = [] } = useListCaseMessages(id, { query: { queryKey: getListCaseMessagesQueryKey(id), enabled: !!id && !!me && me.role === 'dentist' }});
+  const { data: detail, isLoading } = useGetCase(id, {
+    query: {
+      queryKey: getGetCaseQueryKey(id),
+      enabled: !!id && !!me && me.role === "dentist",
+      refetchInterval: 5000,
+    },
+  });
+  const { data: messages = [] } = useListCaseMessages(id, {
+    query: {
+      queryKey: getListCaseMessagesQueryKey(id),
+      enabled: !!id && !!me && me.role === "dentist",
+      refetchInterval: 5000,
+    },
+  });
 
   if (isMeLoading || isLoading) {
     return (
@@ -63,6 +76,21 @@ export function PortalCaseDetail({ id }: { id: number }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <GitCommitHorizontal className="h-5 w-5" />
+                Stage Timeline
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <StageTimeline
+                currentStage={detail.case.stage}
+                stageHistory={detail.stageHistory}
+              />
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle>Case Details</CardTitle>

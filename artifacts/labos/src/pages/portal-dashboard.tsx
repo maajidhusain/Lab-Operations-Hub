@@ -21,15 +21,8 @@ import {
   TrendingDown,
   Minus,
 } from "lucide-react";
+import { CompactStageTimeline } from "@/components/stage-timeline";
 
-const STAGE_LABEL: Record<string, string> = {
-  received: "received",
-  awaiting_clarification: "clarification",
-  in_production: "production",
-  qa: "qa",
-  shipped: "shipped",
-  delivered: "delivered",
-};
 
 export function PortalDashboard() {
   const { data: me, isLoading: isMeLoading } = useGetMe();
@@ -46,6 +39,7 @@ export function PortalDashboard() {
     query: {
       queryKey: getGetPortalDashboardQueryKey(),
       enabled: !!me && me.role === "dentist",
+      refetchInterval: 5000,
     },
   });
 
@@ -244,10 +238,10 @@ export function PortalDashboard() {
                 <thead className="bg-secondary/60 border-b border-border text-[11px] text-muted-foreground uppercase tracking-wider">
                   <tr>
                     <th className="px-4 py-2.5 font-semibold">Case</th>
-                    <th className="px-4 py-2.5 font-semibold">Patient</th>
-                    <th className="px-4 py-2.5 font-semibold">Product</th>
-                    <th className="px-4 py-2.5 font-semibold">Stage</th>
-                    <th className="px-4 py-2.5 font-semibold">Est. Delivery</th>
+                    <th className="px-4 py-2.5 font-semibold hidden sm:table-cell">Patient</th>
+                    <th className="px-4 py-2.5 font-semibold hidden md:table-cell">Product</th>
+                    <th className="px-4 py-2.5 font-semibold">Progress</th>
+                    <th className="px-4 py-2.5 font-semibold hidden sm:table-cell">Due</th>
                     <th className="px-4 py-2.5 font-semibold text-right">Action</th>
                   </tr>
                 </thead>
@@ -264,17 +258,12 @@ export function PortalDashboard() {
                           {c.caseNumber}
                         </Link>
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-xs">{c.patientInitials}</td>
-                      <td className="px-4 py-2.5">{c.productName}</td>
+                      <td className="px-4 py-2.5 font-mono text-xs hidden sm:table-cell">{c.patientInitials}</td>
+                      <td className="px-4 py-2.5 hidden md:table-cell">{c.productName}</td>
                       <td className="px-4 py-2.5">
-                        <Badge
-                          variant="outline"
-                          className="rounded-sm font-normal text-[10px] uppercase bg-background"
-                        >
-                          {STAGE_LABEL[c.stage] ?? c.stage}
-                        </Badge>
+                        <CompactStageTimeline stage={c.stage} />
                       </td>
-                      <td className="px-4 py-2.5 font-medium">
+                      <td className="px-4 py-2.5 font-medium hidden sm:table-cell">
                         {new Date(c.dueDate).toLocaleDateString(undefined, {
                           month: "short",
                           day: "numeric",
