@@ -1190,6 +1190,9 @@ components:
         slaOverdueByDays: { type: ["integer", "null"] }
         slaCurrentStageDays: { type: ["integer", "null"] }
         slaStageTargetDays: { type: ["integer", "null"] }
+        toothNumbers:
+          type: array
+          items: { type: integer }
       required:
         [
           id,
@@ -1198,6 +1201,7 @@ components:
           dueDate,
           patientInitials,
           isRemake,
+          toothNumbers,
           productName,
           dentistName,
           practiceName,

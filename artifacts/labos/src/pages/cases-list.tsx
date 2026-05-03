@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Search, AlertTriangle, Timer, CheckCircle2, X } from "lucide-react";
+import { ToothChart } from "@/components/tooth-chart";
 import { useState } from "react";
 import { useGetMe } from "@workspace/api-client-react";
 import { useLocation } from "wouter";
@@ -120,6 +121,7 @@ export function CasesList() {
               <TableRow>
                 <TableHead>Case #</TableHead>
                 <TableHead>Patient</TableHead>
+                <TableHead>Tooth</TableHead>
                 <TableHead>Dentist / Practice</TableHead>
                 <TableHead>Product</TableHead>
                 <TableHead>Stage</TableHead>
@@ -158,6 +160,18 @@ export function CasesList() {
                   </TableCell>
                   <TableCell>{c.patientInitials}</TableCell>
                   <TableCell>
+                    <div className="w-[120px]" title={c.toothNumbers.join(", ")}>
+                      <ToothChart selected={c.toothNumbers} size="sm" />
+                      <div className="text-[10px] font-mono text-muted-foreground text-center mt-0.5 truncate">
+                        {c.toothNumbers.length === 0
+                          ? "—"
+                          : c.toothNumbers.length === 1
+                            ? `#${c.toothNumbers[0]}`
+                            : `${c.toothNumbers.length} teeth`}
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
                     <div>{c.dentistName}</div>
                     <div className="text-xs text-muted-foreground">{c.practiceName}</div>
                   </TableCell>
@@ -191,7 +205,7 @@ export function CasesList() {
               ))}
               {filteredCases.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center h-24 text-muted-foreground">
+                  <TableCell colSpan={9} className="text-center h-24 text-muted-foreground">
                     {slaFilter !== "all" ? `No cases with SLA status "${slaFilter}".` : "No cases found."}
                   </TableCell>
                 </TableRow>

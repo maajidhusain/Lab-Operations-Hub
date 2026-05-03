@@ -39,6 +39,7 @@ export type CaseListItem = {
   slaOverdueByDays: number | null;
   slaCurrentStageDays: number | null;
   slaStageTargetDays: number | null;
+  toothNumbers: number[];
 };
 
 export async function getLabSlaConfig(labId: number): Promise<SlaConfigJson> {
@@ -68,7 +69,7 @@ export async function buildListItems(
 
   const cfg = slaConfig !== undefined ? slaConfig : await getLabSlaConfig(labId);
 
-  const [dentists, products, techs, pendingClarifs, stageEvents] =
+  const [dentists, products, techs, pendingClarifs, stageEvents, allTeeth] =
     await Promise.all([
       dentistIds.length
         ? db
@@ -104,7 +105,23 @@ export async function buildListItems(
             .from(stageEventsTable)
             .where(inArray(stageEventsTable.caseId, caseIds))
         : Promise.resolve([]),
+      caseIds.length
+        ? db
+            .select({
+              caseId: toothRecordsTable.caseId,
+              toothNumberFdi: toothRecordsTable.toothNumberFdi,
+            })
+            .from(toothRecordsTable)
+            .where(inArray(toothRecordsTable.caseId, caseIds))
+        : Promise.resolve([]),
     ]);
+
+  const teethByCaseId = new Map<number, number[]>();
+  for (const t of allTeeth) {
+    const arr = teethByCaseId.get(t.caseId) ?? [];
+    arr.push(t.toothNumberFdi);
+    teethByCaseId.set(t.caseId, arr);
+  }
 
   const dMap = new Map(dentists.map((d) => [d.id, d]));
   const pMap = new Map(products.map((p) => [p.id, p]));
@@ -172,6 +189,7 @@ export async function buildListItems(
       slaOverdueByDays: sla?.overdueByDays ?? null,
       slaCurrentStageDays: sla?.currentStageDays ?? null,
       slaStageTargetDays: sla?.stageTargetDays ?? null,
+      toothNumbers: (teethByCaseId.get(c.id) ?? []).slice().sort((a, b) => a - b),
     };
   });
 }

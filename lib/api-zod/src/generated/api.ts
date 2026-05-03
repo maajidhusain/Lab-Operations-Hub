@@ -539,6 +539,7 @@ export const ListCasesResponseItem = zod.object({
   slaOverdueByDays: zod.number().nullish(),
   slaCurrentStageDays: zod.number().nullish(),
   slaStageTargetDays: zod.number().nullish(),
+  toothNumbers: zod.array(zod.number()),
 });
 export const ListCasesResponse = zod.array(ListCasesResponseItem);
 
@@ -1118,6 +1119,7 @@ export const GetPortalDashboardResponse = zod.object({
       slaOverdueByDays: zod.number().nullish(),
       slaCurrentStageDays: zod.number().nullish(),
       slaStageTargetDays: zod.number().nullish(),
+      toothNumbers: zod.array(zod.number()),
     }),
   ),
   recentCases: zod.array(
@@ -1160,6 +1162,7 @@ export const GetPortalDashboardResponse = zod.object({
       slaOverdueByDays: zod.number().nullish(),
       slaCurrentStageDays: zod.number().nullish(),
       slaStageTargetDays: zod.number().nullish(),
+      toothNumbers: zod.array(zod.number()),
     }),
   ),
   lifetimeStats: zod.object({
@@ -1217,6 +1220,7 @@ export const ListPortalCasesResponseItem = zod.object({
   slaOverdueByDays: zod.number().nullish(),
   slaCurrentStageDays: zod.number().nullish(),
   slaStageTargetDays: zod.number().nullish(),
+  toothNumbers: zod.array(zod.number()),
 });
 export const ListPortalCasesResponse = zod.array(ListPortalCasesResponseItem);
 
@@ -1486,6 +1490,7 @@ export const GetAdminDashboardResponse = zod.object({
       slaOverdueByDays: zod.number().nullish(),
       slaCurrentStageDays: zod.number().nullish(),
       slaStageTargetDays: zod.number().nullish(),
+      toothNumbers: zod.array(zod.number()),
     }),
   ),
   dueSoon: zod.array(
@@ -1528,6 +1533,7 @@ export const GetAdminDashboardResponse = zod.object({
       slaOverdueByDays: zod.number().nullish(),
       slaCurrentStageDays: zod.number().nullish(),
       slaStageTargetDays: zod.number().nullish(),
+      toothNumbers: zod.array(zod.number()),
     }),
   ),
   slaAlertCases: zod.array(
@@ -1570,6 +1576,7 @@ export const GetAdminDashboardResponse = zod.object({
       slaOverdueByDays: zod.number().nullish(),
       slaCurrentStageDays: zod.number().nullish(),
       slaStageTargetDays: zod.number().nullish(),
+      toothNumbers: zod.array(zod.number()),
     }),
   ),
   recentActivity: zod.array(

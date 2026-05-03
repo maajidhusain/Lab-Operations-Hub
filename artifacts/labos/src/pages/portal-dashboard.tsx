@@ -24,6 +24,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { CompactStageTimeline } from "@/components/stage-timeline";
+import { ToothChart } from "@/components/tooth-chart";
 
 const INK = "#003A30";
 const MINT = "#A1D0A1";
@@ -221,6 +222,7 @@ export function PortalDashboard() {
                 product={c.productName}
                 stage={c.stage}
                 dueDate={c.dueDate}
+                toothNumbers={c.toothNumbers}
               />
             ))}
           </CardSlider>
@@ -491,6 +493,7 @@ function RecentCaseCard({
   product,
   stage,
   dueDate,
+  toothNumbers,
 }: {
   href: string;
   caseNumber: string;
@@ -498,11 +501,18 @@ function RecentCaseCard({
   product: string;
   stage: string;
   dueDate: string;
+  toothNumbers: number[];
 }) {
   const dueLabel = new Date(dueDate).toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
   });
+  const toothLabel =
+    toothNumbers.length === 0
+      ? "—"
+      : toothNumbers.length === 1
+        ? `Tooth #${toothNumbers[0]}`
+        : `${toothNumbers.length} teeth · ${toothNumbers.join(", ")}`;
   return (
     <Link
       href={href}
@@ -529,7 +539,20 @@ function RecentCaseCard({
       <div className="text-[13px] mt-0.5" style={{ color: `${INK}99` }}>
         {product}
       </div>
-      <div className="mt-5">
+      <div
+        className="mt-4 rounded-2xl p-2"
+        style={{ background: `${MINT}14` }}
+      >
+        <ToothChart selected={toothNumbers} size="sm" />
+        <div
+          className="mt-1 text-center text-[11px] truncate"
+          style={{ color: `${INK}99` }}
+          title={toothLabel}
+        >
+          {toothLabel}
+        </div>
+      </div>
+      <div className="mt-4">
         <CompactStageTimeline stage={stage} />
       </div>
       <div

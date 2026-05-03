@@ -47,4 +47,5 @@ export interface CaseListItem {
   slaCurrentStageDays?: number | null;
   /** @nullable */
   slaStageTargetDays?: number | null;
+  toothNumbers: number[];
 }

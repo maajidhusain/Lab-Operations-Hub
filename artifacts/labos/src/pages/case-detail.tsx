@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Send, FileText, Activity, MessageSquare, Plus, AlertCircle, RefreshCw, BookOpen, CheckCircle2, XCircle, AlertTriangle, Timer, GitCommitHorizontal } from "lucide-react";
 import { StageTimeline } from "@/components/stage-timeline";
+import { ToothChart, ToothChartSummary } from "@/components/tooth-chart";
 import {
   Dialog,
   DialogContent,
@@ -423,39 +424,24 @@ export function CaseDetail({ id }: { id: number }) {
               <TabsTrigger value="files">Files ({detail.files.length})</TabsTrigger>
               <TabsTrigger value="history">History</TabsTrigger>
             </TabsList>
-            <TabsContent value="teeth" className="p-4 border rounded-md mt-2 bg-card">
-              <div className="text-center py-8 text-muted-foreground">
-                {detail.toothRecords.length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 max-w-2xl mx-auto">
-                    <div>
-                      <h4 className="mb-2 font-medium">Upper</h4>
-                      <div className="flex flex-wrap gap-2 justify-center">
-                        {[18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28].map(num => {
-                          const hasRecord = detail.toothRecords.find((t) => t.toothNumberFdi === num);
-                          return (
-                            <div key={num} className={`w-8 h-8 rounded flex items-center justify-center text-xs border ${hasRecord ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/30 border-border text-muted-foreground'}`}>
-                              {num}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                    <div>
-                      <h4 className="mb-2 font-medium">Lower</h4>
-                      <div className="flex flex-wrap gap-2 justify-center">
-                        {[48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38].map(num => {
-                          const hasRecord = detail.toothRecords.find((t) => t.toothNumberFdi === num);
-                          return (
-                            <div key={num} className={`w-8 h-8 rounded flex items-center justify-center text-xs border ${hasRecord ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/30 border-border text-muted-foreground'}`}>
-                              {num}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
+            <TabsContent value="teeth" className="p-6 border rounded-md mt-2 bg-card">
+              {detail.toothRecords.length > 0 ? (
+                <div className="max-w-xl mx-auto">
+                  <ToothChart
+                    selected={detail.toothRecords.map((t) => t.toothNumberFdi)}
+                    size="lg"
+                  />
+                  <div className="mt-3 text-center">
+                    <ToothChartSummary
+                      selected={detail.toothRecords.map((t) => t.toothNumberFdi)}
+                    />
                   </div>
-                ) : "No teeth specified"}
-              </div>
+                </div>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground text-sm">
+                  No teeth specified
+                </div>
+              )}
             </TabsContent>
             <TabsContent value="files" className="p-4 border rounded-md mt-2 bg-card space-y-2">
               {detail.files.length === 0 ? (

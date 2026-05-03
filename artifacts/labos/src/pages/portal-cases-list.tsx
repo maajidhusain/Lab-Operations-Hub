@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Search, Plus } from "lucide-react";
+import { ToothChart } from "@/components/tooth-chart";
 
 export function PortalCasesList() {
   const { data: me, isLoading: isMeLoading } = useGetMe();
@@ -73,6 +74,7 @@ export function PortalCasesList() {
               <TableRow>
                 <TableHead>Case #</TableHead>
                 <TableHead>Patient</TableHead>
+                <TableHead>Tooth</TableHead>
                 <TableHead>Product</TableHead>
                 <TableHead>Stage</TableHead>
                 <TableHead>Due Date</TableHead>
@@ -86,6 +88,18 @@ export function PortalCasesList() {
                     {c.caseNumber}
                   </TableCell>
                   <TableCell>{c.patientInitials}</TableCell>
+                  <TableCell>
+                    <div className="w-[120px]" title={c.toothNumbers.join(", ")}>
+                      <ToothChart selected={c.toothNumbers} size="sm" />
+                      <div className="text-[10px] font-mono text-muted-foreground text-center mt-0.5 truncate">
+                        {c.toothNumbers.length === 0
+                          ? "—"
+                          : c.toothNumbers.length === 1
+                            ? `#${c.toothNumbers[0]}`
+                            : `${c.toothNumbers.length} teeth`}
+                      </div>
+                    </div>
+                  </TableCell>
                   <TableCell>{c.productName}</TableCell>
                   <TableCell>
                     <Badge variant="outline" className="capitalize">{c.stage.replace('_', ' ')}</Badge>
@@ -99,7 +113,7 @@ export function PortalCasesList() {
               ))}
               {filteredCases.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center h-32 text-muted-foreground">
+                  <TableCell colSpan={7} className="text-center h-32 text-muted-foreground">
                     <div className="flex flex-col items-center justify-center space-y-2">
                       <p>No cases found.</p>
                       <Button variant="link" asChild>
