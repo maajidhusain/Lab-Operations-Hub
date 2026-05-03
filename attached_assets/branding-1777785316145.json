@@ -1,0 +1,146 @@
+{
+  "colorScheme": "light",
+  "fonts": [
+    {
+      "family": "Inter Semibold",
+      "role": "heading"
+    },
+    {
+      "family": "Inter Regular",
+      "role": "body"
+    },
+    {
+      "family": "Bagoss Standard",
+      "role": "unknown"
+    },
+    {
+      "family": "Verdana",
+      "role": "body"
+    },
+    {
+      "family": "Arial",
+      "role": "body"
+    }
+  ],
+  "colors": {
+    "primary": "#003A30",
+    "secondary": "#A1D0A1",
+    "accent": "#A1D0A1",
+    "background": "#FFFFFF",
+    "textPrimary": "#158915",
+    "link": "#158915"
+  },
+  "typography": {
+    "fontFamilies": {
+      "primary": "Inter Regular",
+      "heading": "Inter Semibold"
+    },
+    "fontStacks": {
+      "heading": [
+        "Bagoss Standard",
+        "Verdana",
+        "sans-serif"
+      ],
+      "body": [
+        "Inter Regular",
+        "Verdana",
+        "sans-serif"
+      ],
+      "paragraph": [
+        "Inter Semibold",
+        "Verdana",
+        "sans-serif"
+      ]
+    },
+    "fontSizes": {
+      "h1": "96px",
+      "h2": "96px",
+      "body": "14px"
+    }
+  },
+  "spacing": {
+    "baseUnit": 4,
+    "borderRadius": "8px"
+  },
+  "components": {
+    "input": {
+      "background": "transparent",
+      "textColor": "#003A30",
+      "borderColor": null,
+      "borderRadius": "0px",
+      "borderRadiusCorners": {
+        "topLeft": "0px",
+        "topRight": "0px",
+        "bottomRight": "0px",
+        "bottomLeft": "0px"
+      },
+      "shadow": "none"
+    },
+    "buttonPrimary": {
+      "background": "#A1D0A1",
+      "textColor": "#FFFFFF",
+      "borderRadius": "8px",
+      "borderRadiusCorners": {
+        "topLeft": "8px",
+        "topRight": "8px",
+        "bottomRight": "8px",
+        "bottomLeft": "8px"
+      },
+      "shadow": "none"
+    }
+  },
+  "images": {
+    "favicon": "https://practice.meetdandy.com/favicon.png",
+    "ogImage": null,
+    "logoAlt": "Dandy logo"
+  },
+  "__llm_logo_reasoning": {
+    "selectedIndex": 0,
+    "reasoning": "Selected #0 because it is visible, has a medium size, and the alt text 'Dandy logo' matches the brand inferred from the page title and URL.",
+    "confidence": 0.8,
+    "source": "llm"
+  },
+  "__llm_button_reasoning": {
+    "primary": {
+      "index": 0,
+      "text": "Continue",
+      "reasoning": "The button with text 'Continue' has a vibrant green background (#A1D0A1), which aligns with the accent color and is likely the primary call-to-action on the page."
+    },
+    "secondary": {
+      "index": -1,
+      "text": "N/A",
+      "reasoning": "There is only one button detected, so no secondary button can be identified."
+    },
+    "confidence": 0.9
+  },
+  "personality": {
+    "tone": "professional",
+    "energy": "medium",
+    "targetAudience": "dental professionals"
+  },
+  "designSystem": {
+    "framework": "material",
+    "componentLibrary": ""
+  },
+  "confidence": {
+    "buttons": 0.9,
+    "colors": 0.9,
+    "overall": 0.9
+  },
+  "__llm_metadata": {
+    "logoSelection": {
+      "llmCalled": true,
+      "llmSucceeded": true,
+      "finalSource": "llm",
+      "rawLogoSelection": {
+        "selectedLogoIndex": 0,
+        "selectedLogoReasoning": "Selected #0 because it is visible, has a medium size, and the alt text 'Dandy logo' matches the brand inferred from the page title and URL.",
+        "confidence": 0.8
+      }
+    },
+    "buttonClassification": {
+      "llmCalled": true,
+      "llmSucceeded": true
+    }
+  }
+}
