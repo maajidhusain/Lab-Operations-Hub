@@ -11,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Send, FileText, Activity, MessageSquare, Plus, AlertCircle, RefreshCw, BookOpen, CheckCircle2, XCircle, AlertTriangle, Timer } from "lucide-react";
+import { Send, FileText, Activity, MessageSquare, Plus, AlertCircle, RefreshCw, BookOpen, CheckCircle2, XCircle, AlertTriangle, Timer, GitCommitHorizontal } from "lucide-react";
+import { StageTimeline } from "@/components/stage-timeline";
 import {
   Dialog,
   DialogContent,
@@ -362,6 +363,57 @@ export function CaseDetail({ id }: { id: number }) {
                   )}
                 </div>
               )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <CardTitle className="flex items-center gap-2">
+                  <GitCommitHorizontal className="h-5 w-5" />
+                  Stage Timeline
+                </CardTitle>
+                {detail.sla && (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs text-muted-foreground">
+                      Due {new Date(detail.sla.dueAt).toLocaleDateString()}
+                    </span>
+                    {detail.sla.status === "overdue" ? (
+                      <Badge className="text-[10px] bg-destructive/10 text-destructive border border-destructive/40 hover:bg-destructive/20">
+                        <AlertTriangle className="w-3 h-3 mr-1" />
+                        Overdue
+                      </Badge>
+                    ) : detail.sla.status === "at_risk" ? (
+                      <Badge className="text-[10px] bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-100">
+                        <Timer className="w-3 h-3 mr-1" />
+                        At Risk
+                      </Badge>
+                    ) : (
+                      <Badge className="text-[10px] bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-50">
+                        <CheckCircle2 className="w-3 h-3 mr-1" />
+                        On Track
+                      </Badge>
+                    )}
+                  </div>
+                )}
+              </div>
+              {detail.sla && detail.sla.status !== "on_track" && (
+                <p
+                  className={`text-xs mt-1 ${
+                    detail.sla.status === "overdue"
+                      ? "text-destructive font-medium"
+                      : "text-amber-700 font-medium"
+                  }`}
+                >
+                  {detail.sla.reason}
+                </p>
+              )}
+            </CardHeader>
+            <CardContent>
+              <StageTimeline
+                currentStage={detail.case.stage}
+                stageHistory={detail.stageHistory}
+              />
             </CardContent>
           </Card>
 
