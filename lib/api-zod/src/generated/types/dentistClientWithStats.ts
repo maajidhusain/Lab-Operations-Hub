@@ -5,6 +5,7 @@
  * LabOS API — AI-native operating system for independent dental labs
  * OpenAPI spec version: 0.1.0
  */
+import type { SlaClientOverrides } from "./slaClientOverrides";
 
 export interface DentistClientWithStats {
   id: number;
@@ -21,6 +22,7 @@ export interface DentistClientWithStats {
   pmsExternalId?: string | null;
   /** @nullable */
   avatarUrl?: string | null;
+  slaOverrides?: null | SlaClientOverrides;
   isActive: boolean;
   /** @nullable */
   deactivatedAt?: Date | null;

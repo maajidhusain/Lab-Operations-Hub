@@ -3,6 +3,7 @@ import {
   db,
   casesTable,
   productsTable,
+  dentistClientsTable,
   stageEventsTable,
   labsTable,
   slaNotificationsTable,
@@ -71,10 +72,17 @@ export async function evaluateLabSla(labId: number): Promise<EvaluateResult> {
 
   const productIds = [...new Set(open.map((c) => c.productId))];
   const caseIds = open.map((c) => c.id);
+  const dentistIds = [...new Set(open.map((c) => c.dentistClientId))];
 
-  const [products, stageEvents, slaConfig] = await Promise.all([
+  const [products, dentists, stageEvents, slaConfig] = await Promise.all([
     productIds.length
       ? db.select().from(productsTable).where(inArray(productsTable.id, productIds))
+      : Promise.resolve([]),
+    dentistIds.length
+      ? db
+          .select()
+          .from(dentistClientsTable)
+          .where(inArray(dentistClientsTable.id, dentistIds))
       : Promise.resolve([]),
     db
       .select()
@@ -84,6 +92,7 @@ export async function evaluateLabSla(labId: number): Promise<EvaluateResult> {
   ]);
 
   const productMap = new Map(products.map((p) => [p.id, p]));
+  const dentistMap = new Map(dentists.map((d) => [d.id, d]));
   const stageEventsByCase = new Map<number, typeof stageEvents>();
   for (const ev of stageEvents) {
     const arr = stageEventsByCase.get(ev.caseId) ?? [];
@@ -109,6 +118,7 @@ export async function evaluateLabSla(labId: number): Promise<EvaluateResult> {
       .pop();
     const stageEnteredAt = stageEntry ? new Date(stageEntry.at) : c.submittedAt;
 
+    const dentist = dentistMap.get(c.dentistClientId);
     const sla = computeSlaStatus({
       stage: c.stage,
       dueDate: c.dueDate,
@@ -116,6 +126,7 @@ export async function evaluateLabSla(labId: number): Promise<EvaluateResult> {
       stageEnteredAt,
       productCategory: product?.category ?? "Crown",
       config: slaConfig,
+      clientOverrides: dentist?.slaOverrides ?? null,
     });
 
     if (sla.status !== "at_risk" && sla.status !== "overdue") continue;

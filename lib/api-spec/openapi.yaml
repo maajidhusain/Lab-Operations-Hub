@@ -894,6 +894,10 @@ components:
         acceptsDentistCad: { type: boolean }
         pmsExternalId: { type: ["string", "null"] }
         avatarUrl: { type: ["string", "null"] }
+        slaOverrides:
+          oneOf:
+            - { type: "null" }
+            - $ref: "#/components/schemas/SlaClientOverrides"
         isActive: { type: boolean }
         deactivatedAt: { type: ["string", "null"], format: date-time }
       required: [id, practiceName, dentistName, email, paymentTerms, acceptsDentistCad, isActive]
@@ -911,6 +915,10 @@ components:
         acceptsDentistCad: { type: boolean }
         pmsExternalId: { type: ["string", "null"] }
         avatarUrl: { type: ["string", "null"] }
+        slaOverrides:
+          oneOf:
+            - { type: "null" }
+            - $ref: "#/components/schemas/SlaClientOverrides"
         isActive: { type: boolean }
         deactivatedAt: { type: ["string", "null"], format: date-time }
         totalCases: { type: integer }
@@ -969,6 +977,15 @@ components:
         preferences: { type: ["string", "null"] }
         acceptsDentistCad: { type: ["boolean", "null"] }
         isActive: { type: ["boolean", "null"] }
+        slaOverrides:
+          oneOf:
+            - { type: "null" }
+            - $ref: "#/components/schemas/SlaClientOverrides"
+
+    SlaClientOverrides:
+      type: object
+      properties:
+        overallTurnaroundDays: { type: ["integer", "null"] }
 
     Product:
       type: object

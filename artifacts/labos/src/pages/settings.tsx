@@ -8,6 +8,9 @@ import {
   useGetNotificationPrefs,
   useUpdateNotificationPrefs,
   getGetNotificationPrefsQueryKey,
+  useListDentists,
+  useUpdateDentist,
+  getListDentistsQueryKey,
 } from "@workspace/api-client-react";
 import type { SlaConfig, NotificationPrefs } from "@workspace/api-client-react";
 import { Switch } from "@/components/ui/switch";
@@ -40,6 +43,61 @@ export function Settings() {
   }, [slaConfig, slaForm]);
 
   const updateSlaMutation = useUpdateSlaConfig();
+
+  const { data: dentists, isLoading: isDentistsLoading } = useListDentists();
+  const [dentistOverrides, setDentistOverrides] = useState<Record<number, string>>({});
+  const [dentistOverridesInit, setDentistOverridesInit] = useState(false);
+  const updateDentistMutation = useUpdateDentist();
+  const [savingDentistId, setSavingDentistId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (dentists && !dentistOverridesInit) {
+      const init: Record<number, string> = {};
+      for (const d of dentists) {
+        const v = d.slaOverrides?.overallTurnaroundDays;
+        init[d.id] = v != null ? String(v) : "";
+      }
+      setDentistOverrides(init);
+      setDentistOverridesInit(true);
+    }
+  }, [dentists, dentistOverridesInit]);
+
+  const handleSaveDentistOverride = (id: number) => {
+    const raw = dentistOverrides[id]?.trim() ?? "";
+    let body: { slaOverrides: { overallTurnaroundDays: number } | null };
+    if (raw === "") {
+      body = { slaOverrides: null };
+    } else {
+      const num = Number(raw);
+      if (!Number.isFinite(num) || !Number.isInteger(num) || num < 1) {
+        toast({
+          title: "Invalid override",
+          description: "Turnaround days must be a positive whole number.",
+          variant: "destructive",
+        });
+        return;
+      }
+      body = { slaOverrides: { overallTurnaroundDays: num } };
+    }
+    setSavingDentistId(id);
+    updateDentistMutation.mutate(
+      { id, data: body },
+      {
+        onSuccess: () => {
+          toast({ title: "Per-client SLA override saved" });
+          queryClient.invalidateQueries({ queryKey: getListDentistsQueryKey() });
+        },
+        onError: (err) => {
+          toast({
+            title: "Save failed",
+            description: err instanceof Error ? err.message : "Unknown error",
+            variant: "destructive",
+          });
+        },
+        onSettled: () => setSavingDentistId(null),
+      },
+    );
+  };
 
   const { data: notifPrefs, isLoading: isNotifLoading } = useGetNotificationPrefs();
   const [notifForm, setNotifForm] = useState<NotificationPrefs | null>(null);
@@ -293,6 +351,89 @@ export function Settings() {
                 {updateSlaMutation.isPending ? "Saving…" : "Save SLA Configuration"}
               </Button>
             </>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Per-client SLA overrides */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Timer className="h-5 w-5" />
+            Per-Client SLA Overrides
+          </CardTitle>
+          <CardDescription>
+            Override the overall turnaround target (in days) for individual dentist
+            practices. Leave blank to fall back to the lab default for that case's
+            product category.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {isDentistsLoading || !dentistOverridesInit ? (
+            <div className="space-y-2">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          ) : !dentists || dentists.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No dentist clients yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {dentists.map((d) => {
+                const current = dentistOverrides[d.id] ?? "";
+                const initial =
+                  d.slaOverrides?.overallTurnaroundDays != null
+                    ? String(d.slaOverrides.overallTurnaroundDays)
+                    : "";
+                const dirty = current.trim() !== initial;
+                const isSaving = savingDentistId === d.id;
+                return (
+                  <div
+                    key={d.id}
+                    className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 border rounded-md p-3"
+                    data-testid={`dentist-sla-override-row-${d.id}`}
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-medium truncate">
+                        {d.practiceName}
+                      </div>
+                      <div className="text-xs text-muted-foreground truncate">
+                        {d.dentistName}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        min={1}
+                        step={1}
+                        placeholder="Default"
+                        className="h-8 w-24 text-sm"
+                        value={current}
+                        onChange={(e) =>
+                          setDentistOverrides((prev) => ({
+                            ...prev,
+                            [d.id]: e.target.value,
+                          }))
+                        }
+                        data-testid={`input-dentist-sla-${d.id}`}
+                      />
+                      <span className="text-xs text-muted-foreground shrink-0">
+                        days
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={!dirty || isSaving}
+                        onClick={() => handleSaveDentistOverride(d.id)}
+                        data-testid={`button-save-dentist-sla-${d.id}`}
+                      >
+                        {isSaving ? "Saving…" : "Save"}
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </CardContent>
       </Card>

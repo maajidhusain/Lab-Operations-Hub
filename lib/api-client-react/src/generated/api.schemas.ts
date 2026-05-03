@@ -83,6 +83,11 @@ export interface User {
   avatarUrl?: string | null;
 }
 
+export interface SlaClientOverrides {
+  /** @nullable */
+  overallTurnaroundDays?: number | null;
+}
+
 export interface DentistClient {
   id: number;
   practiceName: string;
@@ -98,6 +103,7 @@ export interface DentistClient {
   pmsExternalId?: string | null;
   /** @nullable */
   avatarUrl?: string | null;
+  slaOverrides?: null | SlaClientOverrides;
   isActive: boolean;
   /** @nullable */
   deactivatedAt?: string | null;
@@ -118,6 +124,7 @@ export interface DentistClientWithStats {
   pmsExternalId?: string | null;
   /** @nullable */
   avatarUrl?: string | null;
+  slaOverrides?: null | SlaClientOverrides;
   isActive: boolean;
   /** @nullable */
   deactivatedAt?: string | null;
@@ -164,6 +171,7 @@ export interface UpdateDentistBody {
   acceptsDentistCad?: boolean | null;
   /** @nullable */
   isActive?: boolean | null;
+  slaOverrides?: null | SlaClientOverrides;
 }
 
 export interface Product {

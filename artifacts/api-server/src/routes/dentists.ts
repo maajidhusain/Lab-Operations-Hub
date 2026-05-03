@@ -720,6 +720,32 @@ router.patch("/dentists/:id", requireLabStaff, async (req, res): Promise<void> =
   if (parsed.data.phone === null) update.phone = null;
   if (parsed.data.acceptsDentistCad === false)
     update.acceptsDentistCad = false;
+  if ("slaOverrides" in parsed.data) {
+    const ov = parsed.data.slaOverrides as
+      | { overallTurnaroundDays?: number | null }
+      | null
+      | undefined;
+    if (ov == null) {
+      update.slaOverrides = null;
+    } else {
+      const turn = ov.overallTurnaroundDays;
+      if (turn == null) {
+        update.slaOverrides = null;
+      } else if (
+        typeof turn !== "number" ||
+        !Number.isFinite(turn) ||
+        turn <= 0 ||
+        !Number.isInteger(turn)
+      ) {
+        res.status(400).json({
+          error: "slaOverrides.overallTurnaroundDays must be a positive integer",
+        });
+        return;
+      } else {
+        update.slaOverrides = { overallTurnaroundDays: turn };
+      }
+    }
+  }
   if (typeof update.email === "string") {
     update.email = (update.email as string).toLowerCase();
   }

@@ -141,6 +141,7 @@ export async function buildListItems(
         stageEnteredAt,
         productCategory: p?.category ?? "Crown",
         config: cfg,
+        clientOverrides: d?.slaOverrides ?? null,
       });
     }
 
@@ -260,6 +261,7 @@ export async function getCaseDetail(caseId: number, labId: number) {
       stageEnteredAt,
       productCategory: product?.category ?? "Crown",
       config: cfg,
+      clientOverrides: dentist?.slaOverrides ?? null,
     });
   }
 

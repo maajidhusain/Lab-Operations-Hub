@@ -1,4 +1,8 @@
-import { DEFAULT_SLA_CONFIG, type SlaConfigJson } from "@workspace/db";
+import {
+  DEFAULT_SLA_CONFIG,
+  type SlaConfigJson,
+  type SlaClientOverridesJson,
+} from "@workspace/db";
 
 export type SlaStatus = "on_track" | "at_risk" | "overdue";
 
@@ -24,8 +28,9 @@ export function computeSlaStatus(opts: {
   stageEnteredAt: Date;
   productCategory: string;
   config?: SlaConfigJson | null;
+  clientOverrides?: SlaClientOverridesJson | null;
 }): SlaResult {
-  const { stage, dueDate, submittedAt, stageEnteredAt, productCategory, config } = opts;
+  const { stage, dueDate, submittedAt, stageEnteredAt, productCategory, config, clientOverrides } = opts;
   const cfg = config ?? DEFAULT_SLA_CONFIG;
   const now = new Date();
 
@@ -61,6 +66,9 @@ export function computeSlaStatus(opts: {
   }
 
   const overallDays =
+    (clientOverrides?.overallTurnaroundDays != null && clientOverrides.overallTurnaroundDays > 0
+      ? clientOverrides.overallTurnaroundDays
+      : undefined) ??
     cfg.overallTurnaroundByCategory[productCategory] ??
     cfg.overallTurnaroundByCategory["Crown"] ??
     7;
