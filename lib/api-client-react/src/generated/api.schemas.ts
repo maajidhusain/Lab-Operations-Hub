@@ -943,6 +943,51 @@ export interface ReseedResult {
   message: string;
 }
 
+export interface OkResult {
+  ok: boolean;
+}
+
+export interface NotificationPrefs {
+  inAppEnabled: boolean;
+  /**
+   * @minimum 1
+   * @maximum 1440
+   */
+  recheckIntervalMinutes: number;
+}
+
+export interface SlaEvaluateResult {
+  evaluated: number;
+  newAlerts: number;
+}
+
+export type SlaNotificationItemStatus =
+  (typeof SlaNotificationItemStatus)[keyof typeof SlaNotificationItemStatus];
+
+export const SlaNotificationItemStatus = {
+  at_risk: "at_risk",
+  overdue: "overdue",
+} as const;
+
+export interface SlaNotificationItem {
+  id: number;
+  caseId: number;
+  caseNumber: string;
+  patientInitials: string;
+  status: SlaNotificationItemStatus;
+  reason: string;
+  dueAt: string;
+  /** @nullable */
+  readAt?: string | null;
+  dismissed: boolean;
+  createdAt: string;
+}
+
+export interface SlaNotificationList {
+  items: SlaNotificationItem[];
+  unreadCount: number;
+}
+
 export type ListUsersParams = {
   role?: ListUsersRole;
 };
@@ -976,4 +1021,13 @@ export const ListCasesSlaStatus = {
 
 export type ListInvoicesParams = {
   status?: string;
+};
+
+export type ListSlaNotificationsParams = {
+  unreadOnly?: boolean;
+  /**
+   * @minimum 1
+   * @maximum 200
+   */
+  limit?: number;
 };

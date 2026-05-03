@@ -44,8 +44,11 @@ import type {
   ListCasesParams,
   ListDentistsParams,
   ListInvoicesParams,
+  ListSlaNotificationsParams,
   ListUsersParams,
   LoginBody,
+  NotificationPrefs,
+  OkResult,
   PortalDashboard,
   Product,
   RecordOutcomeBody,
@@ -55,6 +58,8 @@ import type {
   SendClarificationBody,
   SignupBody,
   SlaConfig,
+  SlaEvaluateResult,
+  SlaNotificationList,
   SubmitPortalCaseBody,
   UpdateCaseBody,
   UpdateDentistBody,
@@ -3609,6 +3614,597 @@ export const useUpdateSlaConfig = <
   TContext
 > => {
   return useMutation(getUpdateSlaConfigMutationOptions(options));
+};
+
+/**
+ * @summary List recent SLA notifications for the current lab
+ */
+export const getListSlaNotificationsUrl = (
+  params?: ListSlaNotificationsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/sla-notifications?${stringifiedParams}`
+    : `/api/sla-notifications`;
+};
+
+export const listSlaNotifications = async (
+  params?: ListSlaNotificationsParams,
+  options?: RequestInit,
+): Promise<SlaNotificationList> => {
+  return customFetch<SlaNotificationList>(getListSlaNotificationsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListSlaNotificationsQueryKey = (
+  params?: ListSlaNotificationsParams,
+) => {
+  return [`/api/sla-notifications`, ...(params ? [params] : [])] as const;
+};
+
+export const getListSlaNotificationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSlaNotifications>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListSlaNotificationsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listSlaNotifications>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListSlaNotificationsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listSlaNotifications>>
+  > = ({ signal }) =>
+    listSlaNotifications(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listSlaNotifications>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListSlaNotificationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSlaNotifications>>
+>;
+export type ListSlaNotificationsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List recent SLA notifications for the current lab
+ */
+
+export function useListSlaNotifications<
+  TData = Awaited<ReturnType<typeof listSlaNotifications>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListSlaNotificationsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listSlaNotifications>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListSlaNotificationsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Manually evaluate SLA and create new alerts
+ */
+export const getRunSlaNotificationCheckUrl = () => {
+  return `/api/sla-notifications/run`;
+};
+
+export const runSlaNotificationCheck = async (
+  options?: RequestInit,
+): Promise<SlaEvaluateResult> => {
+  return customFetch<SlaEvaluateResult>(getRunSlaNotificationCheckUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getRunSlaNotificationCheckMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof runSlaNotificationCheck>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof runSlaNotificationCheck>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["runSlaNotificationCheck"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof runSlaNotificationCheck>>,
+    void
+  > = () => {
+    return runSlaNotificationCheck(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RunSlaNotificationCheckMutationResult = NonNullable<
+  Awaited<ReturnType<typeof runSlaNotificationCheck>>
+>;
+
+export type RunSlaNotificationCheckMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Manually evaluate SLA and create new alerts
+ */
+export const useRunSlaNotificationCheck = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof runSlaNotificationCheck>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof runSlaNotificationCheck>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getRunSlaNotificationCheckMutationOptions(options));
+};
+
+/**
+ * @summary Mark all SLA notifications as read for the current lab
+ */
+export const getMarkAllSlaNotificationsReadUrl = () => {
+  return `/api/sla-notifications/mark-all-read`;
+};
+
+export const markAllSlaNotificationsRead = async (
+  options?: RequestInit,
+): Promise<OkResult> => {
+  return customFetch<OkResult>(getMarkAllSlaNotificationsReadUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getMarkAllSlaNotificationsReadMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markAllSlaNotificationsRead>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof markAllSlaNotificationsRead>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["markAllSlaNotificationsRead"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof markAllSlaNotificationsRead>>,
+    void
+  > = () => {
+    return markAllSlaNotificationsRead(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MarkAllSlaNotificationsReadMutationResult = NonNullable<
+  Awaited<ReturnType<typeof markAllSlaNotificationsRead>>
+>;
+
+export type MarkAllSlaNotificationsReadMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Mark all SLA notifications as read for the current lab
+ */
+export const useMarkAllSlaNotificationsRead = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markAllSlaNotificationsRead>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof markAllSlaNotificationsRead>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getMarkAllSlaNotificationsReadMutationOptions(options));
+};
+
+/**
+ * @summary Mark a single SLA notification as read
+ */
+export const getMarkSlaNotificationReadUrl = (id: number) => {
+  return `/api/sla-notifications/${id}/read`;
+};
+
+export const markSlaNotificationRead = async (
+  id: number,
+  options?: RequestInit,
+): Promise<OkResult> => {
+  return customFetch<OkResult>(getMarkSlaNotificationReadUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getMarkSlaNotificationReadMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markSlaNotificationRead>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof markSlaNotificationRead>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["markSlaNotificationRead"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof markSlaNotificationRead>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return markSlaNotificationRead(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MarkSlaNotificationReadMutationResult = NonNullable<
+  Awaited<ReturnType<typeof markSlaNotificationRead>>
+>;
+
+export type MarkSlaNotificationReadMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Mark a single SLA notification as read
+ */
+export const useMarkSlaNotificationRead = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markSlaNotificationRead>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof markSlaNotificationRead>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getMarkSlaNotificationReadMutationOptions(options));
+};
+
+/**
+ * @summary Dismiss a single SLA notification
+ */
+export const getDismissSlaNotificationUrl = (id: number) => {
+  return `/api/sla-notifications/${id}/dismiss`;
+};
+
+export const dismissSlaNotification = async (
+  id: number,
+  options?: RequestInit,
+): Promise<OkResult> => {
+  return customFetch<OkResult>(getDismissSlaNotificationUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getDismissSlaNotificationMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof dismissSlaNotification>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof dismissSlaNotification>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["dismissSlaNotification"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof dismissSlaNotification>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return dismissSlaNotification(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DismissSlaNotificationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof dismissSlaNotification>>
+>;
+
+export type DismissSlaNotificationMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Dismiss a single SLA notification
+ */
+export const useDismissSlaNotification = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof dismissSlaNotification>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof dismissSlaNotification>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDismissSlaNotificationMutationOptions(options));
+};
+
+/**
+ * @summary Get notification preferences for the current lab
+ */
+export const getGetNotificationPrefsUrl = () => {
+  return `/api/notification-prefs`;
+};
+
+export const getNotificationPrefs = async (
+  options?: RequestInit,
+): Promise<NotificationPrefs> => {
+  return customFetch<NotificationPrefs>(getGetNotificationPrefsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetNotificationPrefsQueryKey = () => {
+  return [`/api/notification-prefs`] as const;
+};
+
+export const getGetNotificationPrefsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getNotificationPrefs>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getNotificationPrefs>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetNotificationPrefsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getNotificationPrefs>>
+  > = ({ signal }) => getNotificationPrefs({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getNotificationPrefs>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetNotificationPrefsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getNotificationPrefs>>
+>;
+export type GetNotificationPrefsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get notification preferences for the current lab
+ */
+
+export function useGetNotificationPrefs<
+  TData = Awaited<ReturnType<typeof getNotificationPrefs>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getNotificationPrefs>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetNotificationPrefsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update notification preferences for the current lab
+ */
+export const getUpdateNotificationPrefsUrl = () => {
+  return `/api/notification-prefs`;
+};
+
+export const updateNotificationPrefs = async (
+  notificationPrefs: NotificationPrefs,
+  options?: RequestInit,
+): Promise<NotificationPrefs> => {
+  return customFetch<NotificationPrefs>(getUpdateNotificationPrefsUrl(), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(notificationPrefs),
+  });
+};
+
+export const getUpdateNotificationPrefsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateNotificationPrefs>>,
+    TError,
+    { data: BodyType<NotificationPrefs> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateNotificationPrefs>>,
+  TError,
+  { data: BodyType<NotificationPrefs> },
+  TContext
+> => {
+  const mutationKey = ["updateNotificationPrefs"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateNotificationPrefs>>,
+    { data: BodyType<NotificationPrefs> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateNotificationPrefs(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateNotificationPrefsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateNotificationPrefs>>
+>;
+export type UpdateNotificationPrefsMutationBody = BodyType<NotificationPrefs>;
+export type UpdateNotificationPrefsMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update notification preferences for the current lab
+ */
+export const useUpdateNotificationPrefs = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateNotificationPrefs>>,
+    TError,
+    { data: BodyType<NotificationPrefs> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateNotificationPrefs>>,
+  TError,
+  { data: BodyType<NotificationPrefs> },
+  TContext
+> => {
+  return useMutation(getUpdateNotificationPrefsMutationOptions(options));
 };
 
 /**

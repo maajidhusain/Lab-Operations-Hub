@@ -13,3 +13,4 @@ export * from "./caseMessages";
 export * from "./invoices";
 export * from "./auditLog";
 export * from "./labSlaConfig";
+export * from "./slaNotifications";

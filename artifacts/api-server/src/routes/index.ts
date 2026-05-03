@@ -10,6 +10,7 @@ import rxRouter from "./rx";
 import invoicesRouter from "./invoices";
 import dashboardRouter from "./dashboard";
 import slaRouter from "./sla";
+import notificationsRouter from "./notifications";
 import devRouter from "./dev";
 
 const router: IRouter = Router();
@@ -25,6 +26,7 @@ router.use(rxRouter);
 router.use(invoicesRouter);
 router.use(dashboardRouter);
 router.use(slaRouter);
+router.use(notificationsRouter);
 router.use(devRouter);
 
 export default router;

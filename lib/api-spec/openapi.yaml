@@ -18,6 +18,7 @@ tags:
   - name: invoices
   - name: dashboard
   - name: sla
+  - name: notifications
   - name: dev
 
 paths:
@@ -700,6 +701,100 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SlaConfig" }
+
+  /sla-notifications:
+    get:
+      operationId: listSlaNotifications
+      tags: [notifications]
+      summary: List recent SLA notifications for the current lab
+      parameters:
+        - { name: unreadOnly, in: query, required: false, schema: { type: boolean } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SlaNotificationList" }
+
+  /sla-notifications/run:
+    post:
+      operationId: runSlaNotificationCheck
+      tags: [notifications]
+      summary: Manually evaluate SLA and create new alerts
+      responses:
+        "200":
+          description: Evaluation result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SlaEvaluateResult" }
+
+  /sla-notifications/mark-all-read:
+    post:
+      operationId: markAllSlaNotificationsRead
+      tags: [notifications]
+      summary: Mark all SLA notifications as read for the current lab
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResult" }
+
+  /sla-notifications/{id}/read:
+    post:
+      operationId: markSlaNotificationRead
+      tags: [notifications]
+      summary: Mark a single SLA notification as read
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResult" }
+
+  /sla-notifications/{id}/dismiss:
+    post:
+      operationId: dismissSlaNotification
+      tags: [notifications]
+      summary: Dismiss a single SLA notification
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResult" }
+
+  /notification-prefs:
+    get:
+      operationId: getNotificationPrefs
+      tags: [notifications]
+      summary: Get notification preferences for the current lab
+      responses:
+        "200":
+          description: Preferences
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationPrefs" }
+    put:
+      operationId: updateNotificationPrefs
+      tags: [notifications]
+      summary: Update notification preferences for the current lab
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NotificationPrefs" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationPrefs" }
 
   /dev/reseed:
     post:
@@ -1723,3 +1818,58 @@ components:
         ok: { type: boolean }
         message: { type: string }
       required: [ok, message]
+
+    OkResult:
+      type: object
+      properties:
+        ok: { type: boolean }
+      required: [ok]
+
+    NotificationPrefs:
+      type: object
+      properties:
+        inAppEnabled: { type: boolean }
+        recheckIntervalMinutes: { type: integer, minimum: 1, maximum: 1440 }
+      required: [inAppEnabled, recheckIntervalMinutes]
+
+    SlaEvaluateResult:
+      type: object
+      properties:
+        evaluated: { type: integer }
+        newAlerts: { type: integer }
+      required: [evaluated, newAlerts]
+
+    SlaNotificationItem:
+      type: object
+      properties:
+        id: { type: integer }
+        caseId: { type: integer }
+        caseNumber: { type: string }
+        patientInitials: { type: string }
+        status: { type: string, enum: [at_risk, overdue] }
+        reason: { type: string }
+        dueAt: { type: string, format: date-time }
+        readAt: { type: ["string", "null"], format: date-time }
+        dismissed: { type: boolean }
+        createdAt: { type: string, format: date-time }
+      required:
+        [
+          id,
+          caseId,
+          caseNumber,
+          patientInitials,
+          status,
+          reason,
+          dueAt,
+          dismissed,
+          createdAt,
+        ]
+
+    SlaNotificationList:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/SlaNotificationItem" }
+        unreadCount: { type: integer }
+      required: [items, unreadCount]

@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { useGetMe, useLogout, getGetMeQueryKey } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
+import { NotificationsBell } from "@/components/notifications-bell";
 
 interface AdminLayoutProps {
   children: ReactNode;
@@ -175,9 +176,12 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         </Sidebar>
 
         <main className="flex-1 min-w-0 flex flex-col">
-          <div className="h-14 border-b flex items-center px-3 md:hidden bg-background sticky top-0 z-10">
-            <SidebarTrigger className="mr-2 h-9 w-9" />
-            <span className="font-semibold text-sm">LabOS</span>
+          <div className="h-14 border-b flex items-center px-3 bg-background sticky top-0 z-10">
+            <SidebarTrigger className="mr-2 h-9 w-9 md:hidden" />
+            <span className="font-semibold text-sm md:hidden">LabOS</span>
+            <div className="ml-auto flex items-center gap-1">
+              <NotificationsBell />
+            </div>
           </div>
           <div className="flex-1 p-4 md:p-8 max-w-7xl mx-auto w-full">
             {children}

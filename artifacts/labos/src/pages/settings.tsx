@@ -5,8 +5,12 @@ import {
   useGetSlaConfig,
   useUpdateSlaConfig,
   getGetSlaConfigQueryKey,
+  useGetNotificationPrefs,
+  useUpdateNotificationPrefs,
+  getGetNotificationPrefsQueryKey,
 } from "@workspace/api-client-react";
-import type { SlaConfig } from "@workspace/api-client-react";
+import type { SlaConfig, NotificationPrefs } from "@workspace/api-client-react";
+import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { RotateCcw, AlertTriangle, Timer, Save } from "lucide-react";
+import { RotateCcw, AlertTriangle, Timer, Save, Bell } from "lucide-react";
 
 export function Settings() {
   const { data: me, isLoading } = useGetMe();
@@ -36,6 +40,40 @@ export function Settings() {
   }, [slaConfig, slaForm]);
 
   const updateSlaMutation = useUpdateSlaConfig();
+
+  const { data: notifPrefs, isLoading: isNotifLoading } = useGetNotificationPrefs();
+  const [notifForm, setNotifForm] = useState<NotificationPrefs | null>(null);
+  const [notifChanged, setNotifChanged] = useState(false);
+  const updateNotifMutation = useUpdateNotificationPrefs();
+
+  useEffect(() => {
+    if (notifPrefs && !notifForm) {
+      setNotifForm(structuredClone(notifPrefs));
+    }
+  }, [notifPrefs, notifForm]);
+
+  const handleSaveNotif = () => {
+    if (!notifForm) return;
+    updateNotifMutation.mutate(
+      { data: notifForm },
+      {
+        onSuccess: () => {
+          toast({ title: "Notification preferences saved" });
+          setNotifChanged(false);
+          queryClient.invalidateQueries({
+            queryKey: getGetNotificationPrefsQueryKey(),
+          });
+        },
+        onError: (err) => {
+          toast({
+            title: "Save failed",
+            description: err instanceof Error ? err.message : "Unknown error",
+            variant: "destructive",
+          });
+        },
+      },
+    );
+  };
 
   useEffect(() => {
     if (!isLoading) {
@@ -253,6 +291,89 @@ export function Settings() {
               >
                 <Save className="h-4 w-4 mr-2" />
                 {updateSlaMutation.isPending ? "Saving…" : "Save SLA Configuration"}
+              </Button>
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Notification Preferences */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Bell className="h-5 w-5" />
+            SLA Alert Notifications
+          </CardTitle>
+          <CardDescription>
+            Choose how the lab is notified when a case becomes at-risk or overdue.
+            Duplicate alerts for the same case are suppressed for 24 hours.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {isNotifLoading || !notifForm ? (
+            <div className="space-y-3">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label className="text-sm font-medium">In-app alerts</Label>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Show new SLA alerts in the bell icon at the top of the dashboard.
+                  </p>
+                </div>
+                <Switch
+                  checked={notifForm.inAppEnabled}
+                  onCheckedChange={(v) => {
+                    setNotifForm({ ...notifForm, inAppEnabled: v });
+                    setNotifChanged(true);
+                  }}
+                  data-testid="switch-in-app-enabled"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="recheck-interval" className="text-sm font-medium">
+                  Recheck interval
+                </Label>
+                <p className="text-xs text-muted-foreground mt-0.5 mb-2">
+                  How often the background scheduler re-evaluates SLA status.
+                </p>
+                <div className="flex items-center gap-2 max-w-xs">
+                  <Input
+                    id="recheck-interval"
+                    type="number"
+                    min={1}
+                    max={1440}
+                    step={1}
+                    className="h-8 text-sm"
+                    value={notifForm.recheckIntervalMinutes}
+                    onChange={(e) => {
+                      const v = parseInt(e.target.value, 10);
+                      if (isNaN(v) || v < 1 || v > 1440) return;
+                      setNotifForm({ ...notifForm, recheckIntervalMinutes: v });
+                      setNotifChanged(true);
+                    }}
+                    data-testid="input-recheck-interval"
+                  />
+                  <span className="text-xs text-muted-foreground shrink-0">
+                    minutes
+                  </span>
+                </div>
+              </div>
+
+              <Button
+                onClick={handleSaveNotif}
+                disabled={!notifChanged || updateNotifMutation.isPending}
+                className="w-full sm:w-auto"
+                data-testid="button-save-notifications"
+              >
+                <Save className="h-4 w-4 mr-2" />
+                {updateNotifMutation.isPending
+                  ? "Saving…"
+                  : "Save Notification Preferences"}
               </Button>
             </>
           )}

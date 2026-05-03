@@ -46,6 +46,7 @@ import {
   userOut,
 } from "../lib/serializers";
 import { draftClarification } from "../lib/rx-extract";
+import { fireAndForgetEvaluate } from "../lib/notifications";
 
 const router: IRouter = Router();
 
@@ -313,6 +314,7 @@ router.post(
         });
       }
     }
+    fireAndForgetEvaluate(labId);
     res.json(caseOut(updated));
   },
 );

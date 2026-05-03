@@ -1597,6 +1597,111 @@ export const UpdateSlaConfigResponse = zod.object({
 });
 
 /**
+ * @summary List recent SLA notifications for the current lab
+ */
+export const listSlaNotificationsQueryLimitMax = 200;
+
+export const ListSlaNotificationsQueryParams = zod.object({
+  unreadOnly: zod.coerce.boolean().optional(),
+  limit: zod.coerce
+    .number()
+    .min(1)
+    .max(listSlaNotificationsQueryLimitMax)
+    .optional(),
+});
+
+export const ListSlaNotificationsResponse = zod.object({
+  items: zod.array(
+    zod.object({
+      id: zod.number(),
+      caseId: zod.number(),
+      caseNumber: zod.string(),
+      patientInitials: zod.string(),
+      status: zod.enum(["at_risk", "overdue"]),
+      reason: zod.string(),
+      dueAt: zod.coerce.date(),
+      readAt: zod.coerce.date().nullish(),
+      dismissed: zod.boolean(),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
+  unreadCount: zod.number(),
+});
+
+/**
+ * @summary Manually evaluate SLA and create new alerts
+ */
+export const RunSlaNotificationCheckResponse = zod.object({
+  evaluated: zod.number(),
+  newAlerts: zod.number(),
+});
+
+/**
+ * @summary Mark all SLA notifications as read for the current lab
+ */
+export const MarkAllSlaNotificationsReadResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Mark a single SLA notification as read
+ */
+export const MarkSlaNotificationReadParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const MarkSlaNotificationReadResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Dismiss a single SLA notification
+ */
+export const DismissSlaNotificationParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DismissSlaNotificationResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Get notification preferences for the current lab
+ */
+export const getNotificationPrefsResponseRecheckIntervalMinutesMax = 1440;
+
+export const GetNotificationPrefsResponse = zod.object({
+  inAppEnabled: zod.boolean(),
+  recheckIntervalMinutes: zod
+    .number()
+    .min(1)
+    .max(getNotificationPrefsResponseRecheckIntervalMinutesMax),
+});
+
+/**
+ * @summary Update notification preferences for the current lab
+ */
+export const updateNotificationPrefsBodyRecheckIntervalMinutesMax = 1440;
+
+export const UpdateNotificationPrefsBody = zod.object({
+  inAppEnabled: zod.boolean(),
+  recheckIntervalMinutes: zod
+    .number()
+    .min(1)
+    .max(updateNotificationPrefsBodyRecheckIntervalMinutesMax),
+});
+
+export const updateNotificationPrefsResponseRecheckIntervalMinutesMax = 1440;
+
+export const UpdateNotificationPrefsResponse = zod.object({
+  inAppEnabled: zod.boolean(),
+  recheckIntervalMinutes: zod
+    .number()
+    .min(1)
+    .max(updateNotificationPrefsResponseRecheckIntervalMinutesMax),
+});
+
+/**
  * @summary Reset and reseed demo data
  */
 export const ReseedResponse = zod.object({
