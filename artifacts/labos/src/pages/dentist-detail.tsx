@@ -80,6 +80,8 @@ import {
   Check,
   X,
   BookOpen,
+  Sparkles,
+  AlertTriangle,
 } from "lucide-react";
 import { exportDentistDashboardPdf } from "@/lib/dentist-dashboard-pdf";
 import {
@@ -987,6 +989,13 @@ function DashboardView({
         <RemakeScorecard remake90Day={dashboard.remake90Day} />
       )}
 
+      {/* Preference activity */}
+      {dashboard.preferenceActivity90Day && (
+        <PreferenceActivityCard
+          activity={dashboard.preferenceActivity90Day}
+        />
+      )}
+
       {/* Technician performance */}
       {dashboard.technicians.length > 0 && (
         <Card>
@@ -1136,6 +1145,196 @@ function RemakeScorecard({
                 </div>
               ))}
             </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+const PREFERENCE_CATEGORY_LABELS: Record<string, string> = {
+  shade: "Shade",
+  "margin design": "Margin Design",
+  "contact tightness": "Contact Tightness",
+  occlusion: "Occlusion",
+  material: "Material",
+  contour: "Contour",
+  "general note": "General Note",
+};
+
+function PreferenceActivityCard({
+  activity,
+}: {
+  activity: NonNullable<DentistDashboard["preferenceActivity90Day"]>;
+}) {
+  const hasAny =
+    activity.totalAutoFills > 0 ||
+    activity.totalConflicts > 0 ||
+    activity.casesWithPreferences > 0;
+
+  const categoryLabel = (val: string) =>
+    PREFERENCE_CATEGORY_LABELS[val] ?? val;
+
+  return (
+    <Card data-testid="card-preference-activity">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base flex items-center gap-2">
+          <Sparkles className="h-4 w-4" /> Preferences (last 90 days)
+        </CardTitle>
+        <CardDescription>
+          How often this practice's saved preferences were auto-applied to
+          incoming Rx, and where they conflicted with what the dentist asked
+          for.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {!hasAny ? (
+          <p className="text-sm text-muted-foreground italic">
+            No preference activity yet. Once preferences are added and Rx
+            forms are processed, you'll see auto-fills and conflicts here.
+          </p>
+        ) : (
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="rounded-lg border p-4">
+                <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1 flex items-center gap-1.5">
+                  <Sparkles className="h-3.5 w-3.5" /> Auto-Fills
+                </p>
+                <p
+                  className="text-2xl font-bold text-emerald-600"
+                  data-testid="text-pref-autofills"
+                >
+                  {activity.totalAutoFills}
+                </p>
+              </div>
+              <div className="rounded-lg border p-4">
+                <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1 flex items-center gap-1.5">
+                  <AlertTriangle className="h-3.5 w-3.5" /> Conflicts
+                </p>
+                <p
+                  className={`text-2xl font-bold ${activity.totalConflicts > 0 ? "text-amber-600" : "text-foreground"}`}
+                  data-testid="text-pref-conflicts"
+                >
+                  {activity.totalConflicts}
+                </p>
+              </div>
+              <div className="rounded-lg border p-4">
+                <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1 flex items-center gap-1.5">
+                  <Folders className="h-3.5 w-3.5" /> Cases w/ Preferences
+                </p>
+                <p
+                  className="text-2xl font-bold"
+                  data-testid="text-pref-cases"
+                >
+                  {activity.casesWithPreferences}
+                </p>
+              </div>
+            </div>
+
+            {activity.byCategory.length > 0 && (
+              <div>
+                <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">
+                  By Category
+                </p>
+                <div className="space-y-1.5">
+                  {activity.byCategory.map((c) => {
+                    const total = c.autoFills + c.conflicts;
+                    const max = Math.max(
+                      ...activity.byCategory.map(
+                        (x) => x.autoFills + x.conflicts,
+                      ),
+                      1,
+                    );
+                    const fillPct = total > 0 ? (c.autoFills / max) * 100 : 0;
+                    const conflictPct =
+                      total > 0 ? (c.conflicts / max) * 100 : 0;
+                    return (
+                      <div
+                        key={c.category}
+                        className="grid grid-cols-[1fr_2fr_auto] items-center gap-3 text-xs"
+                      >
+                        <span className="capitalize truncate">
+                          {categoryLabel(c.category)}
+                        </span>
+                        <div className="flex h-2 rounded-full overflow-hidden bg-muted">
+                          <div
+                            className="bg-emerald-500/70"
+                            style={{ width: `${fillPct}%` }}
+                            title={`${c.autoFills} auto-fills`}
+                          />
+                          <div
+                            className="bg-amber-500/70"
+                            style={{ width: `${conflictPct}%` }}
+                            title={`${c.conflicts} conflicts`}
+                          />
+                        </div>
+                        <span className="text-muted-foreground tabular-nums">
+                          <span className="text-emerald-600">
+                            {c.autoFills}
+                          </span>
+                          {" / "}
+                          <span
+                            className={
+                              c.conflicts > 0
+                                ? "text-amber-600"
+                                : "text-muted-foreground"
+                            }
+                          >
+                            {c.conflicts}
+                          </span>
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="text-[10px] text-muted-foreground mt-2">
+                  <span className="text-emerald-600">Auto-fills</span>
+                  {" / "}
+                  <span className="text-amber-600">conflicts</span>
+                </p>
+              </div>
+            )}
+
+            {activity.topConflictedRules.length > 0 && (
+              <div>
+                <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide flex items-center gap-1.5">
+                  <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+                  Most-Conflicted Rules
+                </p>
+                <div
+                  className="space-y-2"
+                  data-testid="list-top-conflicts"
+                >
+                  {activity.topConflictedRules.map((r) => (
+                    <div
+                      key={r.preferenceId}
+                      className="flex items-start justify-between gap-3 border rounded-lg px-3 py-2 bg-amber-500/5"
+                    >
+                      <div className="flex-1 min-w-0">
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] capitalize mb-1"
+                        >
+                          {categoryLabel(r.category)}
+                        </Badge>
+                        <p className="text-sm">{r.rule}</p>
+                      </div>
+                      <Badge
+                        variant="secondary"
+                        className="shrink-0 bg-amber-500/15 text-amber-700 hover:bg-amber-500/20"
+                      >
+                        {r.conflictCount} conflict
+                        {r.conflictCount === 1 ? "" : "s"}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[11px] text-muted-foreground mt-2">
+                  These rules were overridden most often — consider
+                  reviewing them with the dentist.
+                </p>
+              </div>
+            )}
           </div>
         )}
       </CardContent>

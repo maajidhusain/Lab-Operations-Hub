@@ -11,6 +11,7 @@ import {
   caseMessagesTable,
   stageEventsTable,
   usersTable,
+  prescriptionsTable,
 } from "@workspace/db";
 
 const REMAKE_REASON_LABELS: Record<string, string> = {
@@ -593,6 +594,85 @@ router.get(
       reasonBreakdown,
     };
 
+    // Preference activity (last 90 days)
+    const prescriptions90 = caseIds.length
+      ? await db
+          .select()
+          .from(prescriptionsTable)
+          .where(
+            and(
+              inArray(prescriptionsTable.caseId, caseIds),
+              gte(prescriptionsTable.createdAt, cutoff90),
+            ),
+          )
+      : [];
+
+    let totalAutoFills = 0;
+    let totalConflicts = 0;
+    const casesWithPreferencesSet = new Set<number>();
+    const categoryMap = new Map<
+      string,
+      { autoFills: number; conflicts: number }
+    >();
+    const conflictRuleMap = new Map<
+      number,
+      { category: string; rule: string; conflictCount: number }
+    >();
+    for (const p of prescriptions90) {
+      const applied = p.appliedPreferences ?? [];
+      if (applied.length > 0) casesWithPreferencesSet.add(p.caseId);
+      for (const a of applied) {
+        const cat = categoryMap.get(a.category) ?? {
+          autoFills: 0,
+          conflicts: 0,
+        };
+        if (a.action === "prefilled") {
+          totalAutoFills++;
+          cat.autoFills++;
+        } else if (a.action === "conflict") {
+          totalConflicts++;
+          cat.conflicts++;
+          const existing = conflictRuleMap.get(a.preferenceId) ?? {
+            category: a.category,
+            rule: a.rule,
+            conflictCount: 0,
+          };
+          existing.conflictCount++;
+          existing.rule = a.rule;
+          existing.category = a.category;
+          conflictRuleMap.set(a.preferenceId, existing);
+        }
+        categoryMap.set(a.category, cat);
+      }
+    }
+    const byCategory = [...categoryMap.entries()]
+      .map(([category, s]) => ({
+        category,
+        autoFills: s.autoFills,
+        conflicts: s.conflicts,
+      }))
+      .sort(
+        (a, b) =>
+          b.autoFills + b.conflicts - (a.autoFills + a.conflicts),
+      );
+    const topConflictedRules = [...conflictRuleMap.entries()]
+      .map(([preferenceId, v]) => ({
+        preferenceId,
+        category: v.category,
+        rule: v.rule,
+        conflictCount: v.conflictCount,
+      }))
+      .sort((a, b) => b.conflictCount - a.conflictCount)
+      .slice(0, 5);
+
+    const preferenceActivity90Day = {
+      totalAutoFills,
+      totalConflicts,
+      casesWithPreferences: casesWithPreferencesSet.size,
+      byCategory,
+      topConflictedRules,
+    };
+
     res.json({
       practiceName: dentist.practiceName,
       dentistName: dentist.dentistName,
@@ -612,6 +692,7 @@ router.get(
       technicians,
       recentActivity,
       remake90Day,
+      preferenceActivity90Day,
     });
   },
 );

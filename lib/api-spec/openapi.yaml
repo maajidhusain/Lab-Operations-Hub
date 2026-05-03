@@ -1602,6 +1602,8 @@ components:
           type: array
           items: { $ref: "#/components/schemas/DentistActivityItem" }
         remake90Day: { $ref: "#/components/schemas/Remake90Day" }
+        preferenceActivity90Day:
+          { $ref: "#/components/schemas/PreferenceActivity90Day" }
       required:
         [
           practiceName,
@@ -1622,6 +1624,45 @@ components:
           technicians,
           recentActivity,
           remake90Day,
+          preferenceActivity90Day,
+        ]
+
+    PreferenceCategoryStat:
+      type: object
+      properties:
+        category: { type: string }
+        autoFills: { type: integer }
+        conflicts: { type: integer }
+      required: [category, autoFills, conflicts]
+
+    PreferenceConflictRule:
+      type: object
+      properties:
+        preferenceId: { type: integer }
+        category: { type: string }
+        rule: { type: string }
+        conflictCount: { type: integer }
+      required: [preferenceId, category, rule, conflictCount]
+
+    PreferenceActivity90Day:
+      type: object
+      properties:
+        totalAutoFills: { type: integer }
+        totalConflicts: { type: integer }
+        casesWithPreferences: { type: integer }
+        byCategory:
+          type: array
+          items: { $ref: "#/components/schemas/PreferenceCategoryStat" }
+        topConflictedRules:
+          type: array
+          items: { $ref: "#/components/schemas/PreferenceConflictRule" }
+      required:
+        [
+          totalAutoFills,
+          totalConflicts,
+          casesWithPreferences,
+          byCategory,
+          topConflictedRules,
         ]
 
     SlaStageTargets:

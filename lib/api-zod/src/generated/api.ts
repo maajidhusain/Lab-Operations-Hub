@@ -365,6 +365,26 @@ export const GetDentistDashboardResponse = zod.object({
       }),
     ),
   }),
+  preferenceActivity90Day: zod.object({
+    totalAutoFills: zod.number(),
+    totalConflicts: zod.number(),
+    casesWithPreferences: zod.number(),
+    byCategory: zod.array(
+      zod.object({
+        category: zod.string(),
+        autoFills: zod.number(),
+        conflicts: zod.number(),
+      }),
+    ),
+    topConflictedRules: zod.array(
+      zod.object({
+        preferenceId: zod.number(),
+        category: zod.string(),
+        rule: zod.string(),
+        conflictCount: zod.number(),
+      }),
+    ),
+  }),
 });
 
 /**

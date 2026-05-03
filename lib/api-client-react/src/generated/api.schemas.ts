@@ -874,6 +874,27 @@ export interface Remake90Day {
   reasonBreakdown: RemakeReasonBreakdownItem[];
 }
 
+export interface PreferenceCategoryStat {
+  category: string;
+  autoFills: number;
+  conflicts: number;
+}
+
+export interface PreferenceConflictRule {
+  preferenceId: number;
+  category: string;
+  rule: string;
+  conflictCount: number;
+}
+
+export interface PreferenceActivity90Day {
+  totalAutoFills: number;
+  totalConflicts: number;
+  casesWithPreferences: number;
+  byCategory: PreferenceCategoryStat[];
+  topConflictedRules: PreferenceConflictRule[];
+}
+
 export interface DentistDashboard {
   practiceName: string;
   dentistName: string;
@@ -893,6 +914,7 @@ export interface DentistDashboard {
   technicians: DentistTechnicianStat[];
   recentActivity: DentistActivityItem[];
   remake90Day: Remake90Day;
+  preferenceActivity90Day: PreferenceActivity90Day;
 }
 
 export interface SlaStageTargets {

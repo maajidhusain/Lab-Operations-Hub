@@ -8,6 +8,7 @@
 import type { DentistActivityItem } from "./dentistActivityItem";
 import type { DentistRevenuePoint } from "./dentistRevenuePoint";
 import type { DentistTechnicianStat } from "./dentistTechnicianStat";
+import type { PreferenceActivity90Day } from "./preferenceActivity90Day";
 import type { Remake90Day } from "./remake90Day";
 import type { StageCount } from "./stageCount";
 
@@ -30,4 +31,5 @@ export interface DentistDashboard {
   technicians: DentistTechnicianStat[];
   recentActivity: DentistActivityItem[];
   remake90Day: Remake90Day;
+  preferenceActivity90Day: PreferenceActivity90Day;
 }
