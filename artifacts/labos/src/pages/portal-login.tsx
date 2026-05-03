@@ -113,7 +113,7 @@ export function PortalLogin() {
             className="text-2xl font-logo font-bold tracking-tight leading-none text-[#003A30] hover:opacity-80 transition-opacity"
             data-testid="link-portal-login-home"
           >
-            <span>Lab</span>
+            <span>Margin&nbsp;</span>
             <span className="text-[#158915]">OS</span>
           </Link>
           <Link
@@ -121,7 +121,7 @@ export function PortalLogin() {
             className="text-sm text-[#158915] hover:underline underline-offset-4"
             data-testid="link-portal-login-back-chooser"
           >
-            Return to labos.com
+            Return to marginos.com
           </Link>
         </div>
       </header>
@@ -141,7 +141,7 @@ export function PortalLogin() {
         <div className="relative z-10 w-full max-w-[480px] mt-32 sm:mt-40">
           <div className="bg-white rounded-2xl shadow-[0_2px_24px_rgba(0,58,48,0.08)] ring-1 ring-[#003A30]/5 px-8 sm:px-10 py-9">
             <h2 className="text-[22px] font-semibold tracking-tight text-[#003A30] mb-7">
-              Log in to your LabOS Portal
+              Log in to your Margin OS Portal
             </h2>
 
             {mode === "phone" ? (

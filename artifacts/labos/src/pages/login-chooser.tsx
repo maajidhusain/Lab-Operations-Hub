@@ -38,8 +38,8 @@ export function LoginChooser() {
             className="text-2xl font-logo font-bold tracking-tight leading-none hover:opacity-80 transition-opacity"
             data-testid="link-chooser-home"
           >
-            <span className="text-primary">Lab</span>
-            <span className="text-foreground">OS</span>
+            <span className="text-primary">Margin</span>
+            <span className="text-foreground">&nbsp;OS</span>
           </Link>
           <Link
             href="/"
@@ -65,7 +65,7 @@ export function LoginChooser() {
             How will you be signing in?
           </h1>
           <p className="text-muted-foreground text-base md:text-lg">
-            LabOS is one platform with two sides — the lab that makes the work,
+            Margin OS is one platform with two sides — the lab that makes the work,
             and the dentist who prescribes it.
           </p>
         </motion.div>

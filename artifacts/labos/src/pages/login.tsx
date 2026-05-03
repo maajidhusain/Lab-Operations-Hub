@@ -81,7 +81,7 @@ export function Login() {
             className="text-2xl font-logo font-bold tracking-tight leading-none hover:opacity-80 transition-opacity"
             data-testid="link-login-home"
           >
-            <span className="text-primary">Lab</span><span className="text-foreground">OS</span>
+            <span className="text-primary">Margin</span><span className="text-foreground">&nbsp;OS</span>
           </Link>
           <Link
             href="/login"
@@ -179,7 +179,7 @@ const TICKER_METRICS: { value: string; label: string }[] = [
   { value: "3.2×", label: "faster case turnaround" },
   { value: "$1.8M", label: "in faster invoicing per lab" },
   { value: "18 hrs", label: "saved per technician / week" },
-  { value: "120+", label: "labs running on LabOS" },
+  { value: "120+", label: "labs running on Margin OS" },
   { value: "24/7", label: "rx-ingest from any practice" },
 ];
 

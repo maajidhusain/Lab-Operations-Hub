@@ -97,9 +97,9 @@ export function DashboardPreview() {
       <aside className="hidden md:flex w-56 shrink-0 flex-col bg-background border-r">
         <div className="border-b px-5 py-4 flex items-center gap-2 font-semibold text-lg">
           <div className="w-6 h-6 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-xs">
-            L
+            M
           </div>
-          <span>LabOS</span>
+          <span>Margin OS</span>
         </div>
         <nav className="flex-1 px-2 py-4 text-sm">
           <p className="px-3 pb-2 text-[11px] uppercase tracking-wider text-muted-foreground">

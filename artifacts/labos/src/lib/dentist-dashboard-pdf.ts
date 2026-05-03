@@ -42,7 +42,7 @@ export function exportDentistDashboardPdf(dashboard: DentistDashboard): void {
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(18);
-  doc.text("LabOS — Practice Dashboard Report", margin, 32);
+  doc.text("Margin OS — Practice Dashboard Report", margin, 32);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.text(
@@ -262,7 +262,7 @@ export function exportDentistDashboardPdf(dashboard: DentistDashboard): void {
     doc.setFontSize(8);
     doc.setTextColor(140, 140, 140);
     doc.text(
-      `${dashboard.practiceName} • LabOS Dashboard Report`,
+      `${dashboard.practiceName} • Margin OS Dashboard Report`,
       margin,
       doc.internal.pageSize.getHeight() - 20,
     );

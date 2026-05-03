@@ -75,9 +75,9 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           <SidebarHeader className="border-b px-6 py-4">
             <Link href="/" className="flex items-center gap-2 font-semibold text-lg">
               <div className="w-6 h-6 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-xs">
-                L
+                M
               </div>
-              <span>LabOS</span>
+              <span>Margin OS</span>
             </Link>
           </SidebarHeader>
           <SidebarContent>
@@ -178,7 +178,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         <main className="flex-1 min-w-0 flex flex-col">
           <div className="h-14 border-b flex items-center px-3 bg-background sticky top-0 z-10">
             <SidebarTrigger className="mr-2 h-9 w-9 md:hidden" />
-            <span className="font-semibold text-sm md:hidden">LabOS</span>
+            <span className="font-semibold text-sm md:hidden">Margin OS</span>
             <div className="ml-auto flex items-center gap-1">
               <NotificationsBell />
             </div>

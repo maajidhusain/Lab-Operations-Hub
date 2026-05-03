@@ -99,7 +99,7 @@ export function InvoiceDetail({ id }: { id: number }) {
         <CardContent className="p-8 space-y-10">
           <div className="flex justify-between items-start">
             <div>
-              <h2 className="text-2xl font-bold text-primary mb-1">LabOS Dental Arts</h2>
+              <h2 className="text-2xl font-bold text-primary mb-1">Margin OS Dental Arts</h2>
               <p className="text-sm text-muted-foreground">123 Lab Street, Suite 100</p>
               <p className="text-sm text-muted-foreground">San Francisco, CA 94103</p>
             </div>

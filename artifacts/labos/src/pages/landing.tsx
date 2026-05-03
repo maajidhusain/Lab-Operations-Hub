@@ -122,8 +122,8 @@ export function Landing() {
             className="text-xl md:text-2xl font-logo font-bold tracking-tight leading-none shrink-0"
             data-testid="link-landing-home"
           >
-            <span className="text-primary">Lab</span>
-            <span className="text-foreground">OS</span>
+            <span className="text-primary">Margin</span>
+            <span className="text-foreground">&nbsp;OS</span>
           </Link>
           <div className="flex items-center gap-1 md:gap-3">
             <Button
@@ -168,7 +168,7 @@ export function Landing() {
             {" "}without selling to one.
           </h1>
           <p className="text-sm md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            LabOS gives the independent dental lab a portal as polished as Dandy's —
+            Margin OS gives the independent dental lab a portal as polished as Dandy's —
             but built for the way your dentists actually send work today: paper Rx,
             pickup routes, FedEx boxes, the occasional digital scan. No scanner
             required.
@@ -227,7 +227,7 @@ export function Landing() {
               In their own words
             </p>
             <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
-              Lab owners and dentists describing the pain we built LabOS to fix.
+              Lab owners and dentists describing the pain we built Margin OS to fix.
             </h2>
             <p className="text-muted-foreground">
               Verbatim quotes from publicly available interviews and podcasts. No
@@ -273,7 +273,7 @@ export function Landing() {
             <p className="text-muted-foreground text-base md:text-lg">
               Dandy and Glidewell sell scanners and offshore the case. You're the local
               lab — same ZIP code, same hand-finished crown, same dentist on a
-              first-name basis. LabOS gives you the software to prove it.
+              first-name basis. Margin OS gives you the software to prove it.
             </p>
           </motion.div>
 
@@ -310,7 +310,7 @@ export function Landing() {
         </div>
       </section>
 
-      {/* Why LabOS / value props — animated feature cards */}
+      {/* Why Margin OS / value props — animated feature cards */}
       <section className="w-full py-12 md:py-24">
         <div className="max-w-6xl mx-auto px-4 md:px-6 space-y-8 md:space-y-12">
           <motion.div
@@ -321,7 +321,7 @@ export function Landing() {
             className="text-center space-y-3 max-w-2xl mx-auto"
           >
             <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground font-semibold">
-              Why LabOS
+              Why Margin OS
             </p>
             <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
               Built around the five pains every independent lab feels every day.
@@ -360,11 +360,11 @@ export function Landing() {
         <div className="max-w-6xl mx-auto px-4 md:px-6 py-10 flex flex-col md:flex-row items-center justify-between gap-6">
           <div>
             <p className="text-2xl font-logo font-bold tracking-tight leading-none">
-              <span className="text-primary">Lab</span>
-              <span className="text-background">OS</span>
+              <span className="text-primary">Margin</span>
+              <span className="text-background">&nbsp;OS</span>
             </p>
             <p className="text-xs text-background/60 mt-2">
-              © {new Date().getFullYear()} LabOS. The AI lab assistant that turns
+              © {new Date().getFullYear()} Margin OS. The AI lab assistant that turns
               scribbled prescriptions into finished cases.
             </p>
           </div>

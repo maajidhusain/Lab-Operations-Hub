@@ -68,9 +68,9 @@ export function PortalLayout({ children }: PortalLayoutProps) {
           <SidebarHeader className="border-b px-6 py-4">
             <Link href="/portal" className="flex items-center gap-2 font-semibold text-lg">
               <div className="w-6 h-6 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">
-                L
+                M
               </div>
-              <span>LabOS Portal</span>
+              <span>Margin OS Portal</span>
             </Link>
           </SidebarHeader>
           <SidebarContent>
@@ -134,7 +134,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
         <main className="flex-1 min-w-0 flex flex-col">
           <div className="h-14 border-b flex items-center px-3 md:hidden bg-background sticky top-0 z-10">
             <SidebarTrigger className="mr-2 h-9 w-9" />
-            <span className="font-semibold text-sm">LabOS Portal</span>
+            <span className="font-semibold text-sm">Margin OS Portal</span>
           </div>
           {isSubmit ? (
             <div className="flex-1">{children}</div>

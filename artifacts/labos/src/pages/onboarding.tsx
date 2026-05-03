@@ -95,7 +95,7 @@ export function Onboarding() {
       onSuccess: async () => {
         await queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() });
         toast({
-          title: "Welcome to LabOS",
+          title: "Welcome to Margin OS",
           description: "Your lab is set up and ready to go.",
         });
         setLocation("/");
@@ -148,8 +148,7 @@ export function Onboarding() {
             className="text-2xl font-logo font-bold tracking-tight leading-none hover:opacity-80 transition-opacity"
             data-testid="link-onboarding-home"
           >
-            <span className="text-primary">Lab</span>
-            <span className="text-foreground">OS</span>
+            <span className="text-primary">Margin</span><span className="text-foreground">&nbsp;OS</span>
           </Link>
           <Link
             href="/"

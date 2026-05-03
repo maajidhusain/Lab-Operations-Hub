@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "LabOS"
+title = "Margin OS"
 version = "1.0.0"
 id = "artifacts/labos"
 router = "path"
