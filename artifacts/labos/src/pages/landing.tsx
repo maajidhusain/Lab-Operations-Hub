@@ -74,7 +74,7 @@ const VALUE_PROPS: {
     tag: "AI Intake",
     icon: <Sparkles />,
     title: "Cut Rx clarification time by 70%",
-    body: "AI Rx Intake extracts every paper, emailed, or photographed prescription into structured fields. Missing-field flags route to your dashboard with an AI-drafted clarification ready to send.",
+    body: "Whether it's a fax, a paper Rx in the FedEx box on the front desk, or a phone snapshot — AI Rx Intake extracts the clinical fields into structured data. Missing-field flags route to your dashboard with an AI-drafted clarification ready to send.",
     color: "spearmint",
   },
   {
