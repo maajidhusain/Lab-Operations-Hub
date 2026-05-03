@@ -1,4 +1,4 @@
-import { useGetCase, useListCaseMessages, useSendCaseMessage, useAdvanceCase, useAssignCase, useSendClarification, useCreateRemake, useListUsers, useGetMe, getGetCaseQueryKey, getListCaseMessagesQueryKey, getGetCaseQueryOptions, RemakeReasonCode, type AppliedPreference } from "@workspace/api-client-react";
+import { useGetCase, useListCaseMessages, useSendCaseMessage, useAdvanceCase, useAssignCase, useSendClarification, useCreateRemake, useListUsers, useGetMe, useGetLabSettings, getGetCaseQueryKey, getGetLabSettingsQueryKey, getListCaseMessagesQueryKey, getGetCaseQueryOptions, RemakeReasonCode, type AppliedPreference } from "@workspace/api-client-react";
 import { Link, useLocation } from "wouter";
 import { useEffect, useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Send, FileText, Activity, MessageSquare, Plus, AlertCircle, RefreshCw, BookOpen, CheckCircle2, XCircle, AlertTriangle, Timer, GitCommitHorizontal } from "lucide-react";
+import { Send, FileText, Activity, MessageSquare, Plus, AlertCircle, RefreshCw, BookOpen, CheckCircle2, XCircle, AlertTriangle, Timer, GitCommitHorizontal, Download } from "lucide-react";
 import { StageTimeline } from "@/components/stage-timeline";
 import { ToothChart, ToothChartSummary } from "@/components/tooth-chart";
 import {
@@ -55,6 +55,7 @@ export function CaseDetail({ id }: { id: number }) {
   }, [me, isMeLoading, setLocation]);
 
   const { data: detail, isLoading } = useGetCase(id, { query: { queryKey: getGetCaseQueryKey(id), enabled: !!id && (!me || me.role !== 'dentist') }});
+  const { data: labSettings } = useGetLabSettings({ query: { queryKey: getGetLabSettingsQueryKey(), enabled: !!me && me.role !== "dentist" } });
   const isAwaitingClarification = detail?.case.stage === "awaiting_clarification";
   const messagesQuery = useListCaseMessages(id, {
     query: {
@@ -311,6 +312,59 @@ export function CaseDetail({ id }: { id: number }) {
                       (detail.case.intakeMethod === "physical_ship" && !detail.case.shippingNote)) && (
                       <p className="text-sm text-amber-900/70 italic">No additional details provided.</p>
                     )}
+                    {detail.case.intakeMethod === "physical_ship" && (() => {
+                      const labReady =
+                        !!labSettings?.shippingCarrier &&
+                        !!labSettings?.shippingAccountNumber &&
+                        !!labSettings?.returnAddressLine1 &&
+                        !!labSettings?.returnCity &&
+                        !!labSettings?.returnState &&
+                        !!labSettings?.returnZip;
+                      const dentistReady =
+                        !!detail.dentist.addressLine1 &&
+                        !!detail.dentist.city &&
+                        !!detail.dentist.state &&
+                        !!detail.dentist.zip;
+                      const ready = labReady && dentistReady;
+                      const reason = !labReady
+                        ? "Lab shipping settings are incomplete — fill them out in Settings."
+                        : !dentistReady
+                          ? "Dentist practice address is missing — add it on the dentist profile."
+                          : null;
+                      return (
+                        <div className="mt-3 space-y-2">
+                          {ready ? (
+                            <a
+                              href={`${(import.meta.env.VITE_API_BASE_URL ?? "/api").replace(/\/$/, "")}/cases/${detail.case.id}/shipping-label.pdf`}
+                              target="_blank"
+                              rel="noreferrer"
+                              data-testid="link-download-shipping-label"
+                            >
+                              <Button size="sm" variant="outline" className="bg-white">
+                                <Download className="h-3.5 w-3.5 mr-1.5" />
+                                Download Shipping Label
+                              </Button>
+                            </a>
+                          ) : (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="bg-white"
+                                disabled
+                                data-testid="link-download-shipping-label"
+                              >
+                                <Download className="h-3.5 w-3.5 mr-1.5" />
+                                Label unavailable
+                              </Button>
+                              {reason && (
+                                <p className="text-xs text-amber-900/80">{reason}</p>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
               </div>

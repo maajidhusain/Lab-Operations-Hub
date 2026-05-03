@@ -54,6 +54,11 @@ import { useQueryClient } from "@tanstack/react-query";
 const createSchema = z.object({
   practiceName: z.string().trim().min(1, "Practice name is required"),
   dentistName: z.string().trim().min(1, "Dentist name is required"),
+  addressLine1: z.string().trim().optional(),
+  addressLine2: z.string().trim().optional(),
+  city: z.string().trim().optional(),
+  state: z.string().trim().optional(),
+  zip: z.string().trim().optional(),
   email: z.string().trim().email("Valid email is required"),
   phone: z.string().optional(),
   paymentTerms: z.string().min(1, "Payment terms are required"),
@@ -131,6 +136,11 @@ export function DentistsList() {
     defaultValues: {
       practiceName: "",
       dentistName: "",
+      addressLine1: "",
+      addressLine2: "",
+      city: "",
+      state: "",
+      zip: "",
       email: "",
       phone: "",
       paymentTerms: "net_30",
@@ -147,6 +157,11 @@ export function DentistsList() {
           email: values.email.trim().toLowerCase(),
           phone: values.phone?.trim() ? values.phone.trim() : null,
           paymentTerms: values.paymentTerms,
+          addressLine1: values.addressLine1?.trim() || null,
+          addressLine2: values.addressLine2?.trim() || null,
+          city: values.city?.trim() || null,
+          state: values.state?.trim() || null,
+          zip: values.zip?.trim() || null,
         },
       },
       {
@@ -474,6 +489,69 @@ export function DentistsList() {
                       <FormLabel>Phone</FormLabel>
                       <FormControl>
                         <Input placeholder="(555) 123-4567" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <FormField
+                control={form.control}
+                name="addressLine1"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Practice Address (optional)</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Street address" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="addressLine2"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Input placeholder="Suite / unit (optional)" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <div className="grid grid-cols-3 gap-4">
+                <FormField
+                  control={form.control}
+                  name="city"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Input placeholder="City" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="state"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Input placeholder="State" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="zip"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Input placeholder="ZIP" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

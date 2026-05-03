@@ -541,6 +541,28 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Case" }
 
+  /cases/{id}/shipping-label.pdf:
+    get:
+      operationId: downloadShippingLabel
+      tags: [cases]
+      summary: Download a printable shipping label PDF for a physical_ship case
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: PDF label
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Case is not physical_ship, or lab/dentist address is incomplete
+        "403":
+          description: Caller does not have access to this case
+        "404":
+          description: Case not found
+
   /rx/extract:
     post:
       operationId: extractRx
@@ -796,6 +818,33 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/NotificationPrefs" }
 
+  /lab/settings:
+    get:
+      operationId: getLabSettings
+      tags: [users]
+      summary: Get lab profile + shipping account / return address (lab staff)
+      responses:
+        "200":
+          description: Lab settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LabSettings" }
+    patch:
+      operationId: updateLabSettings
+      tags: [users]
+      summary: Update lab shipping account / return address (lab admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateLabSettingsBody" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LabSettings" }
+
   /dev/reseed:
     post:
       operationId: reseed
@@ -894,6 +943,12 @@ components:
         acceptsDentistCad: { type: boolean }
         pmsExternalId: { type: ["string", "null"] }
         avatarUrl: { type: ["string", "null"] }
+        addressLine1: { type: ["string", "null"] }
+        addressLine2: { type: ["string", "null"] }
+        city: { type: ["string", "null"] }
+        state: { type: ["string", "null"] }
+        zip: { type: ["string", "null"] }
+        country: { type: ["string", "null"] }
         slaOverrides:
           oneOf:
             - { type: "null" }
@@ -915,6 +970,12 @@ components:
         acceptsDentistCad: { type: boolean }
         pmsExternalId: { type: ["string", "null"] }
         avatarUrl: { type: ["string", "null"] }
+        addressLine1: { type: ["string", "null"] }
+        addressLine2: { type: ["string", "null"] }
+        city: { type: ["string", "null"] }
+        state: { type: ["string", "null"] }
+        zip: { type: ["string", "null"] }
+        country: { type: ["string", "null"] }
         slaOverrides:
           oneOf:
             - { type: "null" }
@@ -964,6 +1025,12 @@ components:
         email: { type: string }
         phone: { type: ["string", "null"] }
         paymentTerms: { type: string }
+        addressLine1: { type: ["string", "null"] }
+        addressLine2: { type: ["string", "null"] }
+        city: { type: ["string", "null"] }
+        state: { type: ["string", "null"] }
+        zip: { type: ["string", "null"] }
+        country: { type: ["string", "null"] }
       required: [practiceName, dentistName, email, paymentTerms]
 
     UpdateDentistBody:
@@ -977,10 +1044,44 @@ components:
         preferences: { type: ["string", "null"] }
         acceptsDentistCad: { type: ["boolean", "null"] }
         isActive: { type: ["boolean", "null"] }
+        addressLine1: { type: ["string", "null"] }
+        addressLine2: { type: ["string", "null"] }
+        city: { type: ["string", "null"] }
+        state: { type: ["string", "null"] }
+        zip: { type: ["string", "null"] }
+        country: { type: ["string", "null"] }
         slaOverrides:
           oneOf:
             - { type: "null" }
             - $ref: "#/components/schemas/SlaClientOverrides"
+
+    LabSettings:
+      type: object
+      properties:
+        labName: { type: string }
+        shippingCarrier: { type: ["string", "null"], enum: [FedEx, UPS, USPS, null] }
+        shippingAccountNumber: { type: ["string", "null"] }
+        returnAddressLine1: { type: ["string", "null"] }
+        returnAddressLine2: { type: ["string", "null"] }
+        returnCity: { type: ["string", "null"] }
+        returnState: { type: ["string", "null"] }
+        returnZip: { type: ["string", "null"] }
+        returnCountry: { type: ["string", "null"] }
+        returnContactPhone: { type: ["string", "null"] }
+      required: [labName]
+
+    UpdateLabSettingsBody:
+      type: object
+      properties:
+        shippingCarrier: { type: ["string", "null"], enum: [FedEx, UPS, USPS, null] }
+        shippingAccountNumber: { type: ["string", "null"] }
+        returnAddressLine1: { type: ["string", "null"] }
+        returnAddressLine2: { type: ["string", "null"] }
+        returnCity: { type: ["string", "null"] }
+        returnState: { type: ["string", "null"] }
+        returnZip: { type: ["string", "null"] }
+        returnCountry: { type: ["string", "null"] }
+        returnContactPhone: { type: ["string", "null"] }
 
     SlaClientOverrides:
       type: object

@@ -11,8 +11,17 @@ import {
   useListDentists,
   useUpdateDentist,
   getListDentistsQueryKey,
+  useGetLabSettings,
+  useUpdateLabSettings,
+  getGetLabSettingsQueryKey,
 } from "@workspace/api-client-react";
-import type { SlaConfig, NotificationPrefs } from "@workspace/api-client-react";
+import type {
+  SlaConfig,
+  NotificationPrefs,
+  LabSettings,
+  UpdateLabSettingsBody,
+} from "@workspace/api-client-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,7 +30,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { RotateCcw, AlertTriangle, Timer, Save, Bell } from "lucide-react";
+import { RotateCcw, AlertTriangle, Timer, Save, Bell, Truck } from "lucide-react";
 
 export function Settings() {
   const { data: me, isLoading } = useGetMe();
@@ -95,6 +104,58 @@ export function Settings() {
           });
         },
         onSettled: () => setSavingDentistId(null),
+      },
+    );
+  };
+
+  const { data: labSettings, isLoading: isLabSettingsLoading } = useGetLabSettings();
+  const [labForm, setLabForm] = useState<UpdateLabSettingsBody | null>(null);
+  const [labChanged, setLabChanged] = useState(false);
+  const updateLabSettingsMutation = useUpdateLabSettings();
+
+  useEffect(() => {
+    if (labSettings && !labForm) {
+      setLabForm({
+        shippingCarrier: labSettings.shippingCarrier ?? null,
+        shippingAccountNumber: labSettings.shippingAccountNumber ?? null,
+        returnAddressLine1: labSettings.returnAddressLine1 ?? null,
+        returnAddressLine2: labSettings.returnAddressLine2 ?? null,
+        returnCity: labSettings.returnCity ?? null,
+        returnState: labSettings.returnState ?? null,
+        returnZip: labSettings.returnZip ?? null,
+        returnCountry: labSettings.returnCountry ?? null,
+        returnContactPhone: labSettings.returnContactPhone ?? null,
+      });
+    }
+  }, [labSettings, labForm]);
+
+  const setLabField = <K extends keyof UpdateLabSettingsBody>(k: K, v: UpdateLabSettingsBody[K]) => {
+    setLabForm((prev) => (prev ? { ...prev, [k]: v } : prev));
+    setLabChanged(true);
+  };
+
+  const handleSaveLabSettings = () => {
+    if (!labForm) return;
+    const payload: UpdateLabSettingsBody = {};
+    for (const [k, v] of Object.entries(labForm)) {
+      const trimmed = typeof v === "string" ? v.trim() : v;
+      (payload as Record<string, unknown>)[k] = trimmed === "" ? null : trimmed;
+    }
+    updateLabSettingsMutation.mutate(
+      { data: payload },
+      {
+        onSuccess: () => {
+          toast({ title: "Shipping settings saved" });
+          setLabChanged(false);
+          queryClient.invalidateQueries({ queryKey: getGetLabSettingsQueryKey() });
+        },
+        onError: (err) => {
+          toast({
+            title: "Save failed",
+            description: err instanceof Error ? err.message : "Unknown error",
+            variant: "destructive",
+          });
+        },
       },
     );
   };
@@ -434,6 +495,138 @@ export function Settings() {
                 );
               })}
             </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Shipping & Return Address */}
+      <Card data-testid="card-shipping-settings">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Truck className="h-5 w-5" />
+            Shipping Account & Return Address
+          </CardTitle>
+          <CardDescription>
+            Used to print prepaid shipping labels for physical-impression cases.
+            Dentists download a label addressed to your lab; you provide the
+            carrier and account number that will be billed.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {isLabSettingsLoading || !labForm ? (
+            <div className="space-y-3">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-xs">Carrier</Label>
+                  <Select
+                    value={labForm.shippingCarrier ?? "_none"}
+                    onValueChange={(v) =>
+                      setLabField(
+                        "shippingCarrier",
+                        v === "_none" ? null : (v as "FedEx" | "UPS" | "USPS"),
+                      )
+                    }
+                  >
+                    <SelectTrigger className="h-9 text-sm" data-testid="select-shipping-carrier">
+                      <SelectValue placeholder="Select carrier" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="_none">— None —</SelectItem>
+                      <SelectItem value="FedEx">FedEx</SelectItem>
+                      <SelectItem value="UPS">UPS</SelectItem>
+                      <SelectItem value="USPS">USPS</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Account Number</Label>
+                  <Input
+                    className="h-9 text-sm"
+                    value={labForm.shippingAccountNumber ?? ""}
+                    onChange={(e) => setLabField("shippingAccountNumber", e.target.value)}
+                    placeholder="e.g. 123456789"
+                    data-testid="input-shipping-account"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
+                  Return Address (Lab)
+                </h4>
+                <div className="space-y-2">
+                  <Input
+                    className="h-9 text-sm"
+                    placeholder="Address line 1"
+                    value={labForm.returnAddressLine1 ?? ""}
+                    onChange={(e) => setLabField("returnAddressLine1", e.target.value)}
+                    data-testid="input-return-line1"
+                  />
+                  <Input
+                    className="h-9 text-sm"
+                    placeholder="Address line 2 (optional)"
+                    value={labForm.returnAddressLine2 ?? ""}
+                    onChange={(e) => setLabField("returnAddressLine2", e.target.value)}
+                    data-testid="input-return-line2"
+                  />
+                  <div className="grid grid-cols-3 gap-2">
+                    <Input
+                      className="h-9 text-sm"
+                      placeholder="City"
+                      value={labForm.returnCity ?? ""}
+                      onChange={(e) => setLabField("returnCity", e.target.value)}
+                      data-testid="input-return-city"
+                    />
+                    <Input
+                      className="h-9 text-sm"
+                      placeholder="State"
+                      value={labForm.returnState ?? ""}
+                      onChange={(e) => setLabField("returnState", e.target.value)}
+                      data-testid="input-return-state"
+                    />
+                    <Input
+                      className="h-9 text-sm"
+                      placeholder="ZIP"
+                      value={labForm.returnZip ?? ""}
+                      onChange={(e) => setLabField("returnZip", e.target.value)}
+                      data-testid="input-return-zip"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Input
+                      className="h-9 text-sm"
+                      placeholder="Country (default USA)"
+                      value={labForm.returnCountry ?? ""}
+                      onChange={(e) => setLabField("returnCountry", e.target.value)}
+                      data-testid="input-return-country"
+                    />
+                    <Input
+                      className="h-9 text-sm"
+                      placeholder="Contact phone"
+                      value={labForm.returnContactPhone ?? ""}
+                      onChange={(e) => setLabField("returnContactPhone", e.target.value)}
+                      data-testid="input-return-phone"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <Button
+                onClick={handleSaveLabSettings}
+                disabled={!labChanged || updateLabSettingsMutation.isPending}
+                className="w-full sm:w-auto"
+                data-testid="button-save-shipping"
+              >
+                <Save className="h-4 w-4 mr-2" />
+                {updateLabSettingsMutation.isPending ? "Saving…" : "Save Shipping Settings"}
+              </Button>
+            </>
           )}
         </CardContent>
       </Card>

@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Send, FileText, MessageSquare, ArrowLeft, CheckCircle2, GitCommitHorizontal } from "lucide-react";
+import { Send, FileText, MessageSquare, ArrowLeft, CheckCircle2, GitCommitHorizontal, Download, Truck } from "lucide-react";
 import { StageTimeline } from "@/components/stage-timeline";
 import { ToothChart, ToothChartSummary } from "@/components/tooth-chart";
 
@@ -113,6 +113,49 @@ export function PortalCaseDetail({ id }: { id: number }) {
                   </div>
                 )}
               </div>
+              {detail.case.intakeMethod === "physical_ship" && (() => {
+                const dentistReady =
+                  !!detail.dentist.addressLine1 &&
+                  !!detail.dentist.city &&
+                  !!detail.dentist.state &&
+                  !!detail.dentist.zip;
+                return (
+                  <div className="mt-4 p-3 rounded-md border border-amber-300 bg-amber-50 flex items-center justify-between gap-3 flex-wrap">
+                    <div className="flex items-center gap-2 text-sm text-amber-900">
+                      <Truck className="h-4 w-4" />
+                      <span>
+                        {dentistReady
+                          ? "Ship the physical impression to the lab using the prepaid label."
+                          : "Your practice address is missing — ask the lab to add it before printing the label."}
+                      </span>
+                    </div>
+                    {dentistReady ? (
+                      <a
+                        href={`${(import.meta.env.VITE_API_BASE_URL ?? "/api").replace(/\/$/, "")}/cases/${detail.case.id}/shipping-label.pdf`}
+                        target="_blank"
+                        rel="noreferrer"
+                        data-testid="link-download-shipping-label"
+                      >
+                        <Button size="sm" variant="outline" className="bg-white">
+                          <Download className="h-3.5 w-3.5 mr-1.5" />
+                          Download Shipping Label
+                        </Button>
+                      </a>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="bg-white"
+                        disabled
+                        data-testid="link-download-shipping-label"
+                      >
+                        <Download className="h-3.5 w-3.5 mr-1.5" />
+                        Label unavailable
+                      </Button>
+                    )}
+                  </div>
+                );
+              })()}
             </CardContent>
           </Card>
 

@@ -103,6 +103,18 @@ export interface DentistClient {
   pmsExternalId?: string | null;
   /** @nullable */
   avatarUrl?: string | null;
+  /** @nullable */
+  addressLine1?: string | null;
+  /** @nullable */
+  addressLine2?: string | null;
+  /** @nullable */
+  city?: string | null;
+  /** @nullable */
+  state?: string | null;
+  /** @nullable */
+  zip?: string | null;
+  /** @nullable */
+  country?: string | null;
   slaOverrides?: null | SlaClientOverrides;
   isActive: boolean;
   /** @nullable */
@@ -124,6 +136,18 @@ export interface DentistClientWithStats {
   pmsExternalId?: string | null;
   /** @nullable */
   avatarUrl?: string | null;
+  /** @nullable */
+  addressLine1?: string | null;
+  /** @nullable */
+  addressLine2?: string | null;
+  /** @nullable */
+  city?: string | null;
+  /** @nullable */
+  state?: string | null;
+  /** @nullable */
+  zip?: string | null;
+  /** @nullable */
+  country?: string | null;
   slaOverrides?: null | SlaClientOverrides;
   isActive: boolean;
   /** @nullable */
@@ -152,6 +176,18 @@ export interface CreateDentistBody {
   /** @nullable */
   phone?: string | null;
   paymentTerms: string;
+  /** @nullable */
+  addressLine1?: string | null;
+  /** @nullable */
+  addressLine2?: string | null;
+  /** @nullable */
+  city?: string | null;
+  /** @nullable */
+  state?: string | null;
+  /** @nullable */
+  zip?: string | null;
+  /** @nullable */
+  country?: string | null;
 }
 
 export interface UpdateDentistBody {
@@ -171,7 +207,88 @@ export interface UpdateDentistBody {
   acceptsDentistCad?: boolean | null;
   /** @nullable */
   isActive?: boolean | null;
+  /** @nullable */
+  addressLine1?: string | null;
+  /** @nullable */
+  addressLine2?: string | null;
+  /** @nullable */
+  city?: string | null;
+  /** @nullable */
+  state?: string | null;
+  /** @nullable */
+  zip?: string | null;
+  /** @nullable */
+  country?: string | null;
   slaOverrides?: null | SlaClientOverrides;
+}
+
+/**
+ * @nullable
+ */
+export type LabSettingsShippingCarrier =
+  | (typeof LabSettingsShippingCarrier)[keyof typeof LabSettingsShippingCarrier]
+  | null;
+
+export const LabSettingsShippingCarrier = {
+  FedEx: "FedEx",
+  UPS: "UPS",
+  USPS: "USPS",
+} as const;
+
+export interface LabSettings {
+  labName: string;
+  /** @nullable */
+  shippingCarrier?: LabSettingsShippingCarrier;
+  /** @nullable */
+  shippingAccountNumber?: string | null;
+  /** @nullable */
+  returnAddressLine1?: string | null;
+  /** @nullable */
+  returnAddressLine2?: string | null;
+  /** @nullable */
+  returnCity?: string | null;
+  /** @nullable */
+  returnState?: string | null;
+  /** @nullable */
+  returnZip?: string | null;
+  /** @nullable */
+  returnCountry?: string | null;
+  /** @nullable */
+  returnContactPhone?: string | null;
+}
+
+/**
+ * @nullable
+ */
+export type UpdateLabSettingsBodyShippingCarrier =
+  | (typeof UpdateLabSettingsBodyShippingCarrier)[keyof typeof UpdateLabSettingsBodyShippingCarrier]
+  | null;
+
+export const UpdateLabSettingsBodyShippingCarrier = {
+  FedEx: "FedEx",
+  UPS: "UPS",
+  USPS: "USPS",
+} as const;
+
+export interface UpdateLabSettingsBody {
+  /** @nullable */
+  shippingCarrier?: UpdateLabSettingsBodyShippingCarrier;
+  /** @nullable */
+  shippingAccountNumber?: string | null;
+  /** @nullable */
+  returnAddressLine1?: string | null;
+  /** @nullable */
+  returnAddressLine2?: string | null;
+  /** @nullable */
+  returnCity?: string | null;
+  /** @nullable */
+  returnState?: string | null;
+  /** @nullable */
+  returnZip?: string | null;
+  /** @nullable */
+  returnCountry?: string | null;
+  /** @nullable */
+  returnContactPhone?: string | null;
 }
 
 export interface Product {

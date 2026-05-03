@@ -24,5 +24,17 @@ export interface UpdateDentistBody {
   acceptsDentistCad?: boolean | null;
   /** @nullable */
   isActive?: boolean | null;
+  /** @nullable */
+  addressLine1?: string | null;
+  /** @nullable */
+  addressLine2?: string | null;
+  /** @nullable */
+  city?: string | null;
+  /** @nullable */
+  state?: string | null;
+  /** @nullable */
+  zip?: string | null;
+  /** @nullable */
+  country?: string | null;
   slaOverrides?: null | SlaClientOverrides;
 }

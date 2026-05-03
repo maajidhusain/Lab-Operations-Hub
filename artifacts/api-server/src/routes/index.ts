@@ -12,6 +12,8 @@ import dashboardRouter from "./dashboard";
 import slaRouter from "./sla";
 import notificationsRouter from "./notifications";
 import devRouter from "./dev";
+import labRouter from "./lab";
+import shippingRouter from "./shipping";
 
 const router: IRouter = Router();
 
@@ -28,5 +30,7 @@ router.use(dashboardRouter);
 router.use(slaRouter);
 router.use(notificationsRouter);
 router.use(devRouter);
+router.use(labRouter);
+router.use(shippingRouter);
 
 export default router;

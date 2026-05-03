@@ -259,7 +259,7 @@ export function PortalCaseSubmit() {
               <IntakeChoice
                 icon={<Truck className="w-7 h-7" />}
                 title="Physical impression — ship"
-                subtitle="FedEx / USPS — we'll email you a printable label"
+                subtitle="FedEx / USPS — download a printable label after you submit"
                 onClick={() => { setIntakeMethod("physical_ship"); setStep(1); }}
                 testId="intake-physical-ship"
                 badge="No scanner needed"
@@ -584,7 +584,7 @@ export function PortalCaseSubmit() {
                           data-testid="input-shipping-note"
                         />
                         <p className="text-xs text-muted-foreground">
-                          The lab will email a printable label and watch for the inbound box.
+                          You'll be able to download a printable shipping label from the case page after you submit.
                         </p>
                       </div>
                     )}

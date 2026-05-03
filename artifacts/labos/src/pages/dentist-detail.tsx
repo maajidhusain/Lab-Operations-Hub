@@ -417,6 +417,12 @@ export function DentistDetail({ id }: { id: number }) {
   const [phone, setPhone] = useState("");
   const [paymentTerms, setPaymentTerms] = useState("");
   const [acceptsCad, setAcceptsCad] = useState(false);
+  const [addressLine1, setAddressLine1] = useState("");
+  const [addressLine2, setAddressLine2] = useState("");
+  const [addrCity, setAddrCity] = useState("");
+  const [addrState, setAddrState] = useState("");
+  const [addrZip, setAddrZip] = useState("");
+  const [addrCountry, setAddrCountry] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
 
@@ -428,6 +434,12 @@ export function DentistDetail({ id }: { id: number }) {
       setPhone(dentist.phone || "");
       setPaymentTerms(dentist.paymentTerms || "net_30");
       setAcceptsCad(dentist.acceptsDentistCad);
+      setAddressLine1(dentist.addressLine1 ?? "");
+      setAddressLine2(dentist.addressLine2 ?? "");
+      setAddrCity(dentist.city ?? "");
+      setAddrState(dentist.state ?? "");
+      setAddrZip(dentist.zip ?? "");
+      setAddrCountry(dentist.country ?? "");
     }
   }, [dentist, isEditing]);
 
@@ -453,6 +465,12 @@ export function DentistDetail({ id }: { id: number }) {
           phone: phone.trim() ? phone.trim() : null,
           paymentTerms,
           acceptsDentistCad: acceptsCad,
+          addressLine1: addressLine1.trim() || null,
+          addressLine2: addressLine2.trim() || null,
+          city: addrCity.trim() || null,
+          state: addrState.trim() || null,
+          zip: addrZip.trim() || null,
+          country: addrCountry.trim() || null,
         },
       },
       {
@@ -621,6 +639,47 @@ export function DentistDetail({ id }: { id: number }) {
                         data-testid="input-dentist-phone"
                       />
                     </div>
+                    <div className="pt-3 border-t space-y-2">
+                      <Label className="text-xs uppercase tracking-wide text-muted-foreground">Practice Address</Label>
+                      <Input
+                        placeholder="Address line 1"
+                        value={addressLine1}
+                        onChange={(e) => setAddressLine1(e.target.value)}
+                        data-testid="input-address-line1"
+                      />
+                      <Input
+                        placeholder="Address line 2 (optional)"
+                        value={addressLine2}
+                        onChange={(e) => setAddressLine2(e.target.value)}
+                        data-testid="input-address-line2"
+                      />
+                      <div className="grid grid-cols-3 gap-2">
+                        <Input
+                          placeholder="City"
+                          value={addrCity}
+                          onChange={(e) => setAddrCity(e.target.value)}
+                          data-testid="input-address-city"
+                        />
+                        <Input
+                          placeholder="State"
+                          value={addrState}
+                          onChange={(e) => setAddrState(e.target.value)}
+                          data-testid="input-address-state"
+                        />
+                        <Input
+                          placeholder="ZIP"
+                          value={addrZip}
+                          onChange={(e) => setAddrZip(e.target.value)}
+                          data-testid="input-address-zip"
+                        />
+                      </div>
+                      <Input
+                        placeholder="Country (default USA)"
+                        value={addrCountry}
+                        onChange={(e) => setAddrCountry(e.target.value)}
+                        data-testid="input-address-country"
+                      />
+                    </div>
                   </>
                 ) : (
                   <>
@@ -633,6 +692,26 @@ export function DentistDetail({ id }: { id: number }) {
                       <span className="text-sm">
                         {dentist.phone || "No phone on record"}
                       </span>
+                    </div>
+                    <div className="pt-3 border-t">
+                      <div className="text-xs uppercase tracking-wide text-muted-foreground mb-1">
+                        Practice Address
+                      </div>
+                      {dentist.addressLine1 ? (
+                        <div className="text-sm leading-snug" data-testid="text-practice-address">
+                          <div>{dentist.addressLine1}</div>
+                          {dentist.addressLine2 && <div>{dentist.addressLine2}</div>}
+                          <div>
+                            {[dentist.city, dentist.state].filter(Boolean).join(", ")}
+                            {dentist.zip ? ` ${dentist.zip}` : ""}
+                          </div>
+                          {dentist.country && <div>{dentist.country}</div>}
+                        </div>
+                      ) : (
+                        <div className="text-sm italic text-muted-foreground">
+                          No address on record
+                        </div>
+                      )}
                     </div>
                   </>
                 )}

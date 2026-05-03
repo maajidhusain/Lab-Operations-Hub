@@ -13,4 +13,16 @@ export interface CreateDentistBody {
   /** @nullable */
   phone?: string | null;
   paymentTerms: string;
+  /** @nullable */
+  addressLine1?: string | null;
+  /** @nullable */
+  addressLine2?: string | null;
+  /** @nullable */
+  city?: string | null;
+  /** @nullable */
+  state?: string | null;
+  /** @nullable */
+  zip?: string | null;
+  /** @nullable */
+  country?: string | null;
 }

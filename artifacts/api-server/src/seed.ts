@@ -957,7 +957,19 @@ export async function runSeed(): Promise<string> {
 
   const [lab] = await db
     .insert(labsTable)
-    .values({ name: "Precision Dental Lab", logoUrl: null })
+    .values({
+      name: "Precision Dental Lab",
+      logoUrl: null,
+      shippingCarrier: "FedEx",
+      shippingAccountNumber: "510294877",
+      returnAddressLine1: "1450 Industrial Way",
+      returnAddressLine2: "Suite 220",
+      returnCity: "San Leandro",
+      returnState: "CA",
+      returnZip: "94577",
+      returnCountry: "USA",
+      returnContactPhone: "(510) 555-0144",
+    })
     .returning();
 
   const staffRows = await db
@@ -979,7 +991,7 @@ export async function runSeed(): Promise<string> {
   const dentistRows = await db
     .insert(dentistClientsTable)
     .values(
-      DENTISTS.map((d) => ({
+      DENTISTS.map((d, i) => ({
         labId: lab.id,
         practiceName: d.practice,
         dentistName: d.dentist,
@@ -988,6 +1000,12 @@ export async function runSeed(): Promise<string> {
         paymentTerms: d.paymentTerms,
         preferences: d.preferences,
         acceptsDentistCad: d.acceptsCad,
+        addressLine1: `${100 + i * 25} Main Street`,
+        addressLine2: i % 2 === 0 ? `Suite ${100 + i}` : null,
+        city: ["Oakland", "Berkeley", "San Francisco", "Alameda", "Hayward", "Fremont", "Daly City", "San Mateo"][i % 8],
+        state: "CA",
+        zip: ["94601", "94704", "94110", "94501", "94541", "94536", "94014", "94401"][i % 8],
+        country: "USA",
       })),
     )
     .returning();
@@ -1082,6 +1100,8 @@ export async function runSeed(): Promise<string> {
         remakeReasonNote: sc.remakeReasonNote ?? null,
         priority: sc.priority ?? "standard",
         notes: sc.notes ?? null,
+        intakeMethod:
+          seedCases.indexOf(sc) % 3 === 0 ? "physical_ship" : "digital_scan",
       })
       .returning();
     caseByNumber.set(sc.caseNumber, created.id);

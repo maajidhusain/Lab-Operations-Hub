@@ -118,6 +118,12 @@ export const ListDentistsResponseItem = zod.object({
   acceptsDentistCad: zod.boolean(),
   pmsExternalId: zod.string().nullish(),
   avatarUrl: zod.string().nullish(),
+  addressLine1: zod.string().nullish(),
+  addressLine2: zod.string().nullish(),
+  city: zod.string().nullish(),
+  state: zod.string().nullish(),
+  zip: zod.string().nullish(),
+  country: zod.string().nullish(),
   slaOverrides: zod
     .union([
       zod.null(),
@@ -153,6 +159,12 @@ export const CreateDentistBody = zod.object({
   email: zod.string(),
   phone: zod.string().nullish(),
   paymentTerms: zod.string(),
+  addressLine1: zod.string().nullish(),
+  addressLine2: zod.string().nullish(),
+  city: zod.string().nullish(),
+  state: zod.string().nullish(),
+  zip: zod.string().nullish(),
+  country: zod.string().nullish(),
 });
 
 /**
@@ -173,6 +185,12 @@ export const GetDentistResponse = zod.object({
   acceptsDentistCad: zod.boolean(),
   pmsExternalId: zod.string().nullish(),
   avatarUrl: zod.string().nullish(),
+  addressLine1: zod.string().nullish(),
+  addressLine2: zod.string().nullish(),
+  city: zod.string().nullish(),
+  state: zod.string().nullish(),
+  zip: zod.string().nullish(),
+  country: zod.string().nullish(),
   slaOverrides: zod
     .union([
       zod.null(),
@@ -214,6 +232,12 @@ export const UpdateDentistBody = zod.object({
   preferences: zod.string().nullish(),
   acceptsDentistCad: zod.boolean().nullish(),
   isActive: zod.boolean().nullish(),
+  addressLine1: zod.string().nullish(),
+  addressLine2: zod.string().nullish(),
+  city: zod.string().nullish(),
+  state: zod.string().nullish(),
+  zip: zod.string().nullish(),
+  country: zod.string().nullish(),
   slaOverrides: zod
     .union([
       zod.null(),
@@ -235,6 +259,12 @@ export const UpdateDentistResponse = zod.object({
   acceptsDentistCad: zod.boolean(),
   pmsExternalId: zod.string().nullish(),
   avatarUrl: zod.string().nullish(),
+  addressLine1: zod.string().nullish(),
+  addressLine2: zod.string().nullish(),
+  city: zod.string().nullish(),
+  state: zod.string().nullish(),
+  zip: zod.string().nullish(),
+  country: zod.string().nullish(),
   slaOverrides: zod
     .union([
       zod.null(),
@@ -636,6 +666,12 @@ export const GetCaseResponse = zod.object({
     acceptsDentistCad: zod.boolean(),
     pmsExternalId: zod.string().nullish(),
     avatarUrl: zod.string().nullish(),
+    addressLine1: zod.string().nullish(),
+    addressLine2: zod.string().nullish(),
+    city: zod.string().nullish(),
+    state: zod.string().nullish(),
+    zip: zod.string().nullish(),
+    country: zod.string().nullish(),
     slaOverrides: zod
       .union([
         zod.null(),
@@ -1032,6 +1068,13 @@ export const CreateRemakeBody = zod.object({
 });
 
 /**
+ * @summary Download a printable shipping label PDF for a physical_ship case
+ */
+export const DownloadShippingLabelParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
  * @summary Extract structured Rx fields from a paper Rx photo using Claude vision
  */
 export const ExtractRxBody = zod.object({
@@ -1351,6 +1394,12 @@ export const GetInvoiceResponse = zod.object({
     acceptsDentistCad: zod.boolean(),
     pmsExternalId: zod.string().nullish(),
     avatarUrl: zod.string().nullish(),
+    addressLine1: zod.string().nullish(),
+    addressLine2: zod.string().nullish(),
+    city: zod.string().nullish(),
+    state: zod.string().nullish(),
+    zip: zod.string().nullish(),
+    country: zod.string().nullish(),
     slaOverrides: zod
       .union([
         zod.null(),
@@ -1407,6 +1456,12 @@ export const UpdateInvoiceResponse = zod.object({
     acceptsDentistCad: zod.boolean(),
     pmsExternalId: zod.string().nullish(),
     avatarUrl: zod.string().nullish(),
+    addressLine1: zod.string().nullish(),
+    addressLine2: zod.string().nullish(),
+    city: zod.string().nullish(),
+    state: zod.string().nullish(),
+    zip: zod.string().nullish(),
+    country: zod.string().nullish(),
     slaOverrides: zod
       .union([
         zod.null(),
@@ -1762,6 +1817,71 @@ export const UpdateNotificationPrefsResponse = zod.object({
     .number()
     .min(1)
     .max(updateNotificationPrefsResponseRecheckIntervalMinutesMax),
+});
+
+/**
+ * @summary Get lab profile + shipping account / return address (lab staff)
+ */
+export const GetLabSettingsResponse = zod.object({
+  labName: zod.string(),
+  shippingCarrier: zod
+    .union([
+      zod.literal("FedEx"),
+      zod.literal("UPS"),
+      zod.literal("USPS"),
+      zod.literal(null),
+    ])
+    .nullish(),
+  shippingAccountNumber: zod.string().nullish(),
+  returnAddressLine1: zod.string().nullish(),
+  returnAddressLine2: zod.string().nullish(),
+  returnCity: zod.string().nullish(),
+  returnState: zod.string().nullish(),
+  returnZip: zod.string().nullish(),
+  returnCountry: zod.string().nullish(),
+  returnContactPhone: zod.string().nullish(),
+});
+
+/**
+ * @summary Update lab shipping account / return address (lab admin)
+ */
+export const UpdateLabSettingsBody = zod.object({
+  shippingCarrier: zod
+    .union([
+      zod.literal("FedEx"),
+      zod.literal("UPS"),
+      zod.literal("USPS"),
+      zod.literal(null),
+    ])
+    .nullish(),
+  shippingAccountNumber: zod.string().nullish(),
+  returnAddressLine1: zod.string().nullish(),
+  returnAddressLine2: zod.string().nullish(),
+  returnCity: zod.string().nullish(),
+  returnState: zod.string().nullish(),
+  returnZip: zod.string().nullish(),
+  returnCountry: zod.string().nullish(),
+  returnContactPhone: zod.string().nullish(),
+});
+
+export const UpdateLabSettingsResponse = zod.object({
+  labName: zod.string(),
+  shippingCarrier: zod
+    .union([
+      zod.literal("FedEx"),
+      zod.literal("UPS"),
+      zod.literal("USPS"),
+      zod.literal(null),
+    ])
+    .nullish(),
+  shippingAccountNumber: zod.string().nullish(),
+  returnAddressLine1: zod.string().nullish(),
+  returnAddressLine2: zod.string().nullish(),
+  returnCity: zod.string().nullish(),
+  returnState: zod.string().nullish(),
+  returnZip: zod.string().nullish(),
+  returnCountry: zod.string().nullish(),
+  returnContactPhone: zod.string().nullish(),
 });
 
 /**

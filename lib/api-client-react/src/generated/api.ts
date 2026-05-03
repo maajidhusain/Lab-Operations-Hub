@@ -41,6 +41,7 @@ import type {
   HealthStatus,
   InvoiceDetail,
   InvoiceWithDentist,
+  LabSettings,
   ListCasesParams,
   ListDentistsParams,
   ListInvoicesParams,
@@ -65,6 +66,7 @@ import type {
   UpdateDentistBody,
   UpdateDentistPreferenceBody,
   UpdateInvoiceBody,
+  UpdateLabSettingsBody,
   UpdateProductBody,
   User,
 } from "./api.schemas";
@@ -2716,6 +2718,94 @@ export const useCreateRemake = <
 };
 
 /**
+ * @summary Download a printable shipping label PDF for a physical_ship case
+ */
+export const getDownloadShippingLabelUrl = (id: number) => {
+  return `/api/cases/${id}/shipping-label.pdf`;
+};
+
+export const downloadShippingLabel = async (
+  id: number,
+  options?: RequestInit,
+): Promise<Blob> => {
+  return customFetch<Blob>(getDownloadShippingLabelUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getDownloadShippingLabelQueryKey = (id: number) => {
+  return [`/api/cases/${id}/shipping-label.pdf`] as const;
+};
+
+export const getDownloadShippingLabelQueryOptions = <
+  TData = Awaited<ReturnType<typeof downloadShippingLabel>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof downloadShippingLabel>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getDownloadShippingLabelQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof downloadShippingLabel>>
+  > = ({ signal }) => downloadShippingLabel(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof downloadShippingLabel>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type DownloadShippingLabelQueryResult = NonNullable<
+  Awaited<ReturnType<typeof downloadShippingLabel>>
+>;
+export type DownloadShippingLabelQueryError = ErrorType<void>;
+
+/**
+ * @summary Download a printable shipping label PDF for a physical_ship case
+ */
+
+export function useDownloadShippingLabel<
+  TData = Awaited<ReturnType<typeof downloadShippingLabel>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof downloadShippingLabel>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getDownloadShippingLabelQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
  * @summary Extract structured Rx fields from a paper Rx photo using Claude vision
  */
 export const getExtractRxUrl = () => {
@@ -4205,6 +4295,167 @@ export const useUpdateNotificationPrefs = <
   TContext
 > => {
   return useMutation(getUpdateNotificationPrefsMutationOptions(options));
+};
+
+/**
+ * @summary Get lab profile + shipping account / return address (lab staff)
+ */
+export const getGetLabSettingsUrl = () => {
+  return `/api/lab/settings`;
+};
+
+export const getLabSettings = async (
+  options?: RequestInit,
+): Promise<LabSettings> => {
+  return customFetch<LabSettings>(getGetLabSettingsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetLabSettingsQueryKey = () => {
+  return [`/api/lab/settings`] as const;
+};
+
+export const getGetLabSettingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getLabSettings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getLabSettings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetLabSettingsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getLabSettings>>> = ({
+    signal,
+  }) => getLabSettings({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getLabSettings>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetLabSettingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getLabSettings>>
+>;
+export type GetLabSettingsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get lab profile + shipping account / return address (lab staff)
+ */
+
+export function useGetLabSettings<
+  TData = Awaited<ReturnType<typeof getLabSettings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getLabSettings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetLabSettingsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update lab shipping account / return address (lab admin)
+ */
+export const getUpdateLabSettingsUrl = () => {
+  return `/api/lab/settings`;
+};
+
+export const updateLabSettings = async (
+  updateLabSettingsBody: UpdateLabSettingsBody,
+  options?: RequestInit,
+): Promise<LabSettings> => {
+  return customFetch<LabSettings>(getUpdateLabSettingsUrl(), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateLabSettingsBody),
+  });
+};
+
+export const getUpdateLabSettingsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateLabSettings>>,
+    TError,
+    { data: BodyType<UpdateLabSettingsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateLabSettings>>,
+  TError,
+  { data: BodyType<UpdateLabSettingsBody> },
+  TContext
+> => {
+  const mutationKey = ["updateLabSettings"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateLabSettings>>,
+    { data: BodyType<UpdateLabSettingsBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateLabSettings(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateLabSettingsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateLabSettings>>
+>;
+export type UpdateLabSettingsMutationBody = BodyType<UpdateLabSettingsBody>;
+export type UpdateLabSettingsMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update lab shipping account / return address (lab admin)
+ */
+export const useUpdateLabSettings = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateLabSettings>>,
+    TError,
+    { data: BodyType<UpdateLabSettingsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateLabSettings>>,
+  TError,
+  { data: BodyType<UpdateLabSettingsBody> },
+  TContext
+> => {
+  return useMutation(getUpdateLabSettingsMutationOptions(options));
 };
 
 /**

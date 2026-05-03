@@ -5,6 +5,7 @@ import type {
   CaseOutcome,
   DentistClient,
   Invoice,
+  Lab,
   Prescription,
   Product,
   StageEvent,
@@ -35,9 +36,34 @@ export function dentistOut(d: DentistClient) {
     acceptsDentistCad: d.acceptsDentistCad,
     pmsExternalId: d.pmsExternalId,
     avatarUrl: d.avatarUrl,
+    addressLine1: d.addressLine1 ?? null,
+    addressLine2: d.addressLine2 ?? null,
+    city: d.city ?? null,
+    state: d.state ?? null,
+    zip: d.zip ?? null,
+    country: d.country ?? null,
     slaOverrides: d.slaOverrides ?? null,
     isActive: d.isActive,
     deactivatedAt: d.deactivatedAt?.toISOString() ?? null,
+  };
+}
+
+export function labSettingsOut(l: Lab) {
+  return {
+    labName: l.name,
+    shippingCarrier: (l.shippingCarrier ?? null) as
+      | "FedEx"
+      | "UPS"
+      | "USPS"
+      | null,
+    shippingAccountNumber: l.shippingAccountNumber ?? null,
+    returnAddressLine1: l.returnAddressLine1 ?? null,
+    returnAddressLine2: l.returnAddressLine2 ?? null,
+    returnCity: l.returnCity ?? null,
+    returnState: l.returnState ?? null,
+    returnZip: l.returnZip ?? null,
+    returnCountry: l.returnCountry ?? null,
+    returnContactPhone: l.returnContactPhone ?? null,
   };
 }
 

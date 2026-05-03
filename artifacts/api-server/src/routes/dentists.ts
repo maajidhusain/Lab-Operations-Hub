@@ -246,6 +246,12 @@ router.post("/dentists", requireLabStaff, async (req, res): Promise<void> => {
       email: parsed.data.email.toLowerCase(),
       phone: parsed.data.phone ?? null,
       paymentTerms: parsed.data.paymentTerms,
+      addressLine1: parsed.data.addressLine1 ?? null,
+      addressLine2: parsed.data.addressLine2 ?? null,
+      city: parsed.data.city ?? null,
+      state: parsed.data.state ?? null,
+      zip: parsed.data.zip ?? null,
+      country: parsed.data.country ?? null,
     })
     .returning();
   // Auto-provision a portal user for this dentist
@@ -715,9 +721,19 @@ router.patch("/dentists/:id", requireLabStaff, async (req, res): Promise<void> =
   for (const [k, v] of Object.entries(parsed.data)) {
     if (v !== undefined && v !== null) update[k] = v;
   }
-  // Allow explicit nulling of preferences/phone
+  // Allow explicit nulling of preferences/phone/address fields
   if (parsed.data.preferences === null) update.preferences = null;
   if (parsed.data.phone === null) update.phone = null;
+  for (const k of [
+    "addressLine1",
+    "addressLine2",
+    "city",
+    "state",
+    "zip",
+    "country",
+  ] as const) {
+    if (parsed.data[k] === null) update[k] = null;
+  }
   if (parsed.data.acceptsDentistCad === false)
     update.acceptsDentistCad = false;
   if ("slaOverrides" in parsed.data) {
