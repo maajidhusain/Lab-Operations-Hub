@@ -602,6 +602,20 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Case" }
 
+  /portal/preferences:
+    get:
+      operationId: listPortalPreferences
+      tags: [portal]
+      summary: List the dentist's own active preferences (read-only for portal users)
+      responses:
+        "200":
+          description: Preferences
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DentistPreference" }
+
   /invoices:
     get:
       operationId: listInvoices

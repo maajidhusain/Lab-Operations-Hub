@@ -155,6 +155,62 @@ router.get("/portal/dashboard", requireDentist, async (req, res): Promise<void> 
   });
 });
 
+router.get(
+  "/portal/preferences",
+  requireDentist,
+  async (req, res): Promise<void> => {
+    const dentistClientId = req.authedUser!.dentistClientId!;
+    const labId = req.authedUser!.labId;
+    const [d] = await db
+      .select({
+        id: dentistClientsTable.id,
+        preferences: dentistClientsTable.preferences,
+      })
+      .from(dentistClientsTable)
+      .where(
+        and(
+          eq(dentistClientsTable.id, dentistClientId),
+          eq(dentistClientsTable.labId, labId),
+        ),
+      );
+    if (!d) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    const prefs = await db
+      .select()
+      .from(dentistPreferencesTable)
+      .where(
+        and(
+          eq(dentistPreferencesTable.dentistClientId, dentistClientId),
+          eq(dentistPreferencesTable.labId, labId),
+        ),
+      );
+    const out = prefs.map((p) => ({
+      id: p.id,
+      dentistClientId: p.dentistClientId,
+      category: p.category,
+      rule: p.rule,
+      appliesTo: p.appliesTo ?? null,
+      createdAt: p.createdAt.toISOString(),
+    }));
+    // Surface legacy free-text preferences as a synthetic, non-persisted row
+    // so the dentist sees what the lab has on file. Migration to a structured
+    // row is left to the lab-staff endpoint to keep this handler read-only.
+    if (out.length === 0 && d.preferences) {
+      out.push({
+        id: 0,
+        dentistClientId,
+        category: "general note",
+        rule: d.preferences,
+        appliesTo: null,
+        createdAt: new Date(0).toISOString(),
+      });
+    }
+    res.json(out);
+  },
+);
+
 router.get("/portal/cases", requireDentist, async (req, res): Promise<void> => {
   const dentistClientId = req.authedUser!.dentistClientId!;
   const labId = req.authedUser!.labId;

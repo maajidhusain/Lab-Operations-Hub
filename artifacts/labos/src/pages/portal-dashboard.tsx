@@ -2,6 +2,8 @@ import {
   useGetPortalDashboard,
   getGetPortalDashboardQueryKey,
   useGetMe,
+  useListPortalPreferences,
+  getListPortalPreferencesQueryKey,
 } from "@workspace/api-client-react";
 import { Link, useLocation } from "wouter";
 import { useEffect } from "react";
@@ -20,6 +22,7 @@ import {
   TrendingUp,
   TrendingDown,
   Minus,
+  BookOpen,
 } from "lucide-react";
 import { CompactStageTimeline } from "@/components/stage-timeline";
 
@@ -42,6 +45,14 @@ export function PortalDashboard() {
       refetchInterval: 5000,
     },
   });
+
+  const { data: preferences, isLoading: isPrefsLoading } =
+    useListPortalPreferences({
+      query: {
+        queryKey: getListPortalPreferencesQueryKey(),
+        enabled: !!me && me.role === "dentist",
+      },
+    });
 
   if (isMeLoading || isLoading) {
     return (
@@ -120,7 +131,12 @@ export function PortalDashboard() {
 
       {/* This-month volume widget */}
       <MonthlyVolumeCard volume={dashboard.monthlyVolume} practiceName={dashboard.practiceName} />
-      
+
+      {/* Your preferences (read-only) */}
+      <PreferencesPanel
+        preferences={preferences ?? []}
+        isLoading={isPrefsLoading}
+      />
 
       {/* Action required */}
       <section>
@@ -439,5 +455,94 @@ function KpiTile({
         <span className="text-[11px] text-muted-foreground mt-1 block truncate">{sub}</span>
       )}
     </div>
+  );
+}
+
+function PreferencesPanel({
+  preferences,
+  isLoading,
+}: {
+  preferences: Array<{
+    id: number;
+    category: string;
+    rule: string;
+    appliesTo?: { restorationType?: string } | null;
+  }>;
+  isLoading: boolean;
+}) {
+  return (
+    <section>
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-sm font-semibold uppercase tracking-wider flex items-center">
+          <BookOpen className="w-4 h-4 mr-2 text-primary" /> Your Preferences
+        </h2>
+        <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-mono">
+          {isLoading ? "loading…" : `${preferences.length} on file`}
+        </span>
+      </div>
+
+      <div className="bg-card border border-border rounded-sm shadow-sm overflow-hidden">
+        {isLoading ? (
+          <div className="p-4 space-y-2">
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+          </div>
+        ) : preferences.length === 0 ? (
+          <div className="px-6 py-8 text-center">
+            <p className="text-sm text-muted-foreground">
+              Your lab hasn't recorded any preferences for your practice yet.
+            </p>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              Anything you'd like noted? Mention it on your next case and the
+              lab will add it here.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-secondary/60 border-b border-border text-[11px] text-muted-foreground uppercase tracking-wider">
+                <tr>
+                  <th className="px-4 py-2.5 font-semibold">Category</th>
+                  <th className="px-4 py-2.5 font-semibold">Rule</th>
+                  <th className="px-4 py-2.5 font-semibold hidden sm:table-cell">
+                    Applies to
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {preferences.map((p, i) => (
+                  <tr
+                    key={p.id}
+                    className={i % 2 === 1 ? "bg-secondary/15" : ""}
+                  >
+                    <td className="px-4 py-2.5">
+                      <Badge
+                        variant="outline"
+                        className="rounded-sm font-normal text-[10px] uppercase bg-background"
+                      >
+                        {p.category}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-2.5">{p.rule}</td>
+                    <td className="px-4 py-2.5 hidden sm:table-cell text-muted-foreground">
+                      {p.appliesTo?.restorationType ? (
+                        <span className="font-mono text-xs">
+                          {p.appliesTo.restorationType}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground/60">All cases</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="px-4 py-2 bg-secondary/30 border-t border-border text-[11px] text-muted-foreground">
+          Read-only — contact the lab if anything looks out of date.
+        </div>
+      </div>
+    </section>
   );
 }

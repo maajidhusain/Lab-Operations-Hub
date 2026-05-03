@@ -3033,6 +3033,81 @@ export const useSubmitPortalCase = <
 };
 
 /**
+ * @summary List the dentist's own active preferences (read-only for portal users)
+ */
+export const getListPortalPreferencesUrl = () => {
+  return `/api/portal/preferences`;
+};
+
+export const listPortalPreferences = async (
+  options?: RequestInit,
+): Promise<DentistPreference[]> => {
+  return customFetch<DentistPreference[]>(getListPortalPreferencesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListPortalPreferencesQueryKey = () => {
+  return [`/api/portal/preferences`] as const;
+};
+
+export const getListPortalPreferencesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPortalPreferences>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listPortalPreferences>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListPortalPreferencesQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listPortalPreferences>>
+  > = ({ signal }) => listPortalPreferences({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPortalPreferences>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListPortalPreferencesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPortalPreferences>>
+>;
+export type ListPortalPreferencesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List the dentist's own active preferences (read-only for portal users)
+ */
+
+export function useListPortalPreferences<
+  TData = Awaited<ReturnType<typeof listPortalPreferences>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listPortalPreferences>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListPortalPreferencesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
  * @summary List invoices
  */
 export const getListInvoicesUrl = (params?: ListInvoicesParams) => {

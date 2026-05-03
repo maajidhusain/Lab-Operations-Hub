@@ -1235,6 +1235,25 @@ export const SubmitPortalCaseBody = zod.object({
 });
 
 /**
+ * @summary List the dentist's own active preferences (read-only for portal users)
+ */
+export const ListPortalPreferencesResponseItem = zod.object({
+  id: zod.number(),
+  dentistClientId: zod.number(),
+  category: zod.string(),
+  rule: zod.string(),
+  appliesTo: zod
+    .object({
+      restorationType: zod.string().optional(),
+    })
+    .nullish(),
+  createdAt: zod.coerce.date(),
+});
+export const ListPortalPreferencesResponse = zod.array(
+  ListPortalPreferencesResponseItem,
+);
+
+/**
  * @summary List invoices
  */
 export const ListInvoicesQueryParams = zod.object({
