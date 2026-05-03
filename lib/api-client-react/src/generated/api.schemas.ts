@@ -387,6 +387,19 @@ export const CaseListItemIntakeMethod = {
   physical_ship: "physical_ship",
 } as const;
 
+/**
+ * @nullable
+ */
+export type CaseListItemSlaStatus =
+  | (typeof CaseListItemSlaStatus)[keyof typeof CaseListItemSlaStatus]
+  | null;
+
+export const CaseListItemSlaStatus = {
+  on_track: "on_track",
+  at_risk: "at_risk",
+  overdue: "overdue",
+} as const;
+
 export interface CaseListItem {
   id: number;
   caseNumber: string;
@@ -414,6 +427,39 @@ export interface CaseListItem {
   pickupWindow?: string | null;
   /** @nullable */
   shippingNote?: string | null;
+  /** @nullable */
+  slaStatus?: CaseListItemSlaStatus;
+  /** @nullable */
+  slaReason?: string | null;
+  /** @nullable */
+  slaDueAt?: string | null;
+  /** @nullable */
+  slaOverdueByDays?: number | null;
+  /** @nullable */
+  slaCurrentStageDays?: number | null;
+  /** @nullable */
+  slaStageTargetDays?: number | null;
+}
+
+export type SlaResultStatus =
+  (typeof SlaResultStatus)[keyof typeof SlaResultStatus];
+
+export const SlaResultStatus = {
+  on_track: "on_track",
+  at_risk: "at_risk",
+  overdue: "overdue",
+} as const;
+
+export interface SlaResult {
+  status: SlaResultStatus;
+  reason: string;
+  dueAt: string;
+  /** @nullable */
+  overdueByDays?: number | null;
+  /** @nullable */
+  currentStageDays?: number | null;
+  /** @nullable */
+  stageTargetDays?: number | null;
 }
 
 export interface CaseDetail {
@@ -428,6 +474,7 @@ export interface CaseDetail {
   outcome?: CaseOutcome;
   /** @nullable */
   parentCaseId?: number | null;
+  sla?: SlaResult;
 }
 
 export interface ToothInput {
@@ -762,6 +809,8 @@ export interface AdminDashboard {
   clarificationsPending: number;
   dueToday: number;
   overdue: number;
+  slaAtRisk: number;
+  slaOverdue: number;
   firstPassFitRate: number;
   remakeRate: number;
   revenueThisMonth: number;
@@ -769,6 +818,7 @@ export interface AdminDashboard {
   stageCounts: StageCount[];
   clarificationCases: CaseListItem[];
   dueSoon: CaseListItem[];
+  slaAlertCases: CaseListItem[];
   recentActivity: StageEvent[];
   flaggedPractices: FlaggedPractice[];
 }
@@ -845,6 +895,27 @@ export interface DentistDashboard {
   remake90Day: Remake90Day;
 }
 
+export interface SlaStageTargets {
+  received: number;
+  awaiting_clarification: number;
+  in_production: number;
+  qa: number;
+}
+
+export interface SlaOverallByCategory {
+  Crown: number;
+  Bridge: number;
+  Veneer: number;
+  Implant: number;
+  Appliance: number;
+}
+
+export interface SlaConfig {
+  stageTargetDays: SlaStageTargets;
+  overallTurnaroundByCategory: SlaOverallByCategory;
+  atRiskThresholdPct: number;
+}
+
 export interface ReseedResult {
   ok: boolean;
   message: string;
@@ -869,7 +940,17 @@ export type ListCasesParams = {
   stage?: string;
   dentistClientId?: number;
   assignedTechnicianId?: number;
+  slaStatus?: ListCasesSlaStatus;
 };
+
+export type ListCasesSlaStatus =
+  (typeof ListCasesSlaStatus)[keyof typeof ListCasesSlaStatus];
+
+export const ListCasesSlaStatus = {
+  on_track: "on_track",
+  at_risk: "at_risk",
+  overdue: "overdue",
+} as const;
 
 export type ListInvoicesParams = {
   status?: string;

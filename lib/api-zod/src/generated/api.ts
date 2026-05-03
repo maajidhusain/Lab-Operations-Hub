@@ -445,6 +445,7 @@ export const ListCasesQueryParams = zod.object({
   stage: zod.coerce.string().optional(),
   dentistClientId: zod.coerce.number().optional(),
   assignedTechnicianId: zod.coerce.number().optional(),
+  slaStatus: zod.enum(["on_track", "at_risk", "overdue"]).optional(),
 });
 
 export const ListCasesResponseItem = zod.object({
@@ -473,6 +474,19 @@ export const ListCasesResponseItem = zod.object({
     .nullish(),
   pickupWindow: zod.string().nullish(),
   shippingNote: zod.string().nullish(),
+  slaStatus: zod
+    .union([
+      zod.literal("on_track"),
+      zod.literal("at_risk"),
+      zod.literal("overdue"),
+      zod.literal(null),
+    ])
+    .nullish(),
+  slaReason: zod.string().nullish(),
+  slaDueAt: zod.coerce.date().nullish(),
+  slaOverdueByDays: zod.number().nullish(),
+  slaCurrentStageDays: zod.number().nullish(),
+  slaStageTargetDays: zod.number().nullish(),
 });
 export const ListCasesResponse = zod.array(ListCasesResponseItem);
 
@@ -659,6 +673,16 @@ export const GetCaseResponse = zod.object({
     })
     .optional(),
   parentCaseId: zod.number().nullish(),
+  sla: zod
+    .object({
+      status: zod.enum(["on_track", "at_risk", "overdue"]),
+      reason: zod.string(),
+      dueAt: zod.coerce.date(),
+      overdueByDays: zod.number().nullish(),
+      currentStageDays: zod.number().nullish(),
+      stageTargetDays: zod.number().nullish(),
+    })
+    .optional(),
 });
 
 /**
@@ -1021,6 +1045,19 @@ export const GetPortalDashboardResponse = zod.object({
         .nullish(),
       pickupWindow: zod.string().nullish(),
       shippingNote: zod.string().nullish(),
+      slaStatus: zod
+        .union([
+          zod.literal("on_track"),
+          zod.literal("at_risk"),
+          zod.literal("overdue"),
+          zod.literal(null),
+        ])
+        .nullish(),
+      slaReason: zod.string().nullish(),
+      slaDueAt: zod.coerce.date().nullish(),
+      slaOverdueByDays: zod.number().nullish(),
+      slaCurrentStageDays: zod.number().nullish(),
+      slaStageTargetDays: zod.number().nullish(),
     }),
   ),
   recentCases: zod.array(
@@ -1050,6 +1087,19 @@ export const GetPortalDashboardResponse = zod.object({
         .nullish(),
       pickupWindow: zod.string().nullish(),
       shippingNote: zod.string().nullish(),
+      slaStatus: zod
+        .union([
+          zod.literal("on_track"),
+          zod.literal("at_risk"),
+          zod.literal("overdue"),
+          zod.literal(null),
+        ])
+        .nullish(),
+      slaReason: zod.string().nullish(),
+      slaDueAt: zod.coerce.date().nullish(),
+      slaOverdueByDays: zod.number().nullish(),
+      slaCurrentStageDays: zod.number().nullish(),
+      slaStageTargetDays: zod.number().nullish(),
     }),
   ),
   lifetimeStats: zod.object({
@@ -1094,6 +1144,19 @@ export const ListPortalCasesResponseItem = zod.object({
     .nullish(),
   pickupWindow: zod.string().nullish(),
   shippingNote: zod.string().nullish(),
+  slaStatus: zod
+    .union([
+      zod.literal("on_track"),
+      zod.literal("at_risk"),
+      zod.literal("overdue"),
+      zod.literal(null),
+    ])
+    .nullish(),
+  slaReason: zod.string().nullish(),
+  slaDueAt: zod.coerce.date().nullish(),
+  slaOverdueByDays: zod.number().nullish(),
+  slaCurrentStageDays: zod.number().nullish(),
+  slaStageTargetDays: zod.number().nullish(),
 });
 export const ListPortalCasesResponse = zod.array(ListPortalCasesResponseItem);
 
@@ -1276,6 +1339,8 @@ export const GetAdminDashboardResponse = zod.object({
   clarificationsPending: zod.number(),
   dueToday: zod.number(),
   overdue: zod.number(),
+  slaAtRisk: zod.number(),
+  slaOverdue: zod.number(),
   firstPassFitRate: zod.number(),
   remakeRate: zod.number(),
   revenueThisMonth: zod.number(),
@@ -1313,6 +1378,19 @@ export const GetAdminDashboardResponse = zod.object({
         .nullish(),
       pickupWindow: zod.string().nullish(),
       shippingNote: zod.string().nullish(),
+      slaStatus: zod
+        .union([
+          zod.literal("on_track"),
+          zod.literal("at_risk"),
+          zod.literal("overdue"),
+          zod.literal(null),
+        ])
+        .nullish(),
+      slaReason: zod.string().nullish(),
+      slaDueAt: zod.coerce.date().nullish(),
+      slaOverdueByDays: zod.number().nullish(),
+      slaCurrentStageDays: zod.number().nullish(),
+      slaStageTargetDays: zod.number().nullish(),
     }),
   ),
   dueSoon: zod.array(
@@ -1342,6 +1420,61 @@ export const GetAdminDashboardResponse = zod.object({
         .nullish(),
       pickupWindow: zod.string().nullish(),
       shippingNote: zod.string().nullish(),
+      slaStatus: zod
+        .union([
+          zod.literal("on_track"),
+          zod.literal("at_risk"),
+          zod.literal("overdue"),
+          zod.literal(null),
+        ])
+        .nullish(),
+      slaReason: zod.string().nullish(),
+      slaDueAt: zod.coerce.date().nullish(),
+      slaOverdueByDays: zod.number().nullish(),
+      slaCurrentStageDays: zod.number().nullish(),
+      slaStageTargetDays: zod.number().nullish(),
+    }),
+  ),
+  slaAlertCases: zod.array(
+    zod.object({
+      id: zod.number(),
+      caseNumber: zod.string(),
+      stage: zod.string(),
+      priority: zod.string().nullish(),
+      dueDate: zod.coerce.date(),
+      submittedAt: zod.coerce.date().nullish(),
+      patientInitials: zod.string(),
+      isRemake: zod.boolean(),
+      productName: zod.string(),
+      dentistName: zod.string(),
+      practiceName: zod.string(),
+      assignedTechnicianName: zod.string().nullish(),
+      dentistPreferences: zod.string().nullish(),
+      hasUnreadMessages: zod.boolean().nullish(),
+      hasPendingClarification: zod.boolean(),
+      intakeMethod: zod
+        .union([
+          zod.literal("digital_scan"),
+          zod.literal("physical_pickup"),
+          zod.literal("physical_ship"),
+          zod.literal(null),
+        ])
+        .nullish(),
+      pickupWindow: zod.string().nullish(),
+      shippingNote: zod.string().nullish(),
+      slaStatus: zod
+        .union([
+          zod.literal("on_track"),
+          zod.literal("at_risk"),
+          zod.literal("overdue"),
+          zod.literal(null),
+        ])
+        .nullish(),
+      slaReason: zod.string().nullish(),
+      slaDueAt: zod.coerce.date().nullish(),
+      slaOverdueByDays: zod.number().nullish(),
+      slaCurrentStageDays: zod.number().nullish(),
+      slaStageTargetDays: zod.number().nullish(),
     }),
   ),
   recentActivity: zod.array(
@@ -1365,6 +1498,63 @@ export const GetAdminDashboardResponse = zod.object({
       totalCases: zod.number(),
     }),
   ),
+});
+
+/**
+ * @summary Get the lab's SLA configuration
+ */
+export const GetSlaConfigResponse = zod.object({
+  stageTargetDays: zod.object({
+    received: zod.number(),
+    awaiting_clarification: zod.number(),
+    in_production: zod.number(),
+    qa: zod.number(),
+  }),
+  overallTurnaroundByCategory: zod.object({
+    Crown: zod.number(),
+    Bridge: zod.number(),
+    Veneer: zod.number(),
+    Implant: zod.number(),
+    Appliance: zod.number(),
+  }),
+  atRiskThresholdPct: zod.number(),
+});
+
+/**
+ * @summary Update the lab's SLA configuration
+ */
+export const UpdateSlaConfigBody = zod.object({
+  stageTargetDays: zod.object({
+    received: zod.number(),
+    awaiting_clarification: zod.number(),
+    in_production: zod.number(),
+    qa: zod.number(),
+  }),
+  overallTurnaroundByCategory: zod.object({
+    Crown: zod.number(),
+    Bridge: zod.number(),
+    Veneer: zod.number(),
+    Implant: zod.number(),
+    Appliance: zod.number(),
+  }),
+  atRiskThresholdPct: zod.number(),
+});
+
+export const UpdateSlaConfigResponse = zod.object({
+  stageTargetDays: zod.object({
+    received: zod.number(),
+    awaiting_clarification: zod.number(),
+    in_production: zod.number(),
+    qa: zod.number(),
+  }),
+  overallTurnaroundByCategory: zod.object({
+    Crown: zod.number(),
+    Bridge: zod.number(),
+    Veneer: zod.number(),
+    Implant: zod.number(),
+    Appliance: zod.number(),
+  }),
+  atRiskThresholdPct: zod.number(),
 });
 
 /**

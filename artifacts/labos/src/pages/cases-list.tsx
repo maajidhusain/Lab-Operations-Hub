@@ -5,12 +5,22 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search, Filter } from "lucide-react";
+import { Search, AlertTriangle, Timer, CheckCircle2, X } from "lucide-react";
 import { useState } from "react";
 import { useGetMe } from "@workspace/api-client-react";
 import { useLocation } from "wouter";
 import { useEffect } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+type SlaFilter = "all" | "overdue" | "at_risk" | "on_track";
+
+const VALID_SLA_FILTERS: SlaFilter[] = ["all", "overdue", "at_risk", "on_track"];
+
+function parseSlaParam(raw: string | null): SlaFilter {
+  if (raw && VALID_SLA_FILTERS.includes(raw as SlaFilter)) return raw as SlaFilter;
+  return "all";
+}
 
 export function CasesList() {
   const { data: me, isLoading: isMeLoading } = useGetMe();
@@ -24,7 +34,12 @@ export function CasesList() {
   }, [me, isMeLoading, setLocation]);
 
   const [search, setSearch] = useState("");
-  const { data: cases, isLoading } = useListCases();
+  const [slaFilter, setSlaFilter] = useState<SlaFilter>(() =>
+    parseSlaParam(new URLSearchParams(window.location.search).get("slaStatus"))
+  );
+  const { data: cases, isLoading } = useListCases(
+    slaFilter !== "all" ? { slaStatus: slaFilter } : {}
+  );
 
   if (isMeLoading || isLoading) {
     return (
@@ -65,14 +80,42 @@ export function CasesList() {
             onChange={e => setSearch(e.target.value)}
           />
         </div>
-        <Button variant="outline" className="w-full sm:w-auto">
-          <Filter className="mr-2 h-4 w-4" /> Filter
-        </Button>
+        <Select value={slaFilter} onValueChange={(v) => setSlaFilter(v as SlaFilter)}>
+          <SelectTrigger className="w-full sm:w-44">
+            <SelectValue placeholder="SLA Filter" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All SLA Status</SelectItem>
+            <SelectItem value="overdue">
+              <span className="flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 text-destructive" />
+                Overdue
+              </span>
+            </SelectItem>
+            <SelectItem value="at_risk">
+              <span className="flex items-center gap-1.5">
+                <Timer className="w-3.5 h-3.5 text-amber-600" />
+                At Risk
+              </span>
+            </SelectItem>
+            <SelectItem value="on_track">
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-green-600" />
+                On Track
+              </span>
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        {slaFilter !== "all" && (
+          <Button variant="ghost" size="sm" onClick={() => setSlaFilter("all")} className="text-muted-foreground">
+            <X className="w-3.5 h-3.5 mr-1" /> Clear filter
+          </Button>
+        )}
       </div>
 
       <Card>
         <CardContent className="p-0 overflow-x-auto">
-          <Table className="min-w-[720px]">
+          <Table className="min-w-[800px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Case #</TableHead>
@@ -80,13 +123,24 @@ export function CasesList() {
                 <TableHead>Dentist / Practice</TableHead>
                 <TableHead>Product</TableHead>
                 <TableHead>Stage</TableHead>
+                <TableHead>SLA</TableHead>
                 <TableHead>Due Date</TableHead>
                 <TableHead>Tech</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredCases.map(c => (
-                <TableRow key={c.id} className="cursor-pointer hover:bg-muted/50" onClick={() => setLocation(`/cases/${c.id}`)}>
+                <TableRow
+                  key={c.id}
+                  className={`cursor-pointer hover:bg-muted/50 ${
+                    c.slaStatus === "overdue"
+                      ? "bg-destructive/5 hover:bg-destructive/10"
+                      : c.slaStatus === "at_risk"
+                        ? "bg-amber-50/60 hover:bg-amber-50"
+                        : ""
+                  }`}
+                  onClick={() => setLocation(`/cases/${c.id}`)}
+                >
                   <TableCell className="font-medium">
                     {c.caseNumber}
                     {c.isRemake && <Badge variant="destructive" className="ml-2">Remake</Badge>}
@@ -111,14 +165,34 @@ export function CasesList() {
                   <TableCell>
                     <Badge variant="outline">{c.stage.replace('_', ' ')}</Badge>
                   </TableCell>
+                  <TableCell>
+                    {c.slaStatus === "overdue" && (
+                      <Badge className="bg-destructive/10 text-destructive border border-destructive/30 text-[10px] uppercase font-semibold rounded-sm">
+                        <AlertTriangle className="w-2.5 h-2.5 mr-1" /> Overdue
+                      </Badge>
+                    )}
+                    {c.slaStatus === "at_risk" && (
+                      <Badge className="bg-amber-100 text-amber-800 border border-amber-300 text-[10px] uppercase font-semibold rounded-sm">
+                        <Timer className="w-2.5 h-2.5 mr-1" /> At Risk
+                      </Badge>
+                    )}
+                    {c.slaStatus === "on_track" && (
+                      <Badge className="bg-green-50 text-green-700 border border-green-200 text-[10px] uppercase rounded-sm">
+                        <CheckCircle2 className="w-2.5 h-2.5 mr-1" /> OK
+                      </Badge>
+                    )}
+                    {!c.slaStatus && (
+                      <span className="text-muted-foreground text-xs">—</span>
+                    )}
+                  </TableCell>
                   <TableCell>{new Date(c.dueDate).toLocaleDateString()}</TableCell>
                   <TableCell className="text-muted-foreground">{c.assignedTechnicianName || 'Unassigned'}</TableCell>
                 </TableRow>
               ))}
               {filteredCases.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center h-24 text-muted-foreground">
-                    No cases found.
+                  <TableCell colSpan={8} className="text-center h-24 text-muted-foreground">
+                    {slaFilter !== "all" ? `No cases with SLA status "${slaFilter}".` : "No cases found."}
                   </TableCell>
                 </TableRow>
               )}

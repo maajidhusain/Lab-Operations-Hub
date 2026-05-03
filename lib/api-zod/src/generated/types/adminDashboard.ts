@@ -18,6 +18,8 @@ export interface AdminDashboard {
   clarificationsPending: number;
   dueToday: number;
   overdue: number;
+  slaAtRisk: number;
+  slaOverdue: number;
   firstPassFitRate: number;
   remakeRate: number;
   revenueThisMonth: number;
@@ -25,6 +27,7 @@ export interface AdminDashboard {
   stageCounts: StageCount[];
   clarificationCases: CaseListItem[];
   dueSoon: CaseListItem[];
+  slaAlertCases: CaseListItem[];
   recentActivity: StageEvent[];
   flaggedPractices: FlaggedPractice[];
 }

@@ -17,6 +17,7 @@ tags:
   - name: rx
   - name: invoices
   - name: dashboard
+  - name: sla
   - name: dev
 
 paths:
@@ -357,6 +358,7 @@ paths:
         - { name: stage, in: query, required: false, schema: { type: string } }
         - { name: dentistClientId, in: query, required: false, schema: { type: integer } }
         - { name: assignedTechnicianId, in: query, required: false, schema: { type: integer } }
+        - { name: slaStatus, in: query, required: false, schema: { type: string, enum: [on_track, at_risk, overdue] } }
       responses:
         "200":
           description: Cases
@@ -657,6 +659,33 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AdminDashboard" }
+
+  /sla-config:
+    get:
+      operationId: getSlaConfig
+      tags: [sla]
+      summary: Get the lab's SLA configuration
+      responses:
+        "200":
+          description: SLA configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SlaConfig" }
+    put:
+      operationId: updateSlaConfig
+      tags: [sla]
+      summary: Update the lab's SLA configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SlaConfig" }
+      responses:
+        "200":
+          description: Updated SLA configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SlaConfig" }
 
   /dev/reseed:
     post:
@@ -1027,6 +1056,14 @@ components:
           enum: [digital_scan, physical_pickup, physical_ship, null]
         pickupWindow: { type: ["string", "null"] }
         shippingNote: { type: ["string", "null"] }
+        slaStatus:
+          type: ["string", "null"]
+          enum: [on_track, at_risk, overdue, null]
+        slaReason: { type: ["string", "null"] }
+        slaDueAt: { type: ["string", "null"], format: date-time }
+        slaOverdueByDays: { type: ["integer", "null"] }
+        slaCurrentStageDays: { type: ["integer", "null"] }
+        slaStageTargetDays: { type: ["integer", "null"] }
       required:
         [
           id,
@@ -1060,6 +1097,8 @@ components:
           items: { $ref: "#/components/schemas/StageEvent" }
         outcome: { $ref: "#/components/schemas/CaseOutcome" }
         parentCaseId: { type: ["integer", "null"] }
+        sla:
+          $ref: "#/components/schemas/SlaResult"
       required: [case, product, dentist, toothRecords, files, stageHistory]
 
     ToothInput:
@@ -1425,6 +1464,8 @@ components:
         clarificationsPending: { type: integer }
         dueToday: { type: integer }
         overdue: { type: integer }
+        slaAtRisk: { type: integer }
+        slaOverdue: { type: integer }
         firstPassFitRate: { type: number }
         remakeRate: { type: number }
         revenueThisMonth: { type: number }
@@ -1436,6 +1477,9 @@ components:
           type: array
           items: { $ref: "#/components/schemas/CaseListItem" }
         dueSoon:
+          type: array
+          items: { $ref: "#/components/schemas/CaseListItem" }
+        slaAlertCases:
           type: array
           items: { $ref: "#/components/schemas/CaseListItem" }
         recentActivity:
@@ -1451,6 +1495,8 @@ components:
           clarificationsPending,
           dueToday,
           overdue,
+          slaAtRisk,
+          slaOverdue,
           firstPassFitRate,
           remakeRate,
           revenueThisMonth,
@@ -1458,6 +1504,7 @@ components:
           stageCounts,
           clarificationCases,
           dueSoon,
+          slaAlertCases,
           recentActivity,
           flaggedPractices,
         ]
@@ -1576,6 +1623,44 @@ components:
           recentActivity,
           remake90Day,
         ]
+
+    SlaStageTargets:
+      type: object
+      properties:
+        received: { type: number }
+        awaiting_clarification: { type: number }
+        in_production: { type: number }
+        qa: { type: number }
+      required: [received, awaiting_clarification, in_production, qa]
+
+    SlaOverallByCategory:
+      type: object
+      properties:
+        Crown: { type: number }
+        Bridge: { type: number }
+        Veneer: { type: number }
+        Implant: { type: number }
+        Appliance: { type: number }
+      required: [Crown, Bridge, Veneer, Implant, Appliance]
+
+    SlaConfig:
+      type: object
+      properties:
+        stageTargetDays: { $ref: "#/components/schemas/SlaStageTargets" }
+        overallTurnaroundByCategory: { $ref: "#/components/schemas/SlaOverallByCategory" }
+        atRiskThresholdPct: { type: number }
+      required: [stageTargetDays, overallTurnaroundByCategory, atRiskThresholdPct]
+
+    SlaResult:
+      type: object
+      properties:
+        status: { type: string, enum: [on_track, at_risk, overdue] }
+        reason: { type: string }
+        dueAt: { type: string, format: date-time }
+        overdueByDays: { type: ["integer", "null"] }
+        currentStageDays: { type: ["integer", "null"] }
+        stageTargetDays: { type: ["integer", "null"] }
+      required: [status, reason, dueAt]
 
     ReseedResult:
       type: object

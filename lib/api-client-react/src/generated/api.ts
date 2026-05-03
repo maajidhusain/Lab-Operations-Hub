@@ -54,6 +54,7 @@ import type {
   SendCaseMessageBody,
   SendClarificationBody,
   SignupBody,
+  SlaConfig,
   SubmitPortalCaseBody,
   UpdateCaseBody,
   UpdateDentistBody,
@@ -3373,6 +3374,167 @@ export function useGetAdminDashboard<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Get the lab's SLA configuration
+ */
+export const getGetSlaConfigUrl = () => {
+  return `/api/sla-config`;
+};
+
+export const getSlaConfig = async (
+  options?: RequestInit,
+): Promise<SlaConfig> => {
+  return customFetch<SlaConfig>(getGetSlaConfigUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSlaConfigQueryKey = () => {
+  return [`/api/sla-config`] as const;
+};
+
+export const getGetSlaConfigQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSlaConfig>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getSlaConfig>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSlaConfigQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSlaConfig>>> = ({
+    signal,
+  }) => getSlaConfig({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSlaConfig>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetSlaConfigQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSlaConfig>>
+>;
+export type GetSlaConfigQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get the lab's SLA configuration
+ */
+
+export function useGetSlaConfig<
+  TData = Awaited<ReturnType<typeof getSlaConfig>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getSlaConfig>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetSlaConfigQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update the lab's SLA configuration
+ */
+export const getUpdateSlaConfigUrl = () => {
+  return `/api/sla-config`;
+};
+
+export const updateSlaConfig = async (
+  slaConfig: SlaConfig,
+  options?: RequestInit,
+): Promise<SlaConfig> => {
+  return customFetch<SlaConfig>(getUpdateSlaConfigUrl(), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(slaConfig),
+  });
+};
+
+export const getUpdateSlaConfigMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateSlaConfig>>,
+    TError,
+    { data: BodyType<SlaConfig> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateSlaConfig>>,
+  TError,
+  { data: BodyType<SlaConfig> },
+  TContext
+> => {
+  const mutationKey = ["updateSlaConfig"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateSlaConfig>>,
+    { data: BodyType<SlaConfig> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateSlaConfig(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateSlaConfigMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateSlaConfig>>
+>;
+export type UpdateSlaConfigMutationBody = BodyType<SlaConfig>;
+export type UpdateSlaConfigMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update the lab's SLA configuration
+ */
+export const useUpdateSlaConfig = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateSlaConfig>>,
+    TError,
+    { data: BodyType<SlaConfig> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateSlaConfig>>,
+  TError,
+  { data: BodyType<SlaConfig> },
+  TContext
+> => {
+  return useMutation(getUpdateSlaConfigMutationOptions(options));
+};
 
 /**
  * @summary Reset and reseed demo data

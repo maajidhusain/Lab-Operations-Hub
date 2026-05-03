@@ -23,6 +23,7 @@ import {
   AlertTriangle,
   LogOut,
   RefreshCw,
+  Timer,
 } from "lucide-react";
 
 const STAGE_ORDER = [
@@ -155,6 +156,13 @@ export function Dashboard() {
     if (!dashboard) return [];
     const seen = new Set<number>();
     const merged: CaseListItem[] = [];
+    // SLA alert cases first (overdue → at_risk)
+    for (const c of (dashboard.slaAlertCases ?? [])) {
+      if (!seen.has(c.id)) {
+        seen.add(c.id);
+        merged.push(c);
+      }
+    }
     for (const c of dashboard.clarificationCases) {
       if (!seen.has(c.id)) {
         seen.add(c.id);
@@ -167,7 +175,7 @@ export function Dashboard() {
         merged.push(c);
       }
     }
-    return merged.slice(0, 8);
+    return merged.slice(0, 12);
   }, [dashboard]);
 
   const initials =
@@ -307,6 +315,35 @@ export function Dashboard() {
             </div>
 
             <div
+              className={`flex flex-col space-y-1 bg-card border border-border rounded-sm p-3 shadow-sm hover:shadow-md transition-shadow ${
+                dashboard.slaOverdue > 0
+                  ? "border-l-2 border-l-destructive"
+                  : dashboard.slaAtRisk > 0
+                    ? "border-l-2 border-l-warning"
+                    : ""
+              }`}
+              data-testid="kpi-sla"
+            >
+              <span
+                className={`text-[10px] uppercase tracking-wider font-semibold flex items-center ${
+                  dashboard.slaOverdue > 0
+                    ? "text-destructive"
+                    : dashboard.slaAtRisk > 0
+                      ? "text-warning"
+                      : "text-muted-foreground"
+                }`}
+              >
+                <Timer className="w-3 h-3 mr-1" /> SLA Health
+              </span>
+              <span className="text-3xl font-mono tracking-tight">
+                {dashboard.slaOverdue + dashboard.slaAtRisk}
+              </span>
+              <span className="text-[10px] text-muted-foreground font-mono">
+                {dashboard.slaOverdue} overdue · {dashboard.slaAtRisk} at risk
+              </span>
+            </div>
+
+            <div
               className="flex flex-col space-y-1 bg-card border border-border border-l-2 border-l-success rounded-sm p-3 shadow-sm hover:shadow-md transition-shadow"
               data-testid="kpi-revenue"
             >
@@ -442,6 +479,9 @@ export function Dashboard() {
                         <th className="px-4 py-3 font-semibold border-r border-border/50">
                           Due
                         </th>
+                        <th className="px-4 py-3 font-semibold border-r border-border/50">
+                          SLA
+                        </th>
                         <th className="px-4 py-3 font-semibold text-right">
                           Action
                         </th>
@@ -452,12 +492,18 @@ export function Dashboard() {
                         const due = formatDue(c.dueDate);
                         const isClarification = c.hasPendingClarification;
                         const next = nextStage(c.stage);
+                        const slaRowClass =
+                          c.slaStatus === "overdue"
+                            ? "bg-destructive/5 hover:bg-destructive/10"
+                            : c.slaStatus === "at_risk"
+                              ? "bg-amber-50/70 hover:bg-amber-50"
+                              : i % 2 === 1
+                                ? "bg-secondary/15"
+                                : "";
                         return (
                           <tr
                             key={c.id}
-                            className={`hover:bg-muted/60 hover:shadow-[inset_3px_0_0_hsl(var(--primary))] transition-all group ${
-                              i % 2 === 1 ? "bg-secondary/15" : ""
-                            }`}
+                            className={`hover:shadow-[inset_3px_0_0_hsl(var(--primary))] transition-all group ${slaRowClass}`}
                             data-testid={`row-case-${c.id}`}
                           >
                             <td className="px-4 py-3 font-mono text-xs border-r border-border/40">
@@ -495,6 +541,21 @@ export function Dashboard() {
                               >
                                 {due.label}
                               </span>
+                            </td>
+                            <td className="px-4 py-3 border-r border-border/40">
+                              {c.slaStatus === "overdue" && (
+                                <Badge className="bg-destructive/10 text-destructive border border-destructive/30 text-[10px] uppercase rounded-sm font-semibold">
+                                  <AlertTriangle className="w-2.5 h-2.5 mr-1" /> Overdue
+                                </Badge>
+                              )}
+                              {c.slaStatus === "at_risk" && (
+                                <Badge className="bg-amber-100 text-amber-800 border border-amber-300 text-[10px] uppercase rounded-sm font-semibold">
+                                  <Timer className="w-2.5 h-2.5 mr-1" /> At Risk
+                                </Badge>
+                              )}
+                              {(!c.slaStatus || c.slaStatus === "on_track") && (
+                                <span className="text-muted-foreground text-xs">—</span>
+                              )}
                             </td>
                             <td className="px-4 py-3 text-right">
                               {isClarification ? (

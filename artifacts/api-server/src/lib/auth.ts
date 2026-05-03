@@ -57,6 +57,24 @@ export async function requireLabStaff(
   next();
 }
 
+export async function requireLabAdmin(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  const user = await loadUser(req);
+  if (!user) {
+    res.status(401).json({ error: "Not authenticated" });
+    return;
+  }
+  if (user.role !== "lab_admin") {
+    res.status(403).json({ error: "Lab admin required" });
+    return;
+  }
+  req.authedUser = user;
+  next();
+}
+
 export async function requireDentist(
   req: Request,
   res: Response,

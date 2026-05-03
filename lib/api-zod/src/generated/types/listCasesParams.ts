@@ -5,9 +5,11 @@
  * LabOS API — AI-native operating system for independent dental labs
  * OpenAPI spec version: 0.1.0
  */
+import type { ListCasesSlaStatus } from "./listCasesSlaStatus";
 
 export type ListCasesParams = {
   stage?: string;
   dentistClientId?: number;
   assignedTechnicianId?: number;
+  slaStatus?: ListCasesSlaStatus;
 };

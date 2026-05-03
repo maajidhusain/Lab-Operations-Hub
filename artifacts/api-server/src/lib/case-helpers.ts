@@ -11,8 +11,12 @@ import {
   prescriptionsTable,
   stageEventsTable,
   caseOutcomesTable,
+  labSlaConfigTable,
+  DEFAULT_SLA_CONFIG,
   type Case,
+  type SlaConfigJson,
 } from "@workspace/db";
+import { computeSlaStatus, type SlaResult } from "./sla-helpers";
 
 export type CaseListItem = {
   id: number;
@@ -29,11 +33,26 @@ export type CaseListItem = {
   intakeMethod: "digital_scan" | "physical_pickup" | "physical_ship" | null;
   pickupWindow: string | null;
   shippingNote: string | null;
+  slaStatus: "on_track" | "at_risk" | "overdue" | null;
+  slaReason: string | null;
+  slaDueAt: string | null;
+  slaOverdueByDays: number | null;
+  slaCurrentStageDays: number | null;
+  slaStageTargetDays: number | null;
 };
+
+export async function getLabSlaConfig(labId: number): Promise<SlaConfigJson> {
+  const [row] = await db
+    .select()
+    .from(labSlaConfigTable)
+    .where(eq(labSlaConfigTable.labId, labId));
+  return row?.config ?? DEFAULT_SLA_CONFIG;
+}
 
 export async function buildListItems(
   cases: Case[],
   labId: number,
+  slaConfig?: SlaConfigJson | null,
 ): Promise<CaseListItem[]> {
   if (!cases.length) return [];
   const dentistIds = [...new Set(cases.map((c) => c.dentistClientId))];
@@ -47,46 +66,84 @@ export async function buildListItems(
   ];
   const caseIds = cases.map((c) => c.id);
 
-  const [dentists, products, techs, pendingClarifs] = await Promise.all([
-    dentistIds.length
-      ? db
-          .select()
-          .from(dentistClientsTable)
-          .where(inArray(dentistClientsTable.id, dentistIds))
-      : Promise.resolve([]),
-    productIds.length
-      ? db
-          .select()
-          .from(productsTable)
-          .where(inArray(productsTable.id, productIds))
-      : Promise.resolve([]),
-    techIds.length
-      ? db.select().from(usersTable).where(inArray(usersTable.id, techIds))
-      : Promise.resolve([]),
-    caseIds.length
-      ? db
-          .select({
-            caseId: caseMessagesTable.caseId,
-          })
-          .from(caseMessagesTable)
-          .where(
-            and(
-              inArray(caseMessagesTable.caseId, caseIds),
-              eq(caseMessagesTable.isClarificationRequest, true),
-            ),
-          )
-      : Promise.resolve([]),
-  ]);
+  const cfg = slaConfig !== undefined ? slaConfig : await getLabSlaConfig(labId);
+
+  const [dentists, products, techs, pendingClarifs, stageEvents] =
+    await Promise.all([
+      dentistIds.length
+        ? db
+            .select()
+            .from(dentistClientsTable)
+            .where(inArray(dentistClientsTable.id, dentistIds))
+        : Promise.resolve([]),
+      productIds.length
+        ? db
+            .select()
+            .from(productsTable)
+            .where(inArray(productsTable.id, productIds))
+        : Promise.resolve([]),
+      techIds.length
+        ? db.select().from(usersTable).where(inArray(usersTable.id, techIds))
+        : Promise.resolve([]),
+      caseIds.length
+        ? db
+            .select({
+              caseId: caseMessagesTable.caseId,
+            })
+            .from(caseMessagesTable)
+            .where(
+              and(
+                inArray(caseMessagesTable.caseId, caseIds),
+                eq(caseMessagesTable.isClarificationRequest, true),
+              ),
+            )
+        : Promise.resolve([]),
+      caseIds.length
+        ? db
+            .select()
+            .from(stageEventsTable)
+            .where(inArray(stageEventsTable.caseId, caseIds))
+        : Promise.resolve([]),
+    ]);
 
   const dMap = new Map(dentists.map((d) => [d.id, d]));
   const pMap = new Map(products.map((p) => [p.id, p]));
   const tMap = new Map(techs.map((u) => [u.id, u]));
   const pendingSet = new Set(pendingClarifs.map((c) => c.caseId));
 
+  const stageEventsByCaseId = new Map<number, typeof stageEvents>();
+  for (const ev of stageEvents) {
+    const arr = stageEventsByCaseId.get(ev.caseId) ?? [];
+    arr.push(ev);
+    stageEventsByCaseId.set(ev.caseId, arr);
+  }
+
+  const OPEN_STAGES = ["received", "awaiting_clarification", "in_production", "qa"];
+
   return cases.map((c) => {
     const d = dMap.get(c.dentistClientId);
     const p = pMap.get(c.productId);
     const t = c.assignedTechnicianId ? tMap.get(c.assignedTechnicianId) : null;
+
+    let sla: SlaResult | null = null;
+    if (cfg && OPEN_STAGES.includes(c.stage)) {
+      const evs = stageEventsByCaseId.get(c.id) ?? [];
+      const stageEntry = evs
+        .filter((ev) => ev.toStage === c.stage)
+        .sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())
+        .pop();
+      const stageEnteredAt = stageEntry ? new Date(stageEntry.at) : c.submittedAt;
+
+      sla = computeSlaStatus({
+        stage: c.stage,
+        dueDate: c.dueDate,
+        submittedAt: c.submittedAt,
+        stageEnteredAt,
+        productCategory: p?.category ?? "Crown",
+        config: cfg,
+      });
+    }
+
     return {
       id: c.id,
       caseNumber: c.caseNumber,
@@ -108,6 +165,12 @@ export async function buildListItems(
           | null) ?? "digital_scan"),
       pickupWindow: c.pickupWindow ?? null,
       shippingNote: c.shippingNote ?? null,
+      slaStatus: sla?.status ?? null,
+      slaReason: sla?.reason ?? null,
+      slaDueAt: sla?.dueAt ?? null,
+      slaOverdueByDays: sla?.overdueByDays ?? null,
+      slaCurrentStageDays: sla?.currentStageDays ?? null,
+      slaStageTargetDays: sla?.stageTargetDays ?? null,
     };
   });
 }
@@ -175,6 +238,31 @@ export async function getCaseDetail(caseId: number, labId: number) {
       )[0]
     : null;
 
+  const OPEN_STAGES = ["received", "awaiting_clarification", "in_production", "qa"];
+  let sla: SlaResult | null = null;
+  if (OPEN_STAGES.includes(c.stage)) {
+    const [slaConfigRow] = await db
+      .select()
+      .from(labSlaConfigTable)
+      .where(eq(labSlaConfigTable.labId, labId));
+    const cfg = slaConfigRow?.config ?? DEFAULT_SLA_CONFIG;
+
+    const stageEntry = [...stageEvents]
+      .sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())
+      .filter((ev) => ev.toStage === c.stage)
+      .pop();
+    const stageEnteredAt = stageEntry ? new Date(stageEntry.at) : c.submittedAt;
+
+    sla = computeSlaStatus({
+      stage: c.stage,
+      dueDate: c.dueDate,
+      submittedAt: c.submittedAt,
+      stageEnteredAt,
+      productCategory: product?.category ?? "Crown",
+      config: cfg,
+    });
+  }
+
   return {
     case: c,
     dentist,
@@ -187,6 +275,7 @@ export async function getCaseDetail(caseId: number, labId: number) {
     stageActorMap,
     outcome: outcome ?? null,
     outcomeActorName: outcomeActor?.name ?? null,
+    sla,
   };
 }
 

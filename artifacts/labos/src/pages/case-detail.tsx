@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Send, FileText, Activity, MessageSquare, Plus, AlertCircle, RefreshCw, BookOpen, CheckCircle2, XCircle } from "lucide-react";
+import { Send, FileText, Activity, MessageSquare, Plus, AlertCircle, RefreshCw, BookOpen, CheckCircle2, XCircle, AlertTriangle, Timer } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -19,6 +19,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 const REMAKE_REASONS = [
   { code: "poor_impression", label: "Poor Impression / Scan" },
@@ -165,6 +166,33 @@ export function CaseDetail({ id }: { id: number }) {
             <h1 className="text-2xl md:text-3xl font-bold tracking-tight">{detail.case.caseNumber}</h1>
             <Badge variant="outline" className="text-xs md:text-sm uppercase">{detail.case.stage.replace('_', ' ')}</Badge>
             {detail.case.isRemake && <Badge variant="destructive" className="text-xs md:text-sm">Remake</Badge>}
+            {detail.sla && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    {detail.sla.status === "overdue" ? (
+                      <Badge className="text-xs md:text-sm bg-destructive/10 text-destructive border border-destructive/40 hover:bg-destructive/20 cursor-default">
+                        <AlertTriangle className="w-3 h-3 mr-1" />
+                        SLA Overdue
+                      </Badge>
+                    ) : detail.sla.status === "at_risk" ? (
+                      <Badge className="text-xs md:text-sm bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-100 cursor-default">
+                        <Timer className="w-3 h-3 mr-1" />
+                        SLA At Risk
+                      </Badge>
+                    ) : (
+                      <Badge className="text-xs md:text-sm bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-50 cursor-default">
+                        <CheckCircle2 className="w-3 h-3 mr-1" />
+                        SLA On Track
+                      </Badge>
+                    )}
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{detail.sla.reason}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
             {detail.case.intakeMethod === "physical_pickup" && (
               <Badge className="text-xs md:text-sm bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-100">
                 Physical impression — pickup requested
@@ -177,6 +205,13 @@ export function CaseDetail({ id }: { id: number }) {
             )}
           </div>
           <p className="text-sm md:text-base text-muted-foreground mt-1">Patient: {detail.case.patientInitials} • Due: {new Date(detail.case.dueDate).toLocaleDateString()}</p>
+          {detail.sla && detail.sla.status !== "on_track" && (
+            <p className="text-xs text-muted-foreground mt-1">
+              <span className={detail.sla.status === "overdue" ? "text-destructive font-medium" : "text-amber-700 font-medium"}>
+                SLA: {detail.sla.reason}
+              </span>
+            </p>
+          )}
           {detail.case.isRemake && (
             <p className="text-xs text-muted-foreground mt-1">
               Remake reason:{" "}

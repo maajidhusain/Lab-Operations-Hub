@@ -17,6 +17,8 @@ import {
   caseMessagesTable,
   invoicesTable,
   auditLogTable,
+  labSlaConfigTable,
+  DEFAULT_SLA_CONFIG,
   type InvoiceLineItem,
   type AppliedPreference,
 } from "@workspace/db";
@@ -304,7 +306,7 @@ function buildCases(prefIdMap: Map<string, number>): SeedCase[] {
     return 0;
   };
   return [
-    // 1. Reynolds — clean, in production
+    // 1. Reynolds — AT RISK: in production 6 days (target: 4), due in 1 day
     {
       caseNumber: "PDL-2026-1042",
       dentistKey: "reynolds",
@@ -312,12 +314,12 @@ function buildCases(prefIdMap: Map<string, number>): SeedCase[] {
       patient: "J.D.",
       stage: "in_production",
       techKey: "diego",
-      due: 3,
-      submittedDaysAgo: 2,
+      due: 1,
+      submittedDaysAgo: 6,
       teeth: [{ fdi: 36, type: "Zirconia Crown", shade: "A2" }],
       rx: { confidence: 0.94, aiStatus: "extracted" },
     },
-    // 2. Reynolds — qc
+    // 2. Reynolds — AT RISK: in qa 1 day remaining (≤25% of 7d Crown SLA)
     {
       caseNumber: "PDL-2026-1043",
       dentistKey: "reynolds",
@@ -478,7 +480,7 @@ function buildCases(prefIdMap: Map<string, number>): SeedCase[] {
       teeth: [{ fdi: 47, type: "Zirconia Crown", shade: "A3.5" }],
       rx: { confidence: 0.93, aiStatus: "extracted" },
     },
-    // 11. Okafor — production
+    // 11. Okafor — AT RISK: in production 8 days (target: 4), due in 2 days
     {
       caseNumber: "PDL-2026-1044",
       dentistKey: "okafor",
@@ -486,12 +488,12 @@ function buildCases(prefIdMap: Map<string, number>): SeedCase[] {
       patient: "F.A.",
       stage: "in_production",
       techKey: "priya",
-      due: 4,
-      submittedDaysAgo: 3,
+      due: 2,
+      submittedDaysAgo: 8,
       teeth: [{ fdi: 16, type: "Zirconia Crown", shade: "A2" }],
       rx: { confidence: 0.92, aiStatus: "extracted" },
     },
-    // 12. Okafor — qc
+    // 12. Okafor — OVERDUE: in qa, due 3 days ago
     {
       caseNumber: "PDL-2026-1045",
       dentistKey: "okafor",
@@ -499,8 +501,8 @@ function buildCases(prefIdMap: Map<string, number>): SeedCase[] {
       patient: "K.D.",
       stage: "qa",
       techKey: "diego",
-      due: 2,
-      submittedDaysAgo: 8,
+      due: -3,
+      submittedDaysAgo: 14,
       teeth: [{ fdi: 36, type: "Implant Crown SR", shade: "A3" }],
       rx: { confidence: 0.95, aiStatus: "extracted" },
     },
@@ -599,7 +601,7 @@ function buildCases(prefIdMap: Map<string, number>): SeedCase[] {
       teeth: [{ fdi: 26, type: "Implant Crown SR", shade: "A3" }],
       rx: { confidence: 0.92, aiStatus: "extracted" },
     },
-    // 20. Santos — qc
+    // 20. Santos — AT RISK: qa, 1 day left (≤25% of 10d Bridge SLA = 2.5d)
     {
       caseNumber: "PDL-2026-1040",
       dentistKey: "santos",
@@ -669,7 +671,7 @@ function buildCases(prefIdMap: Map<string, number>): SeedCase[] {
       teeth: [{ fdi: 11, type: "e.max Crown", shade: "A1" }],
       rx: { confidence: 0.91, aiStatus: "extracted" },
     },
-    // 25. Patel — overdue
+    // 25. Patel — OVERDUE: in production, due 2 days ago
     {
       caseNumber: "PDL-2026-1036",
       dentistKey: "patel",
@@ -677,8 +679,8 @@ function buildCases(prefIdMap: Map<string, number>): SeedCase[] {
       patient: "O.P.",
       stage: "in_production",
       techKey: "priya",
-      due: -1,
-      submittedDaysAgo: 6,
+      due: -2,
+      submittedDaysAgo: 8,
       teeth: [{ fdi: 47, type: "Zirconia Crown", shade: "A3" }],
     },
     // 25b. Patel — historical remake (open contact, pushes remake rate to ~22%)
@@ -1290,6 +1292,20 @@ export async function runSeed(): Promise<string> {
           : null,
       createdAt: D(-ir.daysAgo - 1),
     });
+  }
+
+  // Seed default SLA config
+  const existingSla = await db
+    .select({ id: labSlaConfigTable.id })
+    .from(labSlaConfigTable)
+    .where(eq(labSlaConfigTable.labId, lab.id));
+  if (existingSla.length === 0) {
+    await db.insert(labSlaConfigTable).values({ labId: lab.id, config: DEFAULT_SLA_CONFIG });
+  } else {
+    await db
+      .update(labSlaConfigTable)
+      .set({ config: DEFAULT_SLA_CONFIG, updatedAt: new Date() })
+      .where(eq(labSlaConfigTable.labId, lab.id));
   }
 
   return `Seeded lab "${lab.name}" with ${staffRows.length} staff, ${dentistRows.length} dentists, ${productRows.length} products, ${seedCases.length} cases, ${invoiceRows.length} invoices.`;

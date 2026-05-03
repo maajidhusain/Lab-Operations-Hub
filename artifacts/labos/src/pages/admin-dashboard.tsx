@@ -23,6 +23,7 @@ import {
   Flag,
   MessageSquare,
   RefreshCw,
+  Timer,
 } from "lucide-react";
 
 const STAGE_ORDER = [
@@ -198,7 +199,7 @@ export function AdminDashboard() {
       </header>
 
       {/* KPI tiles */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 md:gap-4">
         <KpiTile
           label="Total Open"
           value={dashboard.totalOpenCases}
@@ -224,6 +225,22 @@ export function AdminDashboard() {
           testId="kpi-due"
         />
         <KpiTile
+          label="SLA Overdue"
+          value={dashboard.slaOverdue}
+          icon={<AlertTriangle className="w-3 h-3 mr-1" />}
+          tone={dashboard.slaOverdue > 0 ? "bad" : "muted"}
+          sub="Past turnaround target"
+          testId="kpi-sla-overdue"
+        />
+        <KpiTile
+          label="SLA At Risk"
+          value={dashboard.slaAtRisk}
+          icon={<Timer className="w-3 h-3 mr-1" />}
+          tone={dashboard.slaAtRisk > 0 ? "warn" : "muted"}
+          sub="Approaching deadline"
+          testId="kpi-sla-at-risk"
+        />
+        <KpiTile
           label="MTD Revenue"
           value={revenueLabel}
           icon={<DollarSign className="w-3 h-3 mr-1" />}
@@ -232,6 +249,101 @@ export function AdminDashboard() {
           testId="kpi-revenue"
         />
       </div>
+
+      {/* SLA Alerts */}
+      {dashboard.slaAlertCases.length > 0 && (
+        <section>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold uppercase tracking-wider flex items-center text-destructive">
+              <Timer className="w-4 h-4 mr-2" /> SLA Alerts
+            </h2>
+            <div className="flex items-center gap-3">
+              {dashboard.slaOverdue > 0 && (
+                <Badge variant="destructive" className="text-[10px] font-mono px-2">
+                  {dashboard.slaOverdue} overdue
+                </Badge>
+              )}
+              {dashboard.slaAtRisk > 0 && (
+                <Badge className="text-[10px] font-mono px-2 bg-amber-100 text-amber-800 hover:bg-amber-100 border border-amber-300">
+                  {dashboard.slaAtRisk} at risk
+                </Badge>
+              )}
+              <Button variant="ghost" size="sm" asChild className="h-7 text-xs">
+                <Link href="/cases?slaStatus=overdue">
+                  View all <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                </Link>
+              </Button>
+            </div>
+          </div>
+          <div className="bg-card border border-destructive/20 rounded-sm overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-destructive/5 border-b border-destructive/15 text-[11px] text-muted-foreground uppercase tracking-wider">
+                  <tr>
+                    <th className="px-4 py-2.5 font-semibold">SLA</th>
+                    <th className="px-4 py-2.5 font-semibold">Case</th>
+                    <th className="px-4 py-2.5 font-semibold">Dentist</th>
+                    <th className="px-4 py-2.5 font-semibold">Product</th>
+                    <th className="px-4 py-2.5 font-semibold">Stage</th>
+                    <th className="px-4 py-2.5 font-semibold">Reason</th>
+                    <th className="px-4 py-2.5 font-semibold">Due</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {dashboard.slaAlertCases.map((c) => {
+                    const due = formatDue(c.dueDate);
+                    const isOverdue = c.slaStatus === "overdue";
+                    return (
+                      <tr
+                        key={c.id}
+                        className="hover:bg-muted/60 cursor-pointer transition-colors"
+                        onClick={() => window.location.href = `/cases/${c.id}`}
+                      >
+                        <td className="px-4 py-2.5">
+                          <Badge
+                            className={`text-[10px] uppercase font-semibold rounded-sm ${
+                              isOverdue
+                                ? "bg-destructive/10 text-destructive border border-destructive/30"
+                                : "bg-amber-100 text-amber-800 border border-amber-300"
+                            }`}
+                          >
+                            {isOverdue ? "Overdue" : "At Risk"}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-2.5 font-mono text-xs font-medium">
+                          <Link href={`/cases/${c.id}`} className="hover:text-primary">
+                            {c.caseNumber}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <div className="font-medium">{c.dentistName}</div>
+                          <div className="text-[11px] text-muted-foreground">{c.practiceName}</div>
+                        </td>
+                        <td className="px-4 py-2.5 text-sm">{c.productName}</td>
+                        <td className="px-4 py-2.5">
+                          <Badge variant="outline" className="rounded-sm font-normal text-[10px] uppercase">
+                            {STAGE_LABEL[c.stage] ?? c.stage}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-2.5 text-xs text-muted-foreground max-w-[200px] truncate">
+                          {c.slaReason ?? "—"}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <span className={`font-medium text-xs uppercase tracking-wider ${
+                            due.tone === "bad" ? "text-destructive" : due.tone === "warn" ? "text-warning" : "text-muted-foreground"
+                          }`}>
+                            {due.label}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Flagged practices */}
       {dashboard.flaggedPractices.length > 0 && (

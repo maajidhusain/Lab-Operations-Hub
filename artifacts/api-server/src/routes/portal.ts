@@ -91,10 +91,20 @@ router.get("/portal/dashboard", requireDentist, async (req, res): Promise<void> 
   const remakeCount = allCases.filter((c) => c.isRemake).length;
 
   const recent = allCases.slice(0, 8);
-  const [fitPromptItems, recentItems] = await Promise.all([
+  const [fitPromptItemsRaw, recentItemsRaw] = await Promise.all([
     buildListItems(readyForOutcome, labId),
     buildListItems(recent, labId),
   ]);
+
+  // Strip SLA fields — dentist-facing portal does not expose SLA status
+  function stripSla<T extends { slaStatus: unknown; slaReason: unknown; slaDueAt: unknown; slaOverdueByDays: unknown; slaCurrentStageDays: unknown; slaStageTargetDays: unknown }>(
+    items: T[],
+  ) {
+    return items.map(({ slaStatus, slaReason, slaDueAt, slaOverdueByDays, slaCurrentStageDays, slaStageTargetDays, ...rest }) => rest);
+  }
+
+  const fitPromptItems = stripSla(fitPromptItemsRaw);
+  const recentItems = stripSla(recentItemsRaw);
 
   // Monthly volume — case count + estimated billed amount (product basePrice)
   const now = new Date();
@@ -158,7 +168,10 @@ router.get("/portal/cases", requireDentist, async (req, res): Promise<void> => {
       ),
     )
     .orderBy(desc(casesTable.submittedAt));
-  res.json(await buildListItems(rows, labId));
+  const items = await buildListItems(rows, labId);
+  res.json(
+    items.map(({ slaStatus, slaReason, slaDueAt, slaOverdueByDays, slaCurrentStageDays, slaStageTargetDays, ...rest }) => rest),
+  );
 });
 
 router.post(

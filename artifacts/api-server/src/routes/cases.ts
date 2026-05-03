@@ -30,6 +30,7 @@ import { requireLabStaff, requireAuth } from "../lib/auth";
 import {
   buildListItems,
   getCaseDetail,
+  getLabSlaConfig,
   nextCaseNumber,
 } from "../lib/case-helpers";
 import {
@@ -55,6 +56,7 @@ router.get("/cases", requireLabStaff, async (req, res): Promise<void> => {
     return;
   }
   const labId = req.authedUser!.labId;
+  const slaStatusFilter = typeof req.query.slaStatus === "string" ? req.query.slaStatus : null;
   const conditions = [eq(casesTable.labId, labId)];
   if (parsed.data.stage)
     conditions.push(eq(casesTable.stage, parsed.data.stage));
@@ -71,7 +73,15 @@ router.get("/cases", requireLabStaff, async (req, res): Promise<void> => {
     .from(casesTable)
     .where(and(...conditions))
     .orderBy(desc(casesTable.submittedAt));
-  res.json(await buildListItems(rows, labId));
+
+  const slaConfig = await getLabSlaConfig(labId);
+  let items = await buildListItems(rows, labId, slaConfig);
+
+  if (slaStatusFilter === "at_risk" || slaStatusFilter === "overdue" || slaStatusFilter === "on_track") {
+    items = items.filter((c) => c.slaStatus === slaStatusFilter);
+  }
+
+  res.json(items);
 });
 
 router.post("/cases", requireLabStaff, async (req, res): Promise<void> => {
@@ -123,6 +133,7 @@ function assembleCaseDetail(detail: NonNullable<Awaited<ReturnType<typeof getCas
       ? outcomeOut(detail.outcome, detail.outcomeActorName ?? "—")
       : null,
     parentCaseId: detail.case.parentCaseId,
+    sla: detail.sla ?? null,
   };
 }
 
@@ -148,7 +159,13 @@ router.get("/cases/:id", requireAuth, async (req, res): Promise<void> => {
     res.status(404).json({ error: "Not found" });
     return;
   }
-  res.json(assembleCaseDetail(detail));
+  const payload = assembleCaseDetail(detail);
+  if (req.authedUser!.role === "dentist") {
+    const { sla: _sla, ...rest } = payload;
+    res.json(rest);
+    return;
+  }
+  res.json(payload);
 });
 
 router.patch("/cases/:id", requireLabStaff, async (req, res): Promise<void> => {

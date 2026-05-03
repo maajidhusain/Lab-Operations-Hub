@@ -11,6 +11,7 @@ import type { CaseOutcome } from "./caseOutcome";
 import type { DentistClient } from "./dentistClient";
 import type { Prescription } from "./prescription";
 import type { Product } from "./product";
+import type { SlaResult } from "./slaResult";
 import type { StageEvent } from "./stageEvent";
 import type { ToothRecord } from "./toothRecord";
 import type { User } from "./user";
@@ -27,4 +28,5 @@ export interface CaseDetail {
   outcome?: CaseOutcome;
   /** @nullable */
   parentCaseId?: number | null;
+  sla?: SlaResult;
 }

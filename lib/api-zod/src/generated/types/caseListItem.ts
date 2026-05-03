@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CaseListItemIntakeMethod } from "./caseListItemIntakeMethod";
+import type { CaseListItemSlaStatus } from "./caseListItemSlaStatus";
 
 export interface CaseListItem {
   id: number;
@@ -34,4 +35,16 @@ export interface CaseListItem {
   pickupWindow?: string | null;
   /** @nullable */
   shippingNote?: string | null;
+  /** @nullable */
+  slaStatus?: CaseListItemSlaStatus;
+  /** @nullable */
+  slaReason?: string | null;
+  /** @nullable */
+  slaDueAt?: Date | null;
+  /** @nullable */
+  slaOverdueByDays?: number | null;
+  /** @nullable */
+  slaCurrentStageDays?: number | null;
+  /** @nullable */
+  slaStageTargetDays?: number | null;
 }

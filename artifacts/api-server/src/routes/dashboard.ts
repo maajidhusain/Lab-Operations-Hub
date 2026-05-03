@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, gte, inArray } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import {
   db,
   casesTable,
@@ -11,7 +11,7 @@ import {
   usersTable,
 } from "@workspace/db";
 import { requireLabStaff } from "../lib/auth";
-import { buildListItems } from "../lib/case-helpers";
+import { buildListItems, getLabSlaConfig } from "../lib/case-helpers";
 import { stageEventOut } from "../lib/serializers";
 
 const router: IRouter = Router();
@@ -23,6 +23,8 @@ const OPEN_STAGES = [
   "qa",
   "shipped",
 ];
+
+const SLA_OPEN_STAGES = ["received", "awaiting_clarification", "in_production", "qa"];
 
 router.get("/dashboard", requireLabStaff, async (req, res): Promise<void> => {
   const labId = req.authedUser!.labId;
@@ -105,10 +107,35 @@ router.get("/dashboard", requireLabStaff, async (req, res): Promise<void> => {
     : [];
   const actorMap = new Map(actors.map((a) => [a.id, a.name]));
 
-  const [clarifItems, dueSoonItems] = await Promise.all([
-    buildListItems(clarificationCases, labId),
-    buildListItems(dueSoonCases, labId),
+  // SLA computation
+  const slaConfig = await getLabSlaConfig(labId);
+  const openForSla = open.filter((c) => SLA_OPEN_STAGES.includes(c.stage));
+
+  const [clarifItems, dueSoonItems, slaAlertRaw] = await Promise.all([
+    buildListItems(clarificationCases, labId, slaConfig),
+    buildListItems(dueSoonCases, labId, slaConfig),
+    buildListItems(openForSla, labId, slaConfig),
   ]);
+
+  const slaAlertCases = slaAlertRaw
+    .filter((c) => c.slaStatus === "at_risk" || c.slaStatus === "overdue")
+    .sort((a, b) => {
+      // Overdue before at-risk; within overdue sort by most days overdue descending;
+      // within at-risk sort by fewest stage days remaining (most overrun) descending.
+      if (a.slaStatus !== b.slaStatus) {
+        return a.slaStatus === "overdue" ? -1 : 1;
+      }
+      if (a.slaStatus === "overdue") {
+        return (b.slaOverdueByDays ?? 0) - (a.slaOverdueByDays ?? 0);
+      }
+      // at_risk: sort by stage overrun (currentStageDays - stageTargetDays) descending
+      const aOverrun = (a.slaCurrentStageDays ?? 0) - (a.slaStageTargetDays ?? 0);
+      const bOverrun = (b.slaCurrentStageDays ?? 0) - (b.slaStageTargetDays ?? 0);
+      return bOverrun - aOverrun;
+    });
+
+  const slaOverdue = slaAlertCases.filter((c) => c.slaStatus === "overdue").length;
+  const slaAtRisk = slaAlertCases.filter((c) => c.slaStatus === "at_risk").length;
 
   // Flagged practices (90-day remake rate >= 1.5× lab avg, min 5 cases)
   const cutoff90 = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
@@ -161,6 +188,8 @@ router.get("/dashboard", requireLabStaff, async (req, res): Promise<void> => {
     clarificationsPending: clarificationCases.length,
     dueToday,
     overdue,
+    slaAtRisk,
+    slaOverdue,
     firstPassFitRate: outcomeCount
       ? Number((firstPass / outcomeCount).toFixed(3))
       : 0,
@@ -172,6 +201,7 @@ router.get("/dashboard", requireLabStaff, async (req, res): Promise<void> => {
     stageCounts,
     clarificationCases: clarifItems,
     dueSoon: dueSoonItems,
+    slaAlertCases,
     recentActivity: recent.map((s) =>
       stageEventOut(s, actorMap.get(s.byUserId) ?? "—"),
     ),
