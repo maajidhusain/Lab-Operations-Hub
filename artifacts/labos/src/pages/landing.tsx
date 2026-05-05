@@ -2,7 +2,6 @@ import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { ContainerScroll } from "@/components/ui/container-scroll-animation";
-import { DashboardPreview } from "@/components/landing/dashboard-preview";
 import { TestimonialsColumn } from "@/components/ui/testimonials-columns";
 import {
   AnimatedFeatureCard,
@@ -209,7 +208,12 @@ export function Landing() {
             </div>
           }
         >
-          <DashboardPreview />
+          <iframe
+            src={`${import.meta.env.BASE_URL?.replace(/\/$/, "") ?? ""}/lab-preview`}
+            title="Margin OS live dashboard demo"
+            className="w-full h-full border-0 rounded-2xl"
+            loading="lazy"
+          />
         </ContainerScroll>
       </section>
 

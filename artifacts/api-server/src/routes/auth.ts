@@ -180,6 +180,30 @@ router.post("/auth/signup", async (req, res): Promise<void> => {
   }
 });
 
+router.post("/auth/demo-preview", async (req, res): Promise<void> => {
+  const user = await loadUser(req);
+  if (user) {
+    res.status(204).end();
+    return;
+  }
+  const [demoUser] = await db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.email, "admin@precisionlab.com"));
+  if (!demoUser) {
+    res.status(503).json({ error: "Demo account not seeded" });
+    return;
+  }
+  req.session.userId = demoUser.id;
+  req.session.save((err) => {
+    if (err) {
+      res.status(500).json({ error: "Session save failed" });
+      return;
+    }
+    res.status(204).end();
+  });
+});
+
 router.post("/auth/logout", async (req, res): Promise<void> => {
   req.session.destroy(() => {
     res.clearCookie("labos.sid");

@@ -25,6 +25,7 @@ import { PortalDashboard } from "@/pages/portal-dashboard";
 import { PortalCaseSubmit } from "@/pages/portal-case-submit";
 import { PortalCasesList } from "@/pages/portal-cases-list";
 import { PortalCaseDetail } from "@/pages/portal-case-detail";
+import { LabPreview } from "@/pages/lab-preview";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -42,6 +43,7 @@ const queryClient = new QueryClient({
 function Router() {
   return (
     <Switch>
+      <Route path="/lab-preview" component={LabPreview} />
       <Route path="/login" component={LoginChooser} />
       <Route path="/login/lab" component={Login} />
       <Route path="/portal/login" component={PortalLogin} />

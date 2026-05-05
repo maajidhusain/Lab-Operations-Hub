@@ -14,6 +14,7 @@ import notificationsRouter from "./notifications";
 import devRouter from "./dev";
 import labRouter from "./lab";
 import shippingRouter from "./shipping";
+import publicRouter from "./public";
 
 const router: IRouter = Router();
 
@@ -32,5 +33,6 @@ router.use(notificationsRouter);
 router.use(devRouter);
 router.use(labRouter);
 router.use(shippingRouter);
+router.use(publicRouter);
 
 export default router;

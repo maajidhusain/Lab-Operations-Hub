@@ -29,11 +29,12 @@ export function attachSession(app: Express): void {
     rolling: true,
     cookie: {
       httpOnly: true,
-      // The labos app is loaded inside the workspace canvas iframe (a
-      // third-party context), so we need SameSite=None+Secure for the
-      // browser to send the session cookie back on subsequent requests.
-      sameSite: "none",
-      secure: true,
+      // In production the Replit HTTPS proxy terminates TLS; SameSite=None +
+      // Secure is required so the cookie is sent from canvas iframes (a
+      // third-party context). In dev we use plain HTTP (localhost), so we
+      // drop Secure and use SameSite=Lax to keep cookies working.
+      sameSite: isProduction ? "none" : "lax",
+      secure: isProduction,
       maxAge: 1000 * 60 * 60 * 24 * 7,
     },
     store: new MemoryStore({ checkPeriod: 1000 * 60 * 60 * 24 }),
