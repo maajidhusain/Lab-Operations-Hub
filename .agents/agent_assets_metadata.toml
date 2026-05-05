@@ -1,5 +1,10 @@
 uploads = []
-generated = []
+
+[[generated]]
+id = "wCWqyb3dW-e8yBmoQnrsa"
+uri = "file://artifacts/labos/src/assets/dental-lab-bg.png"
+type = "image"
+title = "dental lab background"
 
 [[outputs]]
 id = "Nxvw9SEuCixXoKFOrf4MH"
