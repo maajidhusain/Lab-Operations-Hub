@@ -14,7 +14,6 @@ import {
   BookOpen,
   Users,
 } from "lucide-react";
-import dentalLabBg from "@/assets/dental-lab-bg.png";
 
 const TESTIMONIALS = [
   {
@@ -153,9 +152,9 @@ export function Landing() {
       {/* Hero */}
       <section
         className="relative w-full flex items-center justify-center bg-cover bg-center bg-no-repeat py-12 md:py-28"
-        style={{ backgroundImage: `url(${dentalLabBg})` }}
+        style={{ backgroundImage: "url('/landing-bg.jpg')" }}
       >
-        <div className="absolute inset-0 bg-gradient-to-b from-background/90 via-background/75 to-background" />
+        <div className="absolute inset-0 bg-gradient-to-b from-white/85 via-white/70 to-background" />
         <div className="relative max-w-4xl mx-auto px-4 md:px-6 text-center space-y-5 md:space-y-6">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-accent/80 border border-accent-border px-3 py-1 text-[11px] md:text-xs font-medium text-accent-foreground">
             <Sparkles className="h-3 w-3 md:h-3.5 md:w-3.5 shrink-0" />
