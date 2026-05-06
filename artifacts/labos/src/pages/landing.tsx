@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -111,6 +112,11 @@ const VALUE_PROPS: {
 ];
 
 export function Landing() {
+  useEffect(() => {
+    const base = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
+    fetch(`${base}/api/public/demo-dashboard`, { credentials: "omit", priority: "low" } as RequestInit).catch(() => {});
+  }, []);
+
   return (
     <div className="min-h-screen w-full flex flex-col bg-background text-foreground overflow-x-hidden">
       {/* Sticky header */}
@@ -228,7 +234,6 @@ export function Landing() {
             src={`${import.meta.env.BASE_URL?.replace(/\/$/, "") ?? ""}/lab-preview`}
             title="Margin OS live dashboard demo"
             className="w-full h-full border-0 rounded-2xl"
-            loading="lazy"
           />
         </ContainerScroll>
       </section>
