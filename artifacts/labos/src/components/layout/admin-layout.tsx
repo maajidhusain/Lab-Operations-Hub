@@ -25,6 +25,7 @@ import {
   Package,
 } from "lucide-react";
 import { useGetMe, useLogout, getGetMeQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { NotificationsBell } from "@/components/notifications-bell";
 
@@ -34,12 +35,15 @@ interface AdminLayoutProps {
 
 export function AdminLayout({ children }: AdminLayoutProps) {
   const [location, setLocation] = useLocation();
+  const queryClient = useQueryClient();
   const { data: user, isLoading } = useGetMe({
     query: { queryKey: getGetMeQueryKey(), retry: false },
   });
   const logout = useLogout({
     mutation: {
       onSuccess: () => {
+        queryClient.setQueryData(getGetMeQueryKey(), undefined);
+        queryClient.removeQueries({ queryKey: getGetMeQueryKey() });
         setLocation("/login");
       },
     },

@@ -3,7 +3,8 @@ import { Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useLogin, useListDemoAccounts } from "@workspace/api-client-react";
+import { useLogin, useListDemoAccounts, getGetMeQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,6 +34,7 @@ function greeting(): string {
 export function PortalLogin() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const { data: demoAccounts } = useListDemoAccounts();
   const [mode, setMode] = useState<Mode>("phone");
   const [phone, setPhone] = useState("");
@@ -52,6 +54,7 @@ export function PortalLogin() {
   const loginMutation = useLogin({
     mutation: {
       onSuccess: (data) => {
+        queryClient.setQueryData(getGetMeQueryKey(), data);
         if (data.role === "dentist") {
           if (returnTo && returnTo.startsWith("/portal")) {
             setLocation(returnTo);

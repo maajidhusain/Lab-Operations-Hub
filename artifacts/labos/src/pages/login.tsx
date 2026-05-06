@@ -3,7 +3,8 @@ import { Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useLogin, useListDemoAccounts } from "@workspace/api-client-react";
+import { useLogin, useListDemoAccounts, getGetMeQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,6 +28,7 @@ const loginSchema = z.object({
 export function Login() {
   const [location, setLocation] = useLocation();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const { data: demoAccounts } = useListDemoAccounts();
 
   const form = useForm<z.infer<typeof loginSchema>>({
@@ -40,6 +42,7 @@ export function Login() {
   const loginMutation = useLogin({
     mutation: {
       onSuccess: (data) => {
+        queryClient.setQueryData(getGetMeQueryKey(), data);
         if (data.role === "dentist") {
           setLocation("/portal");
         } else {
