@@ -36,7 +36,7 @@ router.get("/public/demo-dashboard", async (_req, res): Promise<void> => {
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const endOfToday = new Date(startOfToday.getTime() + 24 * 60 * 60 * 1000);
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startOfMonth = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
   const dueToday = open.filter((c) => c.dueDate >= startOfToday && c.dueDate < endOfToday).length;
   const overdue = open.filter((c) => c.dueDate < startOfToday).length;

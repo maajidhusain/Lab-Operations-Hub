@@ -198,7 +198,23 @@ export function Landing() {
       <section className="relative -mt-6 md:-mt-16">
         <ContainerScroll
           titleComponent={
-            <div className="space-y-2 md:space-y-3 px-4">
+            <div className="space-y-3 md:space-y-4 px-4">
+              <motion.div
+                className="flex items-center justify-center gap-2"
+                initial={{ opacity: 0, y: 10 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+                viewport={{ once: true }}
+              >
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-[11px] md:text-xs font-semibold text-emerald-700 shadow-sm">
+                  <motion.span
+                    className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"
+                    animate={{ opacity: [1, 0.2, 1] }}
+                    transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
+                  />
+                  Live demo — real data, no login required
+                </span>
+              </motion.div>
               <p className="text-[10px] md:text-sm uppercase tracking-[0.2em] text-muted-foreground font-semibold">
                 Built for the bench, not the boardroom
               </p>
