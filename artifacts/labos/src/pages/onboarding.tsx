@@ -28,7 +28,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, ArrowRight, Sparkles, Check } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Sparkles,
+  Check,
+  Phone,
+  Zap,
+  Shield,
+  CreditCard,
+  Lock,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const LAB_SIZES = [
   { value: "1-2", label: "1–2 people (just me / small bench)" },
@@ -37,16 +48,74 @@ const LAB_SIZES = [
   { value: "25+", label: "25+ people" },
 ] as const;
 
+type PlanId = "bench" | "studio" | "partner";
+
+const PLANS: {
+  id: PlanId;
+  name: string;
+  price: number;
+  tagline: string;
+  badge?: string;
+  highlight: boolean;
+  features: { text: string; icon?: React.ReactNode }[];
+}[] = [
+  {
+    id: "bench",
+    name: "Bench",
+    price: 100,
+    tagline: "Core workflow tools for a small lab.",
+    highlight: false,
+    features: [
+      { text: "AI Rx intake & parsing" },
+      { text: "Case tracking & SLA timers" },
+      { text: "Dentist portal (up to 15 practices)" },
+      { text: "Basic invoicing" },
+      { text: "Email support" },
+    ],
+  },
+  {
+    id: "studio",
+    name: "Studio",
+    price: 250,
+    tagline: "For the growing independent lab.",
+    highlight: false,
+    features: [
+      { text: "Everything in Bench" },
+      { text: "Unlimited practices" },
+      { text: "Remake & fit-rate analytics" },
+      { text: "SLA trend reports" },
+      { text: "Shipping label generation" },
+      { text: "Priority email support" },
+    ],
+  },
+  {
+    id: "partner",
+    name: "Partner",
+    price: 300,
+    tagline: "White-glove service. Built for serious labs.",
+    badge: "Best value",
+    highlight: true,
+    features: [
+      { text: "Everything in Studio" },
+      { text: "Dedicated on-call account manager", icon: <Phone className="h-3 w-3 text-primary" /> },
+      { text: "Real-time data sync (sub-minute latency)", icon: <Zap className="h-3 w-3 text-primary" /> },
+      { text: "Priority data processing & higher throughput", icon: <Zap className="h-3 w-3 text-primary" /> },
+      { text: "Guided onboarding & migration", icon: <Shield className="h-3 w-3 text-primary" /> },
+      { text: "99.9% uptime SLA guarantee", icon: <Shield className="h-3 w-3 text-primary" /> },
+    ],
+  },
+];
+
 const onboardingSchema = z.object({
+  plan: z.enum(["bench", "studio", "partner"], {
+    required_error: "Please select a plan to continue",
+  }),
   labName: z.string().trim().min(2, "Lab name must be at least 2 characters"),
   labSize: z.enum(["1-2", "3-10", "11-25", "25+"], {
     required_error: "Pick the size that's closest to your lab",
   }),
   phone: z.string().trim().optional(),
-  ownerName: z
-    .string()
-    .trim()
-    .min(2, "Please enter your full name"),
+  ownerName: z.string().trim().min(2, "Please enter your full name"),
   ownerEmail: z
     .string()
     .trim()
@@ -57,18 +126,29 @@ const onboardingSchema = z.object({
     .min(8, "Password must be at least 8 characters")
     .regex(/[A-Za-z]/, "Password must contain a letter")
     .regex(/[0-9]/, "Password must contain a number"),
+  cardName: z.string().trim().min(2, "Cardholder name is required"),
+  cardNumber: z
+    .string()
+    .min(1, "Card number is required")
+    .regex(/^[\d\s]{19}$/, "Enter a valid 16-digit card number"),
+  cardExpiry: z
+    .string()
+    .regex(/^(0[1-9]|1[0-2])\/\d{2}$/, "Use MM/YY format"),
+  cardCvc: z
+    .string()
+    .regex(/^\d{3,4}$/, "Enter a 3 or 4 digit security code"),
 });
 
 type OnboardingValues = z.infer<typeof onboardingSchema>;
 
 const STEPS = [
-  { id: 1, label: "About your lab" },
-  { id: 2, label: "Your account" },
+  { id: 1, label: "Your lab & plan" },
+  { id: 2, label: "Account & payment" },
 ] as const;
 
 const STEP_FIELDS: Record<1 | 2, (keyof OnboardingValues)[]> = {
-  1: ["labName", "labSize", "phone"],
-  2: ["ownerName", "ownerEmail", "password"],
+  1: ["plan", "labName", "labSize", "phone"],
+  2: ["ownerName", "ownerEmail", "password", "cardName", "cardNumber", "cardExpiry", "cardCvc"],
 };
 
 export function Onboarding() {
@@ -81,14 +161,21 @@ export function Onboarding() {
     resolver: zodResolver(onboardingSchema),
     mode: "onTouched",
     defaultValues: {
+      plan: "partner",
       labName: "",
       labSize: undefined as unknown as OnboardingValues["labSize"],
       phone: "",
       ownerName: "",
       ownerEmail: "",
       password: "",
+      cardName: "",
+      cardNumber: "",
+      cardExpiry: "",
+      cardCvc: "",
     },
   });
+
+  const selectedPlan = form.watch("plan");
 
   const signupMutation = useSignupLab({
     mutation: {
@@ -139,6 +226,8 @@ export function Onboarding() {
     });
   }
 
+  const activePlan = PLANS.find((p) => p.id === selectedPlan) ?? PLANS[2];
+
   return (
     <div className="min-h-screen w-full flex flex-col bg-background">
       <header className="w-full border-b bg-background/80 backdrop-blur">
@@ -148,7 +237,8 @@ export function Onboarding() {
             className="text-2xl font-logo font-bold tracking-tight leading-none hover:opacity-80 transition-opacity"
             data-testid="link-onboarding-home"
           >
-            <span className="text-primary">Margin</span><span className="text-foreground">&nbsp;OS</span>
+            <span className="text-primary">Margin</span>
+            <span className="text-foreground">&nbsp;OS</span>
           </Link>
           <Link
             href="/"
@@ -160,8 +250,8 @@ export function Onboarding() {
         </div>
       </header>
 
-      <div className="flex-1 flex items-start justify-center px-4 py-12 md:py-16">
-        <div className="w-full max-w-xl space-y-6">
+      <div className="flex-1 flex items-start justify-center px-4 py-10 md:py-14">
+        <div className={cn("w-full space-y-6", step === 1 ? "max-w-5xl" : "max-w-xl")}>
           <div className="text-center space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full bg-accent/80 border border-accent-border px-3 py-1 text-xs font-medium text-accent-foreground">
               <Sparkles className="h-3.5 w-3.5" />
@@ -170,7 +260,7 @@ export function Onboarding() {
             <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
               Onboard your lab
             </h1>
-            <p className="text-muted-foreground">
+            <p className="text-muted-foreground max-w-md mx-auto">
               We'll create your workspace, add a starter set of products and
               demo cases so you can explore, then drop you straight into your
               dashboard.
@@ -179,16 +269,12 @@ export function Onboarding() {
 
           <StepIndicator current={step} />
 
-          <Card className="shadow-lg">
-            <CardContent className="pt-6 pb-6 px-6 md:px-8">
-              <Form {...form}>
-                <form
-                  onSubmit={form.handleSubmit(onSubmit)}
-                  className="space-y-5"
-                  noValidate
-                >
-                  {step === 1 && (
-                    <>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
+              {step === 1 && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start">
+                  <Card className="shadow-lg">
+                    <CardContent className="pt-6 pb-6 px-6 md:px-8 space-y-5">
                       <FormField
                         control={form.control}
                         name="labName"
@@ -264,6 +350,16 @@ export function Onboarding() {
                         )}
                       />
 
+                      <FormField
+                        control={form.control}
+                        name="plan"
+                        render={() => (
+                          <FormItem>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
                       <div className="flex items-center justify-between pt-2">
                         <Button
                           type="button"
@@ -282,11 +378,24 @@ export function Onboarding() {
                           Continue <ArrowRight className="ml-2 h-4 w-4" />
                         </Button>
                       </div>
-                    </>
-                  )}
+                    </CardContent>
+                  </Card>
 
-                  {step === 2 && (
-                    <>
+                  <PlanSelector
+                    selected={selectedPlan}
+                    onChange={(id) => form.setValue("plan", id, { shouldValidate: true })}
+                  />
+                </div>
+              )}
+
+              {step === 2 && (
+                <div className="space-y-5">
+                  <SelectedPlanBadge plan={activePlan} />
+
+                  <Card className="shadow-lg">
+                    <CardContent className="pt-6 pb-6 px-6 md:px-8 space-y-5">
+                      <p className="text-sm font-semibold text-foreground">Account details</p>
+
                       <FormField
                         control={form.control}
                         name="ownerName"
@@ -354,6 +463,124 @@ export function Onboarding() {
                         )}
                       />
 
+                      <div className="border-t pt-5 space-y-4">
+                        <div className="flex items-center gap-2">
+                          <CreditCard className="h-4 w-4 text-muted-foreground" />
+                          <p className="text-sm font-semibold text-foreground">Payment details</p>
+                          <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
+                            <Lock className="h-3 w-3" />
+                            Secured
+                          </div>
+                        </div>
+
+                        <FormField
+                          control={form.control}
+                          name="cardName"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Cardholder name</FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="Jane Smith"
+                                  autoComplete="cc-name"
+                                  data-testid="input-card-name"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="cardNumber"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Card number</FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="1234 5678 9012 3456"
+                                  autoComplete="cc-number"
+                                  inputMode="numeric"
+                                  maxLength={19}
+                                  data-testid="input-card-number"
+                                  {...field}
+                                  onChange={(e) => {
+                                    const raw = e.target.value.replace(/\D/g, "").slice(0, 16);
+                                    const formatted = raw.replace(/(.{4})/g, "$1 ").trim();
+                                    field.onChange(formatted);
+                                  }}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <div className="grid grid-cols-2 gap-4">
+                          <FormField
+                            control={form.control}
+                            name="cardExpiry"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Expiry</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    placeholder="MM/YY"
+                                    autoComplete="cc-exp"
+                                    inputMode="numeric"
+                                    maxLength={5}
+                                    data-testid="input-card-expiry"
+                                    {...field}
+                                    onChange={(e) => {
+                                      const raw = e.target.value.replace(/\D/g, "").slice(0, 4);
+                                      const formatted =
+                                        raw.length > 2
+                                          ? `${raw.slice(0, 2)}/${raw.slice(2)}`
+                                          : raw;
+                                      field.onChange(formatted);
+                                    }}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <FormField
+                            control={form.control}
+                            name="cardCvc"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>CVC</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    placeholder="123"
+                                    autoComplete="cc-csc"
+                                    inputMode="numeric"
+                                    maxLength={4}
+                                    data-testid="input-card-cvc"
+                                    {...field}
+                                    onChange={(e) => {
+                                      field.onChange(e.target.value.replace(/\D/g, "").slice(0, 4));
+                                    }}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+
+                        <p className="text-xs text-muted-foreground">
+                          You'll be charged{" "}
+                          <strong>${activePlan.price}/month</strong> for the{" "}
+                          <strong>{activePlan.name}</strong> plan. Cancel anytime from
+                          your settings.
+                        </p>
+                      </div>
+
                       <div className="flex items-center justify-between pt-2">
                         <Button
                           type="button"
@@ -371,16 +598,16 @@ export function Onboarding() {
                           data-testid="button-onboarding-create"
                         >
                           {signupMutation.isPending
-                            ? "Creating your lab..."
-                            : "Create lab & sign in"}
+                            ? "Setting up your lab..."
+                            : `Pay $${activePlan.price}/mo & start`}
                         </Button>
                       </div>
-                    </>
-                  )}
-                </form>
-              </Form>
-            </CardContent>
-          </Card>
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+            </form>
+          </Form>
 
           <p className="text-center text-sm text-muted-foreground">
             Already a customer?{" "}
@@ -398,9 +625,107 @@ export function Onboarding() {
   );
 }
 
+function PlanSelector({
+  selected,
+  onChange,
+}: {
+  selected: PlanId;
+  onChange: (id: PlanId) => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <p className="text-sm font-semibold text-foreground">Choose your plan</p>
+      {PLANS.map((plan) => {
+        const isSelected = selected === plan.id;
+        return (
+          <button
+            key={plan.id}
+            type="button"
+            onClick={() => onChange(plan.id)}
+            className={cn(
+              "w-full text-left rounded-xl border p-4 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+              plan.highlight && !isSelected
+                ? "border-primary/30 bg-primary/3"
+                : "border-border bg-card",
+              isSelected
+                ? "border-primary ring-2 ring-primary bg-primary/5 shadow-sm"
+                : "hover:border-border-hover hover:shadow-sm",
+            )}
+            data-testid={`plan-${plan.id}`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-0.5">
+                  <span className="font-semibold text-sm">{plan.name}</span>
+                  {plan.badge && (
+                    <span className="text-[10px] font-semibold uppercase tracking-wide bg-primary text-primary-foreground rounded-full px-2 py-0.5">
+                      {plan.badge}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground mb-3">{plan.tagline}</p>
+                <ul className="space-y-1.5">
+                  {plan.features.map((f, i) => (
+                    <li key={i} className="flex items-center gap-2 text-xs text-foreground/80">
+                      {f.icon ?? <Check className="h-3 w-3 text-primary shrink-0" />}
+                      {f.text}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="shrink-0 text-right">
+                <div className="text-xl font-bold leading-none">${plan.price}</div>
+                <div className="text-[10px] text-muted-foreground mt-0.5">/month</div>
+                <div
+                  className={cn(
+                    "mt-3 w-5 h-5 rounded-full border-2 flex items-center justify-center mx-auto transition-colors",
+                    isSelected
+                      ? "border-primary bg-primary"
+                      : "border-border bg-background",
+                  )}
+                >
+                  {isSelected && <Check className="h-3 w-3 text-primary-foreground" />}
+                </div>
+              </div>
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function SelectedPlanBadge({
+  plan,
+}: {
+  plan: (typeof PLANS)[number];
+}) {
+  return (
+    <div className="flex items-center gap-3 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3">
+      <div className="flex-1 text-sm">
+        <span className="text-muted-foreground">Selected plan: </span>
+        <span className="font-semibold">{plan.name}</span>
+        <span className="text-muted-foreground"> · ${plan.price}/month</span>
+      </div>
+      <button
+        type="button"
+        className="text-xs text-primary hover:underline"
+        onClick={() => {
+          document.querySelector<HTMLElement>("[data-testid='button-onboarding-back']")?.click();
+        }}
+      >
+        Change
+      </button>
+    </div>
+  );
+}
+
 function StepIndicator({ current }: { current: 1 | 2 }) {
   return (
-    <div className="flex items-center justify-center gap-3" aria-label="Onboarding progress">
+    <div
+      className="flex items-center justify-center gap-3"
+      aria-label="Onboarding progress"
+    >
       {STEPS.map((s, i) => {
         const isComplete = current > s.id;
         const isCurrent = current === s.id;
@@ -408,23 +733,25 @@ function StepIndicator({ current }: { current: 1 | 2 }) {
           <div key={s.id} className="flex items-center gap-3">
             <div className="flex items-center gap-2">
               <div
-                className={`flex items-center justify-center h-7 w-7 rounded-full border text-xs font-semibold transition-colors ${
+                className={cn(
+                  "flex items-center justify-center h-7 w-7 rounded-full border text-xs font-semibold transition-colors",
                   isComplete
                     ? "bg-primary text-primary-foreground border-primary"
                     : isCurrent
                     ? "bg-foreground text-background border-foreground"
-                    : "bg-muted text-muted-foreground border-border"
-                }`}
+                    : "bg-muted text-muted-foreground border-border",
+                )}
                 data-testid={`step-indicator-${s.id}`}
               >
                 {isComplete ? <Check className="h-3.5 w-3.5" /> : s.id}
               </div>
               <span
-                className={`text-sm font-medium ${
+                className={cn(
+                  "text-sm font-medium",
                   isCurrent || isComplete
                     ? "text-foreground"
-                    : "text-muted-foreground"
-                }`}
+                    : "text-muted-foreground",
+                )}
               >
                 {s.label}
               </span>
