@@ -1,43 +1,66 @@
-# Workspace
+# Margin OS (LabOS)
 
-## Overview
+A dental lab management SaaS with case tracking, SLA monitoring, Stripe billing, and a dentist portal.
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+## Run & Operate
+
+- `pnpm --filter @workspace/api-server run dev` — API server (port from `$PORT`)
+- `pnpm --filter @workspace/labos run dev` — Vite frontend
+- `pnpm --filter @workspace/db run push` — push DB schema (dev)
+- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks from OpenAPI spec
+- `pnpm --filter @workspace/scripts run seed-stripe` — seed Stripe products (run once after Stripe connect)
+- `pnpm run typecheck` — typecheck all packages
+
+Required env vars: `DATABASE_URL`, `SESSION_SECRET`, `REPLIT_CONNECTORS_HOSTNAME`, `REPL_IDENTITY` or `WEB_REPL_RENEWAL`
 
 ## Stack
 
-- **Monorepo tool**: pnpm workspaces
-- **Node.js version**: 24
-- **Package manager**: pnpm
-- **TypeScript version**: 5.9
-- **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
-- **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+- **Monorepo**: pnpm workspaces, TypeScript 5.9, Node 24
+- **Frontend**: React + Vite (`artifacts/labos`)
+- **Backend**: Express 5 (`artifacts/api-server`)
+- **Database**: PostgreSQL + Drizzle ORM (`lib/db`)
+- **Payments**: Stripe via Replit connector (`stripe` integration), `stripe-replit-sync` syncs to `stripe.*` schema
+- **Validation**: Zod v4, drizzle-zod
+- **API codegen**: Orval (from OpenAPI spec in `lib/api-spec`)
 
-## Key Commands
+## Where things live
 
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- `pnpm --filter @workspace/api-server run dev` — run API server locally
+- `lib/db/src/schema/` — Drizzle table definitions (source of truth for DB schema)
+- `lib/api-spec/` — OpenAPI spec; run codegen after changes
+- `artifacts/api-server/src/stripeClient.ts` — Stripe credential helper (Replit connector)
+- `artifacts/api-server/src/routes/stripe.ts` — checkout session + publishable key endpoints
+- `artifacts/api-server/src/index.ts` — `initStripe()` runs migrations, registers webhook, triggers backfill on startup
+- `artifacts/api-server/src/app.ts` — webhook route registered BEFORE `express.json()` (required for Stripe signature verification)
+- `scripts/src/seed-stripe-products.ts` — creates Bench/Studio/Partner products in Stripe
 
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+## Architecture decisions
 
-## Artifacts
+- Stripe customer created at checkout time, stored as `labs.stripe_customer_id`
+- `stripe.*` schema in the same DB (populated by `stripe-replit-sync`) enables server-side price lookups by `metadata->>'plan_id'`; falls back to inline `price_data` if not yet synced
+- Webhook route uses `express.raw()` and is mounted before `express.json()` — never change this order
+- Onboarding flow: create account → POST `/api/stripe/checkout` → redirect to Stripe Hosted Checkout → `/onboarding/success` on return
+- SLA notifications are in-app only (no email); uses a rolling 24h dedup window in `sla_alert_state`
 
-- `artifacts/api-server` — Express API (`@workspace/api-server`), shared backend.
-- `artifacts/labos` — main LabOS web app (`/`). Restyled with the cockpit visual identity (spearmint primary, deep navy ink, Inter / JetBrains Mono); admin & portal dashboards reworked into mission-control layouts (status strip, KPI tiles, Needs Attention table, Live Operations Feed) while keeping all existing data, routes, and pages intact.
-- `artifacts/lab-cockpit` — Mission-Control style Lab Admin cockpit (`/cockpit/`). Frontend-only React+Vite app that consumes the existing api-server (login, dashboard KPIs, needs-attention table, live ops feed, advance-case action). Cockpit visual identity (spearmint primary, deep navy ink, Inter / JetBrains Mono).
-- `artifacts/mockup-sandbox` — canvas mockup preview server.
+## Product
 
-## SLA Notifications (Task #25)
+- Lab admin: case tracking, SLA timers, invoicing, shipping, team management, analytics
+- Dentist portal: case submission, status tracking
+- Onboarding: 2-step (lab info + plan selector → account credentials → Stripe Checkout)
+- Plans: Partner $300/mo (pre-selected), Studio $250/mo, Bench $100/mo
 
-In-app SLA alerts only. Per explicit user direction, the email channel was intentionally NOT implemented (user dismissed the SendGrid integration and selected "Skip email entirely — keep in-app only").
+## User preferences
 
-- Schema: `sla_notifications` (historical alert log), `sla_alert_state` (one row per lab/case/status with `last_alerted_at`, unique index on `(lab_id, case_id, status)`), and `lab_notification_prefs` (`{ inAppEnabled, recheckIntervalMinutes }`).
-- Server: scheduler ticks every 60s and honors each lab's `recheckIntervalMinutes`. Stage-advance webhook also fires `evaluateLabSla` async. Dedupe uses `INSERT ... ON CONFLICT (lab_id, case_id, status) DO UPDATE SET last_alerted_at = now() WHERE last_alerted_at <= now() - interval '24 hours' RETURNING ...` against `sla_alert_state`, giving a true rolling-24h window that's atomic across concurrent scheduler / webhook / manual runs.
-- API: `/api/sla-notifications` (list with authoritative unread count), `/run`, `/:id/read`, `/:id/dismiss`, `/mark-all-read`, and `/api/notification-prefs` (GET/PUT).
-- UI: `NotificationsBell` in admin top bar; preferences card on `/settings`.
+- Spearmint primary (`#0D9488`), deep navy ink, Inter / JetBrains Mono fonts
+- No email notifications (in-app SLA alerts only)
+
+## Gotchas
+
+- Always register Stripe webhook route BEFORE `express.json()` in `app.ts`
+- Run `pnpm --filter @workspace/scripts run seed-stripe` once after first Stripe connect to populate products
+- `stripe-replit-sync` migrations must run before `findOrCreateManagedWebhook` — `initStripe()` in `index.ts` handles this order
+- Demo accounts are seeded separately via `pnpm --filter @workspace/scripts run seed` (or similar)
+
+## Pointers
+
+- Stripe skill: `.local/skills/stripe/SKILL.md`
+- pnpm workspace conventions: `.local/skills/pnpm-workspace/SKILL.md`

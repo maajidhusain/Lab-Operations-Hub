@@ -13,6 +13,7 @@ export const labsTable = pgTable("labs", {
   returnZip: text("return_zip"),
   returnCountry: text("return_country"),
   returnContactPhone: text("return_contact_phone"),
+  stripeCustomerId: text("stripe_customer_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

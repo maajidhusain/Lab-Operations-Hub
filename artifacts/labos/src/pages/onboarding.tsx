@@ -37,7 +37,7 @@ import {
   Zap,
   Shield,
   CreditCard,
-  Lock,
+  Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -126,29 +126,18 @@ const onboardingSchema = z.object({
     .min(8, "Password must be at least 8 characters")
     .regex(/[A-Za-z]/, "Password must contain a letter")
     .regex(/[0-9]/, "Password must contain a number"),
-  cardName: z.string().trim().min(2, "Cardholder name is required"),
-  cardNumber: z
-    .string()
-    .min(1, "Card number is required")
-    .regex(/^[\d\s]{19}$/, "Enter a valid 16-digit card number"),
-  cardExpiry: z
-    .string()
-    .regex(/^(0[1-9]|1[0-2])\/\d{2}$/, "Use MM/YY format"),
-  cardCvc: z
-    .string()
-    .regex(/^\d{3,4}$/, "Enter a 3 or 4 digit security code"),
 });
 
 type OnboardingValues = z.infer<typeof onboardingSchema>;
 
 const STEPS = [
   { id: 1, label: "Your lab & plan" },
-  { id: 2, label: "Account & payment" },
+  { id: 2, label: "Account details" },
 ] as const;
 
 const STEP_FIELDS: Record<1 | 2, (keyof OnboardingValues)[]> = {
   1: ["plan", "labName", "labSize", "phone"],
-  2: ["ownerName", "ownerEmail", "password", "cardName", "cardNumber", "cardExpiry", "cardCvc"],
+  2: ["ownerName", "ownerEmail", "password"],
 };
 
 export function Onboarding() {
@@ -156,6 +145,7 @@ export function Onboarding() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [step, setStep] = useState<1 | 2>(1);
+  const [redirecting, setRedirecting] = useState(false);
 
   const form = useForm<OnboardingValues>({
     resolver: zodResolver(onboardingSchema),
@@ -168,10 +158,6 @@ export function Onboarding() {
       ownerName: "",
       ownerEmail: "",
       password: "",
-      cardName: "",
-      cardNumber: "",
-      cardExpiry: "",
-      cardCvc: "",
     },
   });
 
@@ -179,13 +165,30 @@ export function Onboarding() {
 
   const signupMutation = useSignupLab({
     mutation: {
-      onSuccess: async () => {
-        await queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() });
-        toast({
-          title: "Welcome to Margin OS",
-          description: "Your lab is set up and ready to go.",
-        });
-        setLocation("/");
+      onSuccess: async (userData) => {
+        queryClient.setQueryData(getGetMeQueryKey(), userData);
+        const planId = form.getValues("plan");
+        setRedirecting(true);
+        try {
+          const base = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
+          const resp = await fetch(`${base}/api/stripe/checkout`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({ planId }),
+          });
+          if (!resp.ok) throw new Error("Failed to create checkout session");
+          const { url } = await resp.json();
+          window.location.href = url;
+        } catch (err) {
+          setRedirecting(false);
+          toast({
+            title: "Payment setup failed",
+            description: "Your account was created. Please visit settings to complete billing.",
+            variant: "destructive",
+          });
+          setLocation("/");
+        }
       },
       onError: (error) => {
         const message =
@@ -226,7 +229,17 @@ export function Onboarding() {
     });
   }
 
-  const activePlan = PLANS.find((p) => p.id === selectedPlan) ?? PLANS[2];
+  const activePlan = PLANS.find((p) => p.id === selectedPlan) ?? PLANS[0];
+  const isPending = signupMutation.isPending || redirecting;
+
+  if (redirecting) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="text-muted-foreground text-sm">Redirecting to secure checkout…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen w-full flex flex-col bg-background">
@@ -463,122 +476,19 @@ export function Onboarding() {
                         )}
                       />
 
-                      <div className="border-t pt-5 space-y-4">
-                        <div className="flex items-center gap-2">
-                          <CreditCard className="h-4 w-4 text-muted-foreground" />
-                          <p className="text-sm font-semibold text-foreground">Payment details</p>
-                          <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
-                            <Lock className="h-3 w-3" />
-                            Secured
-                          </div>
+                      <div className="rounded-lg bg-muted/50 border px-4 py-3 flex items-start gap-3">
+                        <CreditCard className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+                        <div className="space-y-0.5">
+                          <p className="text-sm font-medium text-foreground">
+                            Secure payment via Stripe
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            After creating your account you'll be redirected to Stripe's
+                            hosted checkout to enter your card details. You'll be charged{" "}
+                            <strong>${activePlan.price}/month</strong> for the{" "}
+                            <strong>{activePlan.name}</strong> plan. Cancel anytime.
+                          </p>
                         </div>
-
-                        <FormField
-                          control={form.control}
-                          name="cardName"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Cardholder name</FormLabel>
-                              <FormControl>
-                                <Input
-                                  placeholder="Jane Smith"
-                                  autoComplete="cc-name"
-                                  data-testid="input-card-name"
-                                  {...field}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-
-                        <FormField
-                          control={form.control}
-                          name="cardNumber"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Card number</FormLabel>
-                              <FormControl>
-                                <Input
-                                  placeholder="1234 5678 9012 3456"
-                                  autoComplete="cc-number"
-                                  inputMode="numeric"
-                                  maxLength={19}
-                                  data-testid="input-card-number"
-                                  {...field}
-                                  onChange={(e) => {
-                                    const raw = e.target.value.replace(/\D/g, "").slice(0, 16);
-                                    const formatted = raw.replace(/(.{4})/g, "$1 ").trim();
-                                    field.onChange(formatted);
-                                  }}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-
-                        <div className="grid grid-cols-2 gap-4">
-                          <FormField
-                            control={form.control}
-                            name="cardExpiry"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Expiry</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    placeholder="MM/YY"
-                                    autoComplete="cc-exp"
-                                    inputMode="numeric"
-                                    maxLength={5}
-                                    data-testid="input-card-expiry"
-                                    {...field}
-                                    onChange={(e) => {
-                                      const raw = e.target.value.replace(/\D/g, "").slice(0, 4);
-                                      const formatted =
-                                        raw.length > 2
-                                          ? `${raw.slice(0, 2)}/${raw.slice(2)}`
-                                          : raw;
-                                      field.onChange(formatted);
-                                    }}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name="cardCvc"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>CVC</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    placeholder="123"
-                                    autoComplete="cc-csc"
-                                    inputMode="numeric"
-                                    maxLength={4}
-                                    data-testid="input-card-cvc"
-                                    {...field}
-                                    onChange={(e) => {
-                                      field.onChange(e.target.value.replace(/\D/g, "").slice(0, 4));
-                                    }}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        </div>
-
-                        <p className="text-xs text-muted-foreground">
-                          You'll be charged{" "}
-                          <strong>${activePlan.price}/month</strong> for the{" "}
-                          <strong>{activePlan.name}</strong> plan. Cancel anytime from
-                          your settings.
-                        </p>
                       </div>
 
                       <div className="flex items-center justify-between pt-2">
@@ -586,7 +496,7 @@ export function Onboarding() {
                           type="button"
                           variant="ghost"
                           onClick={() => setStep(1)}
-                          disabled={signupMutation.isPending}
+                          disabled={isPending}
                           data-testid="button-onboarding-back"
                         >
                           <ArrowLeft className="mr-2 h-4 w-4" /> Back
@@ -594,12 +504,19 @@ export function Onboarding() {
                         <Button
                           type="submit"
                           className="font-medium"
-                          disabled={signupMutation.isPending}
-                          data-testid="button-onboarding-create"
+                          disabled={isPending}
+                          data-testid="button-onboarding-submit"
                         >
-                          {signupMutation.isPending
-                            ? "Setting up your lab..."
-                            : `Pay $${activePlan.price}/mo & start`}
+                          {isPending ? (
+                            <>
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              Creating account…
+                            </>
+                          ) : (
+                            <>
+                              Create account & pay <ArrowRight className="ml-2 h-4 w-4" />
+                            </>
+                          )}
                         </Button>
                       </div>
                     </CardContent>
@@ -608,19 +525,49 @@ export function Onboarding() {
               )}
             </form>
           </Form>
-
-          <p className="text-center text-sm text-muted-foreground">
-            Already a customer?{" "}
-            <Link
-              href="/login"
-              className="text-link hover:underline font-medium"
-              data-testid="link-onboarding-signin"
-            >
-              Sign in
-            </Link>
-          </p>
         </div>
       </div>
+    </div>
+  );
+}
+
+function StepIndicator({ current }: { current: 1 | 2 }) {
+  return (
+    <div className="flex items-center justify-center gap-0">
+      {STEPS.map((s, i) => (
+        <div key={s.id} className="flex items-center">
+          <div className="flex flex-col items-center gap-1.5">
+            <div
+              className={cn(
+                "w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-colors",
+                current === s.id
+                  ? "bg-primary text-primary-foreground"
+                  : current > s.id
+                  ? "bg-primary/20 text-primary"
+                  : "bg-muted text-muted-foreground"
+              )}
+            >
+              {current > s.id ? <Check className="h-4 w-4" /> : s.id}
+            </div>
+            <span
+              className={cn(
+                "text-xs font-medium whitespace-nowrap",
+                current === s.id ? "text-foreground" : "text-muted-foreground"
+              )}
+            >
+              {s.label}
+            </span>
+          </div>
+          {i < STEPS.length - 1 && (
+            <div
+              className={cn(
+                "w-24 h-px mx-2 mb-5 transition-colors",
+                current > s.id ? "bg-primary/30" : "bg-muted"
+              )}
+            />
+          )}
+        </div>
+      ))}
     </div>
   );
 }
@@ -635,62 +582,46 @@ function PlanSelector({
   return (
     <div className="space-y-3">
       <p className="text-sm font-semibold text-foreground">Choose your plan</p>
-      {PLANS.map((plan) => {
-        const isSelected = selected === plan.id;
-        return (
-          <button
-            key={plan.id}
-            type="button"
-            onClick={() => onChange(plan.id)}
-            className={cn(
-              "w-full text-left rounded-xl border p-4 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-              plan.highlight && !isSelected
-                ? "border-primary/30 bg-primary/3"
-                : "border-border bg-card",
-              isSelected
-                ? "border-primary ring-2 ring-primary bg-primary/5 shadow-sm"
-                : "hover:border-border-hover hover:shadow-sm",
-            )}
-            data-testid={`plan-${plan.id}`}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-0.5">
-                  <span className="font-semibold text-sm">{plan.name}</span>
-                  {plan.badge && (
-                    <span className="text-[10px] font-semibold uppercase tracking-wide bg-primary text-primary-foreground rounded-full px-2 py-0.5">
-                      {plan.badge}
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-muted-foreground mb-3">{plan.tagline}</p>
-                <ul className="space-y-1.5">
-                  {plan.features.map((f, i) => (
-                    <li key={i} className="flex items-center gap-2 text-xs text-foreground/80">
-                      {f.icon ?? <Check className="h-3 w-3 text-primary shrink-0" />}
-                      {f.text}
-                    </li>
-                  ))}
-                </ul>
+      {PLANS.map((plan) => (
+        <button
+          key={plan.id}
+          type="button"
+          onClick={() => onChange(plan.id)}
+          className={cn(
+            "w-full text-left rounded-xl border-2 p-4 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            selected === plan.id
+              ? "border-primary bg-primary/5 shadow-md"
+              : "border-border bg-card hover:border-primary/50 hover:bg-muted/30"
+          )}
+          data-testid={`plan-${plan.id}`}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1 min-w-0 space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-foreground">{plan.name}</span>
+                {plan.badge && (
+                  <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
+                    {plan.badge}
+                  </span>
+                )}
               </div>
-              <div className="shrink-0 text-right">
-                <div className="text-xl font-bold leading-none">${plan.price}</div>
-                <div className="text-[10px] text-muted-foreground mt-0.5">/month</div>
-                <div
-                  className={cn(
-                    "mt-3 w-5 h-5 rounded-full border-2 flex items-center justify-center mx-auto transition-colors",
-                    isSelected
-                      ? "border-primary bg-primary"
-                      : "border-border bg-background",
-                  )}
-                >
-                  {isSelected && <Check className="h-3 w-3 text-primary-foreground" />}
-                </div>
-              </div>
+              <p className="text-xs text-muted-foreground">{plan.tagline}</p>
             </div>
-          </button>
-        );
-      })}
+            <div className="shrink-0 text-right">
+              <span className="text-lg font-bold text-foreground">${plan.price}</span>
+              <span className="text-xs text-muted-foreground">/mo</span>
+            </div>
+          </div>
+          <ul className="mt-3 space-y-1">
+            {plan.features.map((f, i) => (
+              <li key={i} className="flex items-center gap-2 text-xs text-muted-foreground">
+                {f.icon ?? <Check className="h-3 w-3 text-primary shrink-0" />}
+                <span>{f.text}</span>
+              </li>
+            ))}
+          </ul>
+        </button>
+      ))}
     </div>
   );
 }
@@ -698,70 +629,18 @@ function PlanSelector({
 function SelectedPlanBadge({
   plan,
 }: {
-  plan: (typeof PLANS)[number];
+  plan: { name: string; price: number; tagline: string };
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3">
-      <div className="flex-1 text-sm">
-        <span className="text-muted-foreground">Selected plan: </span>
-        <span className="font-semibold">{plan.name}</span>
-        <span className="text-muted-foreground"> · ${plan.price}/month</span>
+    <div className="rounded-xl border bg-muted/30 p-4 flex items-center justify-between gap-4">
+      <div>
+        <p className="text-sm font-semibold text-foreground">{plan.name} plan selected</p>
+        <p className="text-xs text-muted-foreground">{plan.tagline}</p>
       </div>
-      <button
-        type="button"
-        className="text-xs text-primary hover:underline"
-        onClick={() => {
-          document.querySelector<HTMLElement>("[data-testid='button-onboarding-back']")?.click();
-        }}
-      >
-        Change
-      </button>
-    </div>
-  );
-}
-
-function StepIndicator({ current }: { current: 1 | 2 }) {
-  return (
-    <div
-      className="flex items-center justify-center gap-3"
-      aria-label="Onboarding progress"
-    >
-      {STEPS.map((s, i) => {
-        const isComplete = current > s.id;
-        const isCurrent = current === s.id;
-        return (
-          <div key={s.id} className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <div
-                className={cn(
-                  "flex items-center justify-center h-7 w-7 rounded-full border text-xs font-semibold transition-colors",
-                  isComplete
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : isCurrent
-                    ? "bg-foreground text-background border-foreground"
-                    : "bg-muted text-muted-foreground border-border",
-                )}
-                data-testid={`step-indicator-${s.id}`}
-              >
-                {isComplete ? <Check className="h-3.5 w-3.5" /> : s.id}
-              </div>
-              <span
-                className={cn(
-                  "text-sm font-medium",
-                  isCurrent || isComplete
-                    ? "text-foreground"
-                    : "text-muted-foreground",
-                )}
-              >
-                {s.label}
-              </span>
-            </div>
-            {i < STEPS.length - 1 && (
-              <div className="h-px w-6 md:w-10 bg-border" />
-            )}
-          </div>
-        );
-      })}
+      <div className="shrink-0 text-right">
+        <span className="text-xl font-bold text-foreground">${plan.price}</span>
+        <span className="text-xs text-muted-foreground">/mo</span>
+      </div>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { LoginChooser } from "@/pages/login-chooser";
 import { PortalLogin } from "@/pages/portal-login";
 import { Landing } from "@/pages/landing";
 import { Onboarding } from "@/pages/onboarding";
+import { OnboardingSuccess } from "@/pages/onboarding-success";
 import { AdminDashboard } from "@/pages/admin-dashboard";
 import { CasesList } from "@/pages/cases-list";
 import { CaseDetail } from "@/pages/case-detail";
@@ -73,6 +74,7 @@ function Router() {
 
       <Route path="/" component={RootRoute} />
       <Route path="/onboarding" component={Onboarding} />
+      <Route path="/onboarding/success" component={OnboardingSuccess} />
       <Route path="/cases/new">
         <AdminLayout>
           <CaseNew />

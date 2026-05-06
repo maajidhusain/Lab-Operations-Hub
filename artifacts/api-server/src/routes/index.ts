@@ -15,6 +15,7 @@ import devRouter from "./dev";
 import labRouter from "./lab";
 import shippingRouter from "./shipping";
 import publicRouter from "./public";
+import stripeRouter from "./stripe";
 
 const router: IRouter = Router();
 
@@ -34,5 +35,6 @@ router.use(devRouter);
 router.use(labRouter);
 router.use(shippingRouter);
 router.use(publicRouter);
+router.use(stripeRouter);
 
 export default router;
