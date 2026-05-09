@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   useSignupLab,
   getGetMeQueryKey,
+  clearCsrfToken,
 } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -171,9 +172,14 @@ export function Onboarding() {
         setRedirecting(true);
         try {
           const base = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
+          const csrfTokenRes = await fetch(`${base}/api/auth/csrf-token`, { credentials: "include" });
+          const csrfData = csrfTokenRes.ok ? (await csrfTokenRes.json() as { token: string }) : null;
           const resp = await fetch(`${base}/api/stripe/checkout`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              ...(csrfData ? { "X-CSRF-Token": csrfData.token } : {}),
+            },
             credentials: "include",
             body: JSON.stringify({ planId }),
           });

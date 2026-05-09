@@ -4,6 +4,7 @@ import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
 import { attachSession } from "./lib/session";
+import { csrfProtection } from "./lib/csrf";
 import { WebhookHandlers } from "./webhookHandlers";
 
 // Build the CORS allow-list from the Replit-provided env vars. Everything
@@ -97,6 +98,7 @@ app.use(express.urlencoded({ extended: true, limit: "20mb" }));
 
 attachSession(app);
 
+app.use("/api", csrfProtection);
 app.use("/api", router);
 
 export default app;

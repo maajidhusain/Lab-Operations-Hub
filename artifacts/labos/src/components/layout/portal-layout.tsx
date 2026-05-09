@@ -20,7 +20,7 @@ import {
   PlusCircle,
   LogOut,
 } from "lucide-react";
-import { useGetMe, useLogout, getGetMeQueryKey } from "@workspace/api-client-react";
+import { useGetMe, useLogout, getGetMeQueryKey, clearCsrfToken } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 
@@ -37,6 +37,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
   const logout = useLogout({
     mutation: {
       onSuccess: () => {
+        clearCsrfToken();
         queryClient.setQueryData(getGetMeQueryKey(), undefined);
         queryClient.removeQueries({ queryKey: getGetMeQueryKey() });
         setLocation("/portal/login");

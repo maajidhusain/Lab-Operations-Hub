@@ -14,6 +14,7 @@ import {
   useGetLabSettings,
   useUpdateLabSettings,
   getGetLabSettingsQueryKey,
+  clearCsrfToken,
 } from "@workspace/api-client-react";
 import type {
   SlaConfig,
@@ -216,10 +217,17 @@ export function Settings() {
     setResetting(true);
     try {
       const base = (import.meta.env.VITE_API_BASE_URL ?? "/api").replace(/\/$/, "");
+      const csrfBase = base.replace(/\/api$/, "");
+      const csrfTokenRes = await fetch(`${csrfBase}/api/auth/csrf-token`, { credentials: "include" });
+      const csrfData = csrfTokenRes.ok ? (await csrfTokenRes.json() as { token: string }) : null;
+      clearCsrfToken();
       const res = await fetch(`${base}/dev/reseed`, {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(csrfData ? { "X-CSRF-Token": csrfData.token } : {}),
+        },
       });
       const json = await res.json();
       if (!res.ok || !json.ok) {

@@ -7,6 +7,7 @@ const MemoryStore = createMemoryStore(session);
 declare module "express-session" {
   interface SessionData {
     userId?: number;
+    csrfToken?: string;
   }
 }
 

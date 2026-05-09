@@ -5,6 +5,7 @@ import { db, usersTable, labsTable, auditLogTable } from "@workspace/db";
 import { LoginBody, SignupLabBody } from "@workspace/api-zod";
 import { loadUser } from "../lib/auth";
 import { seedStarterDataForLab } from "../lib/lab-starter-seed";
+import { ensureCsrfToken } from "../lib/csrf";
 
 const router: IRouter = Router();
 
@@ -139,6 +140,11 @@ router.post("/auth/signup", async (req, res): Promise<void> => {
       .status(500)
       .json({ error: "Could not create your account. Please try again." });
   }
+});
+
+router.get("/auth/csrf-token", (req, res): void => {
+  const token = ensureCsrfToken(req);
+  res.json({ token });
 });
 
 router.post("/auth/logout", async (req, res): Promise<void> => {

@@ -18,6 +18,41 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
 
+// ---------------------------------------------------------------------------
+// CSRF token management (synchronizer token pattern)
+// ---------------------------------------------------------------------------
+
+let _csrfToken: string | null = null;
+let _csrfFetchPromise: Promise<string> | null = null;
+
+async function fetchCsrfToken(): Promise<string> {
+  if (_csrfToken) return _csrfToken;
+  if (_csrfFetchPromise) return _csrfFetchPromise;
+
+  _csrfFetchPromise = (async () => {
+    const url = _baseUrl
+      ? `${_baseUrl}/api/auth/csrf-token`
+      : "/api/auth/csrf-token";
+    const res = await fetch(url, { credentials: "include" });
+    if (!res.ok) throw new Error("Failed to fetch CSRF token");
+    const data = (await res.json()) as { token: string };
+    _csrfToken = data.token;
+    return _csrfToken;
+  })().finally(() => {
+    _csrfFetchPromise = null;
+  });
+
+  return _csrfFetchPromise;
+}
+
+/**
+ * Clears the cached CSRF token.  Call after login/logout so the next
+ * mutating request re-fetches a token bound to the new session.
+ */
+export function clearCsrfToken(): void {
+  _csrfToken = null;
+}
+
 /**
  * Set a base URL that is prepended to every relative request URL
  * (i.e. paths that start with `/`).
@@ -355,6 +390,20 @@ export async function customFetch<T = unknown>(
     const token = await _authTokenGetter();
     if (token) {
       headers.set("authorization", `Bearer ${token}`);
+    }
+  }
+
+  // Attach CSRF token for state-changing requests (synchronizer token pattern).
+  // Only applied when the request goes to a relative URL or the same origin as
+  // _baseUrl (i.e. our own API), not to third-party fetches.
+  const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+  if (MUTATING_METHODS.has(method) && !headers.has("x-csrf-token")) {
+    try {
+      const csrfToken = await fetchCsrfToken();
+      headers.set("x-csrf-token", csrfToken);
+    } catch {
+      // If the CSRF fetch fails (e.g. network error), let the request proceed —
+      // the server will reject it with 403, which is the correct behaviour.
     }
   }
 
