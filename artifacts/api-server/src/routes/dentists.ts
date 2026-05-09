@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { randomBytes } from "crypto";
 import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import {
@@ -254,13 +255,18 @@ router.post("/dentists", requireLabStaff, async (req, res): Promise<void> => {
       country: parsed.data.country ?? null,
     })
     .returning();
-  // Auto-provision a portal user for this dentist
+  // Auto-provision a portal user for this dentist with a random password.
+  // A cryptographically random 32-byte token is hashed and stored so that
+  // the account cannot be accessed with any guessable default credential.
+  // The token is never returned to any caller; the dentist must go through
+  // a password-reset flow to activate their account.
+  const randomToken = randomBytes(32).toString("hex");
   const [portalUser] = await db
     .insert(usersTable)
     .values({
       labId,
       email: parsed.data.email.toLowerCase(),
-      passwordHash: await bcrypt.hash("demo", 10),
+      passwordHash: await bcrypt.hash(randomToken, 10),
       name: parsed.data.dentistName,
       role: "dentist",
       dentistClientId: d.id,

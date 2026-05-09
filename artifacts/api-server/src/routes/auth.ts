@@ -8,45 +8,6 @@ import { seedStarterDataForLab } from "../lib/lab-starter-seed";
 
 const router: IRouter = Router();
 
-const DEMO_ACCOUNTS = [
-  {
-    email: "admin@precisionlab.com",
-    password: "demo",
-    name: "Sarah Chen",
-    role: "lab_admin",
-    label: "Lab Owner / Admin",
-    description: "Precision Dental Lab — full lab admin view",
-  },
-  {
-    email: "tech@precisionlab.com",
-    password: "demo",
-    name: "Mei Tanaka",
-    role: "technician",
-    label: "Senior Ceramist",
-    description: "Technician with assigned cases in design + production",
-  },
-  {
-    email: "reynolds@reynoldsdental.com",
-    password: "demo",
-    name: "Dr. Marcus Reynolds",
-    role: "dentist",
-    label: "Dentist (Portal)",
-    description: "Reliable client — clean cases and high fit-rate",
-  },
-  {
-    email: "anjali@patelsmiles.com",
-    password: "demo",
-    name: "Dr. Anjali Patel",
-    role: "dentist",
-    label: "Dentist (Portal)",
-    description: "Higher remake rate — useful for the analytics view",
-  },
-];
-
-router.get("/auth/demo-accounts", async (_req, res): Promise<void> => {
-  res.json(DEMO_ACCOUNTS);
-});
-
 router.post("/auth/login", async (req, res): Promise<void> => {
   const parsed = LoginBody.safeParse(req.body);
   if (!parsed.success) {
@@ -178,30 +139,6 @@ router.post("/auth/signup", async (req, res): Promise<void> => {
       .status(500)
       .json({ error: "Could not create your account. Please try again." });
   }
-});
-
-router.post("/auth/demo-preview", async (req, res): Promise<void> => {
-  const user = await loadUser(req);
-  if (user) {
-    res.status(204).end();
-    return;
-  }
-  const [demoUser] = await db
-    .select()
-    .from(usersTable)
-    .where(eq(usersTable.email, "admin@precisionlab.com"));
-  if (!demoUser) {
-    res.status(503).json({ error: "Demo account not seeded" });
-    return;
-  }
-  req.session.userId = demoUser.id;
-  req.session.save((err) => {
-    if (err) {
-      res.status(500).json({ error: "Session save failed" });
-      return;
-    }
-    res.status(204).end();
-  });
 });
 
 router.post("/auth/logout", async (req, res): Promise<void> => {
