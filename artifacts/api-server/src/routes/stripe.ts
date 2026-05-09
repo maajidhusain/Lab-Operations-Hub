@@ -35,6 +35,10 @@ router.post("/stripe/checkout", async (req, res): Promise<void> => {
     res.status(401).json({ error: "Not authenticated" });
     return;
   }
+  if (user.role !== "lab_admin") {
+    res.status(403).json({ error: "Lab admin required" });
+    return;
+  }
 
   const { planId } = req.body as { planId?: string };
   if (!planId || !PLAN_NAMES[planId]) {

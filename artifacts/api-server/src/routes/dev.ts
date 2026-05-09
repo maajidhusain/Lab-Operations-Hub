@@ -5,6 +5,11 @@ import { loadUser } from "../lib/auth";
 const router: IRouter = Router();
 
 router.post("/dev/reseed", async (req, res): Promise<void> => {
+  const env = process.env.NODE_ENV;
+  if (env !== "development" && env !== "test") {
+    res.status(404).json({ ok: false, message: "Not found" });
+    return;
+  }
   const user = await loadUser(req);
   if (!user || user.role !== "lab_admin") {
     res.status(403).json({ ok: false, message: "Forbidden — lab admin required" });

@@ -845,17 +845,6 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/LabSettings" }
 
-  /dev/reseed:
-    post:
-      operationId: reseed
-      tags: [dev]
-      summary: Reset and reseed demo data
-      responses:
-        "200":
-          description: Reseeded
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/ReseedResult" }
 
 components:
   schemas:
