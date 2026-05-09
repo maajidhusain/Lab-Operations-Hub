@@ -34,7 +34,7 @@ router.get("/invoices", requireLabStaff, async (req, res): Promise<void> => {
     ? await db
         .select()
         .from(dentistClientsTable)
-        .where(inArray(dentistClientsTable.id, dentistIds))
+        .where(and(inArray(dentistClientsTable.id, dentistIds), eq(dentistClientsTable.labId, labId)))
     : [];
   const dMap = new Map(dentists.map((d) => [d.id, d]));
   res.json(
@@ -71,7 +71,7 @@ router.get("/invoices/:id", requireLabStaff, async (req, res): Promise<void> => 
   const [dentist] = await db
     .select()
     .from(dentistClientsTable)
-    .where(eq(dentistClientsTable.id, inv.dentistClientId));
+    .where(and(eq(dentistClientsTable.id, inv.dentistClientId), eq(dentistClientsTable.labId, labId)));
   res.json({
     invoice: invoiceOut(inv),
     dentist: dentistOut(dentist),
@@ -119,7 +119,7 @@ router.patch(
     const [dentist] = await db
       .select()
       .from(dentistClientsTable)
-      .where(eq(dentistClientsTable.id, inv.dentistClientId));
+      .where(and(eq(dentistClientsTable.id, inv.dentistClientId), eq(dentistClientsTable.labId, labId)));
     res.json({
       invoice: invoiceOut(inv),
       dentist: dentistOut(dentist),

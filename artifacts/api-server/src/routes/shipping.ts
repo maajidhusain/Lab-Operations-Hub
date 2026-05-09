@@ -58,7 +58,7 @@ router.get(
     const [dentist] = await db
       .select()
       .from(dentistClientsTable)
-      .where(eq(dentistClientsTable.id, c.dentistClientId));
+      .where(and(eq(dentistClientsTable.id, c.dentistClientId), eq(dentistClientsTable.labId, labId)));
     const [lab] = await db
       .select()
       .from(labsTable)
@@ -66,7 +66,7 @@ router.get(
     const [product] = await db
       .select()
       .from(productsTable)
-      .where(eq(productsTable.id, c.productId));
+      .where(and(eq(productsTable.id, c.productId), eq(productsTable.labId, labId)));
     if (!dentist || !lab) {
       res.status(404).json({ error: "Missing dentist or lab" });
       return;

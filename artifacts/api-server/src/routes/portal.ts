@@ -242,6 +242,16 @@ router.post(
     const dentistClientId = req.authedUser!.dentistClientId!;
     const labId = req.authedUser!.labId;
     const userId = req.authedUser!.id;
+
+    const [productCheck] = await db
+      .select({ id: productsTable.id })
+      .from(productsTable)
+      .where(and(eq(productsTable.id, parsed.data.productId), eq(productsTable.labId, labId)));
+    if (!productCheck) {
+      res.status(400).json({ error: "Invalid productId" });
+      return;
+    }
+
     const caseNumber = await nextCaseNumber(labId);
     const stage =
       parsed.data.prescription &&

@@ -75,16 +75,16 @@ export async function buildListItems(
         ? db
             .select()
             .from(dentistClientsTable)
-            .where(inArray(dentistClientsTable.id, dentistIds))
+            .where(and(inArray(dentistClientsTable.id, dentistIds), eq(dentistClientsTable.labId, labId)))
         : Promise.resolve([]),
       productIds.length
         ? db
             .select()
             .from(productsTable)
-            .where(inArray(productsTable.id, productIds))
+            .where(and(inArray(productsTable.id, productIds), eq(productsTable.labId, labId)))
         : Promise.resolve([]),
       techIds.length
-        ? db.select().from(usersTable).where(inArray(usersTable.id, techIds))
+        ? db.select().from(usersTable).where(and(inArray(usersTable.id, techIds), eq(usersTable.labId, labId)))
         : Promise.resolve([]),
       caseIds.length
         ? db
@@ -203,17 +203,19 @@ export async function getCaseDetail(caseId: number, labId: number) {
   const [dentist] = await db
     .select()
     .from(dentistClientsTable)
-    .where(eq(dentistClientsTable.id, c.dentistClientId));
+    .where(and(eq(dentistClientsTable.id, c.dentistClientId), eq(dentistClientsTable.labId, labId)));
+  if (!dentist) return null;
   const [product] = await db
     .select()
     .from(productsTable)
-    .where(eq(productsTable.id, c.productId));
+    .where(and(eq(productsTable.id, c.productId), eq(productsTable.labId, labId)));
+  if (!product) return null;
   const tech = c.assignedTechnicianId
     ? (
         await db
           .select()
           .from(usersTable)
-          .where(eq(usersTable.id, c.assignedTechnicianId))
+          .where(and(eq(usersTable.id, c.assignedTechnicianId), eq(usersTable.labId, labId)))
       )[0]
     : null;
   const teeth = await db

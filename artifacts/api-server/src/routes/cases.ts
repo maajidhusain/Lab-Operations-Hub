@@ -93,6 +93,24 @@ router.post("/cases", requireLabStaff, async (req, res): Promise<void> => {
   }
   const labId = req.authedUser!.labId;
   const userId = req.authedUser!.id;
+
+  const [dentistCheck] = await db
+    .select({ id: dentistClientsTable.id })
+    .from(dentistClientsTable)
+    .where(and(eq(dentistClientsTable.id, parsed.data.dentistClientId), eq(dentistClientsTable.labId, labId)));
+  if (!dentistCheck) {
+    res.status(400).json({ error: "Invalid dentistClientId" });
+    return;
+  }
+  const [productCheck] = await db
+    .select({ id: productsTable.id })
+    .from(productsTable)
+    .where(and(eq(productsTable.id, parsed.data.productId), eq(productsTable.labId, labId)));
+  if (!productCheck) {
+    res.status(400).json({ error: "Invalid productId" });
+    return;
+  }
+
   const caseNumber = await nextCaseNumber(labId);
   const [created] = await db
     .insert(casesTable)
@@ -336,6 +354,16 @@ router.post(
       return;
     }
     const labId = req.authedUser!.labId;
+    if (parsed.data.assignedTechnicianId != null) {
+      const [techCheck] = await db
+        .select({ id: usersTable.id })
+        .from(usersTable)
+        .where(and(eq(usersTable.id, parsed.data.assignedTechnicianId), eq(usersTable.labId, labId)));
+      if (!techCheck) {
+        res.status(400).json({ error: "Invalid assignedTechnicianId" });
+        return;
+      }
+    }
     const [updated] = await db
       .update(casesTable)
       .set({ assignedTechnicianId: parsed.data.assignedTechnicianId })
